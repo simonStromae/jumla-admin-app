@@ -2,6 +2,8 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/src/lib/prisma';
 import { requireAuth } from '@/src/lib/api-auth';
+import { resolveBookingFees } from '@/src/lib/resolveBookingFees';
+import { calculateFromFees, LineItem, Addons } from '@/src/lib/pricing';
 
 // Map client-side category IDs → admin productType values
 const CAT_TO_PRODUCT_TYPE: Record<string, string> = {
@@ -133,11 +135,36 @@ export async function POST(req: NextRequest) {
     }).catch(() => {});
   }
 
+  // ── Server-side price recalculation ──────────────────────────────────────
+  // Always recalculate using resolved fees (partner-route > partner-default > route-grid)
+  // to prevent client-tampered totalPrice from being stored.
+  let serverShippingPrice = 0;
+  if (totalWeightKg > 0) {
+    try {
+      const resolved = await resolveBookingFees({ campaignId, clientId: userId });
+      const lineItems: LineItem[] = mappedItems.map((it) => ({
+        category: (it.productType as LineItem['category']) ?? 'standard',
+        weightKg: it.weightKg,
+      }));
+      const bookingAddons: Addons = {
+        nbCartons:    addons?.cartons    || 0,
+        nbPetitsSacs: addons?.smallBag   || 0,
+        nbSacsMoyens: addons?.mediumBag  || 0,
+        nbGrandsSacs: addons?.largeBag   || 0,
+        nbPlastiques: 0,
+      };
+      const bd = calculateFromFees(lineItems, resolved.fees, bookingAddons);
+      serverShippingPrice = Math.round(bd.prixClient + resolved.flatMarginAmount);
+    } catch {
+      // Fallback: trust client price if calculation fails
+      serverShippingPrice = totalPrice ? Math.round(Number(totalPrice)) : 0;
+    }
+  }
+
   const coverageFee = hasValuable && declaredValueCad
     ? Math.round(Number(declaredValueCad) * 0.20)
     : 0;
-  const shippingPrice = totalPrice ? Math.round(Number(totalPrice)) : 0;
-  const finalPrice = shippingPrice + coverageFee;
+  const finalPrice = serverShippingPrice + coverageFee;
 
   const parcel = await prisma.parcel.create({
     data: {

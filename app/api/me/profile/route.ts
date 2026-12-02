@@ -13,17 +13,24 @@ export async function GET() {
   const { session, error } = await requireAuth();
   if (error) return error;
   const userId = (session.user as any).id;
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: {
-      id: true, name: true, email: true, phone: true, city: true, country: true,
-      addresses: true, clientType: true,
-      partnerRateCadPerKg: true, partnerEnvelopeRateCad: true,
-      partnerMarginType: true, partnerMarginValue: true,
-      partnerPaymentTerms: true, partnerCreditLimitCad: true,
-      partnerAllowAutonomous: true, partnerCheckCredit: true,
-    },
-  });
+  const [user, routeRates] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true, name: true, email: true, phone: true, city: true, country: true,
+        addresses: true, clientType: true,
+        partnerRateCadPerKg: true, partnerEnvelopeRateCad: true,
+        partnerMarginType: true, partnerMarginValue: true,
+        partnerPaymentTerms: true, partnerCreditLimitCad: true,
+        partnerAllowAutonomous: true, partnerCheckCredit: true,
+      },
+    }),
+    // Per-route partner rates (only used for partenaire clients)
+    (prisma as any).partnerRouteRate.findMany({
+      where: { partnerId: userId },
+      select: { routeId: true, rateCadPerKg: true, envelopeRateCad: true, marginType: true, marginValue: true },
+    }).catch(() => []),
+  ]);
   const addr = parseAddressesObj(user?.addresses);
   return NextResponse.json({
     id:                    user?.id,
@@ -41,6 +48,7 @@ export async function GET() {
     partnerCreditLimitCad: user?.partnerCreditLimitCad ?? null,
     partnerAllowAutonomous: user?.partnerAllowAutonomous ?? true,
     partnerCheckCredit:    user?.partnerCheckCredit    ?? true,
+    partnerRouteRates:     routeRates,
     savedAddresses:        Array.isArray(addr.saved)       ? addr.saved       : [],
     savedRecipients:       Array.isArray(addr.recipients)  ? addr.recipients  : [],
   });
