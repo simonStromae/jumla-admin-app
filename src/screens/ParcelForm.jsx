@@ -140,6 +140,7 @@ export default function ParcelFormPage({ mode = 'create', parcel, campaign, onNa
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           campaignId:       d.campaignId || undefined,
+          clientId:         d.clientId   || undefined,
           weightKg:         Number(d.weightKg),
           productType:      d.productType,
           nbCartons:        d.nbCartons,

@@ -212,7 +212,9 @@ function calcPrice(items, fees, addons, delivery, cityZone) {
   const marge      = r2(sousTotal * (marginPct / 100));
   const prixClient = r2(sousTotal + marge);
 
-  const total = r2(prixClient + (isExpedition || isOutsideDelivery ? 0 : deliveryFee));
+  const flatMarginAmount = fees._partnerFlatMargin ?? 0;
+  const prixClientFinal = r2(prixClient + flatMarginAmount);
+  const total = r2(prixClientFinal + (isExpedition || isOutsideDelivery ? 0 : deliveryFee));
 
   return {
     totalKg, tier,
@@ -222,9 +224,10 @@ function calcPrice(items, fees, addons, delivery, cityZone) {
     carton, cartonRate: tier.cartonFlat !== undefined ? tier.cartonFlat : (tier.cartonPerUnit || 1.5),
     addonSmall, addonMedium, addonLarge, addonTotal, sacs,
     manutention, douane, formalites,
-    sousTotal, marginPct, marge, prixClient,
+    sousTotal, marginPct, marge, prixClient: prixClientFinal,
     deliveryFee, isExpedition, isMontrealIle, isMontrealGrand, isOutsideDelivery,
     total,
+    pricingSource: fees._partnerSource ?? 'route-grid',
     // legacy compat
     billedKg: totalKg,
     baseShipping: transport,
@@ -803,6 +806,8 @@ export default function BookingScreen({ onNav, embedded = false, prefillId = nul
   const [createAccount, setCreateAccount] = useState(false);
   const [savedAddresses, setSavedAddresses] = useState([]);
   const [savedRecipients, setSavedRecipients] = useState([]);
+  // Partner pricing (populated from /api/me/profile for partenaire clients)
+  const [partnerPricing, setPartnerPricing] = useState(null); // { defaultRateCadPerKg, defaultMarginType, defaultMarginValue, routeRates: [{routeId,rateCadPerKg,marginType,marginValue}] }
   const [saveAddr, setSaveAddr] = useState(false);
   const [saveRecip, setSaveRecip] = useState(false);
   // Disclaimer modal
@@ -869,6 +874,14 @@ export default function BookingScreen({ onNav, embedded = false, prefillId = nul
         }));
         if (Array.isArray(profile.savedAddresses)  && profile.savedAddresses.length  > 0) setSavedAddresses(profile.savedAddresses);
         if (Array.isArray(profile.savedRecipients) && profile.savedRecipients.length > 0) setSavedRecipients(profile.savedRecipients);
+        if (profile.clientType === 'partenaire') {
+          setPartnerPricing({
+            defaultRateCadPerKg:  profile.partnerRateCadPerKg   ?? null,
+            defaultMarginType:    profile.partnerMarginType      ?? null,
+            defaultMarginValue:   profile.partnerMarginValue     ?? null,
+            routeRates:           Array.isArray(profile.partnerRouteRates) ? profile.partnerRouteRates : [],
+          });
+        }
       })
       .catch(() => {});
   }, [embedded]);
@@ -956,11 +969,36 @@ export default function BookingScreen({ onNav, embedded = false, prefillId = nul
   const updItem    = (id, k, v) => setItems(is => is.map(i => i.id === id ? { ...i, [k]: v } : i));
 
   const routeData  = dbRoutes.find(r => r.id === form.route);
+
+  // Resolve effective fees: partner-route > partner-default > route-grid
+  function resolveEffectiveFees(baseRouteFees) {
+    if (!partnerPricing) return baseRouteFees;
+    const routeRate = partnerPricing.routeRates?.find(r => r.routeId === form.route);
+    const rateCadPerKg = routeRate?.rateCadPerKg ?? partnerPricing.defaultRateCadPerKg;
+    if (!rateCadPerKg) return baseRouteFees;
+    const marginType  = routeRate?.marginType  ?? partnerPricing.defaultMarginType;
+    const marginValue = routeRate?.marginValue ?? partnerPricing.defaultMarginValue;
+    const marginPct   = marginType === 'percent' && marginValue != null ? marginValue : 0;
+    return {
+      ...DEFAULT_FEES,
+      tiers: [{ from: 0, to: 99999, transportPerKg: rateCadPerKg }],
+      bags: { small: 0, medium: 0, large: 0 },
+      plastic: 0,
+      saq: { casier24x65: 0, casier24x33: 0, casier12x50: 0 },
+      supplements: { vetements: 0, cosmetique: 0, biere: 0, electronique: 0, documents: 0 },
+      marginPct,
+      montrealIleDelivery: 0,
+      montrealGrandDelivery: 0,
+      _partnerFlatMargin: marginType === 'flat' && marginValue != null ? marginValue : 0,
+      _partnerSource: routeRate ? 'partner-route' : 'partner-default',
+    };
+  }
+
   const route      = routeData ? {
     ...routeData,
     currency: routeData.currency ?? 'CAD',
     transit:  routeData.transitDays ?? 14,
-    fees:     routeFeesToCalcFees(routeData.fees),
+    fees:     resolveEffectiveFees(routeFeesToCalcFees(routeData.fees)),
   } : null;
   const departure  = campaigns.find(c => c.id === form.departure);
   const isDone    = payStatus === 'pending';

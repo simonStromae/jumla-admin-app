@@ -6,6 +6,7 @@ import {
   LineItem, Addons, RouteFees, RouteTier,
 } from '@/src/lib/pricing';
 import { prisma } from '@/src/lib/prisma';
+import { resolveBookingFees } from '@/src/lib/resolveBookingFees';
 
 export const dynamic = 'force-dynamic';
 
@@ -59,66 +60,30 @@ export async function POST(req: NextRequest) {
 
   const routeId         = data.routeId    as string | undefined;
   const campaignId      = data.campaignId as string | undefined;
+  const clientId        = data.clientId   as string | undefined;
   const marginPctInput  = data.marginPct !== undefined ? Number(data.marginPct) : undefined;
 
-  // ── Fetch route fees ─────────────────────────────────────────────────────
-  let rawRouteFees: Record<string, unknown> | null = null;
-  if (routeId || campaignId) {
-    try {
-      let rows: { fees: unknown }[] = [];
-      if (routeId) {
-        rows = await prisma.$queryRawUnsafe<{ fees: unknown }[]>(
-          `SELECT fees FROM routes WHERE id = $1`, routeId,
-        );
-      } else if (campaignId) {
-        rows = await prisma.$queryRawUnsafe<{ fees: unknown }[]>(
-          `SELECT r.fees FROM campaigns c JOIN routes r ON r.id = c."routeId" WHERE c.id = $1`, campaignId,
-        );
-      }
-      if (rows[0]?.fees) {
-        rawRouteFees = typeof rows[0].fees === 'string'
-          ? JSON.parse(rows[0].fees)
-          : rows[0].fees as Record<string, unknown>;
-      }
-    } catch {
-      // Column not yet migrated — fall back to defaults
-    }
-  }
-
-  // ── Merge route fees over defaults ───────────────────────────────────────
-  let effectiveFees: RouteFees = DEFAULT_ROUTE_FEES;
-  if (rawRouteFees) {
-    const partial: Partial<RouteFees> = {};
-    if (Array.isArray(rawRouteFees.tiers) && rawRouteFees.tiers.length > 0) {
-      partial.tiers = (rawRouteFees.tiers as Record<string, unknown>[])
-        .map(normalizeTier)
-        .filter(t => t.to >= t.from)
-        .sort((a, b) => a.from - b.from);
-    }
-    if (rawRouteFees.bags)         partial.bags         = rawRouteFees.bags as RouteFees['bags'];
-    if (rawRouteFees.supplements)  partial.supplements  = rawRouteFees.supplements as RouteFees['supplements'];
-    if (rawRouteFees.saq)          partial.saq          = rawRouteFees.saq as RouteFees['saq'];
-    if (rawRouteFees.plastic    !== undefined) partial.plastic    = Number(rawRouteFees.plastic);
-    if (rawRouteFees.marginPct  !== undefined) partial.marginPct  = Number(rawRouteFees.marginPct);
-    if (rawRouteFees.deliveryFee !== undefined) partial.deliveryFee = Number(rawRouteFees.deliveryFee);
-    effectiveFees = mergeRouteFees(DEFAULT_ROUTE_FEES, partial);
-  }
+  // ── Resolve effective fees (partner-route > partner-default > route-grid) ─
+  const resolved = await resolveBookingFees({ campaignId, routeId, clientId });
+  const { fees: effectiveFees, flatMarginAmount, pricePerCbm, isSea } = resolved;
 
   // ── CBM comparison setup (maritime routes only) ──────────────────────────
   const cbmInput      = data.cbm ? Number(data.cbm) : 0;
-  const pricePerCbm   = rawRouteFees?.pricePerCbm ? Number(rawRouteFees.pricePerCbm) : 0;
-  const isSea         = rawRouteFees?.transportMode === 'sea';
   const applyCbm      = isSea && cbmInput > 0 && pricePerCbm > 0;
 
   function withCbmComparison(breakdown: ReturnType<typeof calculateFromFees>) {
-    if (!applyCbm) return breakdown;
+    const withFlat = flatMarginAmount > 0
+      ? { ...breakdown, prixClient: Math.round((breakdown.prixClient + flatMarginAmount) * 100) / 100 }
+      : breakdown;
+    if (!applyCbm) return { ...withFlat, pricingSource: resolved.source };
     const cbmPrice = cbmInput * pricePerCbm;
-    const cbmApplied = cbmPrice > breakdown.prixClient;
+    const cbmApplied = cbmPrice > withFlat.prixClient;
     return {
-      ...breakdown,
+      ...withFlat,
       cbmPrice,
       cbmApplied,
-      prixClient: cbmApplied ? cbmPrice : breakdown.prixClient,
+      prixClient:    cbmApplied ? cbmPrice : withFlat.prixClient,
+      pricingSource: resolved.source,
     };
   }
 
@@ -172,8 +137,8 @@ export async function POST(req: NextRequest) {
     nbPlastiques: Number(data.nbPlastiques ?? 0),
   };
 
-  // If route fees were found, always use new engine
-  if (rawRouteFees) {
+  // If a client or route was provided, always use new engine
+  if (clientId || routeId || campaignId) {
     const breakdown = calculateFromFees([legacyItem], effectiveFees, addons, marginPctInput);
     return NextResponse.json(withCbmComparison(breakdown));
   }
