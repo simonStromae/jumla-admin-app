@@ -68,6 +68,7 @@ model User {
   transactions          Transaction[]   @relation("TransactionClient")
   recordedTransactions  Transaction[]   @relation("TransactionRecorder")
   partnerContacts       PartnerContact[]
+  partnerRouteRates     PartnerRouteRate[]
 
   @@map("users")
 }
@@ -82,6 +83,7 @@ model Route {
   currency    String     @default("CAD")
   fees        Json?
   campaigns   Campaign[]
+  partnerRouteRates PartnerRouteRate[]
 
   @@map("routes")
 }
@@ -450,6 +452,24 @@ model ErrorLog {
   @@index([createdAt])
   @@index([route])
   @@map("error_logs")
+}
+
+model PartnerRouteRate {
+  id               String   @id @default(cuid())
+  partnerId        String
+  partner          User     @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  routeId          String
+  route            Route    @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  rateCadPerKg     Float?
+  envelopeRateCad  Float?
+  marginType       String?
+  marginValue      Float?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([partnerId, routeId])
+  @@index([partnerId])
+  @@map("partner_route_rates")
 }
 
 model PartnerContact {
