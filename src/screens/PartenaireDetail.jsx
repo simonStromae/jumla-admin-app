@@ -441,14 +441,142 @@ function NewInvoiceModal({ partner, campaigns, onClose, onCreated }) {
 }
 
 const PAYMENT_TERMS_LABELS = {
-  on_shipment: "À l'expédition",
+  on_shipment: "A l'expedition",
   net7:  'Net 7 jours',
   net15: 'Net 15 jours',
   net30: 'Net 30 jours',
 };
 
+// ─── Route Rate Row ────────────────────────────────────────────────────────────
+function RouteRateRow({ route, existing, partnerId, onSaved, onDeleted }) {
+  const init = existing ?? {};
+  const [rateCad,      setRateCad]      = useState(init.rateCadPerKg    != null ? String(init.rateCadPerKg)    : '');
+  const [envelopeRate, setEnvelopeRate] = useState(init.envelopeRateCad != null ? String(init.envelopeRateCad) : '');
+  const [marginType,   setMarginType]   = useState(init.marginType  ?? 'fixed');
+  const [marginValue,  setMarginValue]  = useState(init.marginValue  != null ? String(init.marginValue)  : '');
+  const [open,    setOpen]    = useState(!!existing);
+  const [saving,  setSaving]  = useState(false);
+  const [saved,   setSaved]   = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const rateNum   = parseFloat(rateCad) || 0;
+  const marginNum = parseFloat(marginValue) || 0;
+  const resel     = rateNum + (marginType === 'fixed' ? marginNum : rateNum * marginNum / 100);
+  const hasData   = !!existing;
+
+  const handleSave = async () => {
+    setSaving(true);
+    await fetch('/api/admin/partners/' + partnerId, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        routeRates: [{
+          routeId:         route.id,
+          rateCadPerKg:    rateCad      !== '' ? parseFloat(rateCad)      || null : null,
+          envelopeRateCad: envelopeRate !== '' ? parseFloat(envelopeRate) || null : null,
+          marginType:      marginType   || null,
+          marginValue:     marginValue  !== '' ? parseFloat(marginValue)  || null : null,
+        }],
+      }),
+    });
+    setSaving(false);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
+    onSaved({ routeId: route.id, rateCadPerKg: parseFloat(rateCad)||null, envelopeRateCad: parseFloat(envelopeRate)||null, marginType, marginValue: parseFloat(marginValue)||null });
+  };
+
+  const handleDelete = async () => {
+    setDeleting(true);
+    await fetch('/api/admin/partners/' + partnerId, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ deleteRouteRate: route.id }),
+    });
+    setDeleting(false);
+    onDeleted(route.id);
+  };
+
+  const field = { width: '100%', padding: '7px 9px', border: '1px solid var(--border)', borderRadius: 7, fontSize: 13, fontFamily: 'var(--font-mono)', boxSizing: 'border-box' };
+  const lbl   = { display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--ink-500)', marginBottom: 4 };
+
+  return (
+    <div style={{ border: `1px solid ${hasData ? 'var(--brand-200)' : 'var(--border)'}`, borderRadius: 10, overflow: 'hidden', marginBottom: 8, background: hasData ? 'var(--brand-50)' : 'white' }}>
+      <div
+        onClick={() => setOpen(o => !o)}
+        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', cursor: 'pointer' }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontSize: 12, color: 'var(--ink-400)', transform: open ? 'rotate(90deg)' : 'none', display: 'inline-block', transition: 'transform .15s' }}>&#9654;</span>
+          <div>
+            <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink-900)' }}>{route.origin} &#x2192; {route.destination}</span>
+            {route.label && route.label !== `${route.origin} -> ${route.destination}` && (
+              <span style={{ fontSize: 11, color: 'var(--ink-400)', marginLeft: 6 }}>{route.label}</span>
+            )}
+          </div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {hasData && rateNum > 0 && (
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 700, color: 'var(--brand-700)' }}>
+              {rateNum.toFixed(2)} CAD/kg
+            </span>
+          )}
+          {hasData
+            ? <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--brand-700)', background: 'var(--brand-100)', padding: '2px 7px', borderRadius: 999 }}>Configuree</span>
+            : <span style={{ fontSize: 11, color: 'var(--ink-400)' }}>Tarif par defaut</span>
+          }
+        </div>
+      </div>
+
+      {open && (
+        <div style={{ padding: '14px 16px', borderTop: '1px solid var(--border-soft)', background: 'white', display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <div>
+              <label style={lbl}>Tarif CAD / kg</label>
+              <input type="number" min={0} step={0.5} value={rateCad} onChange={e => setRateCad(e.target.value)} placeholder="ex: 11.50" style={field} />
+            </div>
+            <div>
+              <label style={lbl}>Tarif enveloppe (CAD / unite)</label>
+              <input type="number" min={0} step={0.5} value={envelopeRate} onChange={e => setEnvelopeRate(e.target.value)} placeholder="ex: 5.00" style={field} />
+            </div>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <div>
+              <label style={lbl}>Type de marge</label>
+              <select value={marginType} onChange={e => setMarginType(e.target.value)} style={{ ...field, fontFamily: 'inherit' }}>
+                <option value="fixed">$ fixe / kg</option>
+                <option value="percent">% du tarif</option>
+              </select>
+            </div>
+            <div>
+              <label style={lbl}>Marge ({marginType === 'fixed' ? 'CAD/kg' : '%'})</label>
+              <input type="number" min={0} step={marginType === 'fixed' ? 0.5 : 1} value={marginValue} onChange={e => setMarginValue(e.target.value)} placeholder={marginType === 'fixed' ? 'ex: 3.50' : 'ex: 30'} style={field} />
+            </div>
+          </div>
+          {rateNum > 0 && (
+            <div style={{ fontSize: 12, color: 'var(--ink-500)', fontFamily: 'var(--font-mono)' }}>
+              Prix revente : <strong>{resel.toFixed(2)} CAD/kg</strong>
+            </div>
+          )}
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button onClick={handleSave} disabled={saving}
+              style={{ flex: 1, padding: '8px', borderRadius: 7, border: 'none', background: saved ? 'var(--ok-600)' : 'var(--brand-600)', color: 'white', fontWeight: 700, fontSize: 13, cursor: 'pointer', opacity: saving ? 0.7 : 1 }}>
+              {saving ? 'Enregistrement...' : saved ? 'Enregistre' : 'Enregistrer'}
+            </button>
+            {hasData && (
+              <button onClick={handleDelete} disabled={deleting}
+                style={{ padding: '8px 14px', borderRadius: 7, border: '1px solid var(--bad-200)', background: 'white', color: 'var(--bad-600)', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}>
+                {deleting ? '...' : 'Supprimer'}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ─── Pricing Section v2 ────────────────────────────────────────────────────────
-function PricingSection({ partner, onSaved }) {
+function PricingSection({ partner, routes, routeRates: initRates, onSaved }) {
   const [rateCad,       setRateCad]       = useState(partner.partnerRateCadPerKg      != null ? String(partner.partnerRateCadPerKg)      : '');
   const [envelopeRate,  setEnvelopeRate]  = useState(partner.partnerEnvelopeRateCad   != null ? String(partner.partnerEnvelopeRateCad)   : '');
   const [marginType,    setMarginType]    = useState(partner.partnerMarginType     ?? 'fixed');
@@ -457,6 +585,7 @@ function PricingSection({ partner, onSaved }) {
   const [creditLimit,   setCreditLimit]   = useState(partner.partnerCreditLimitCad    != null ? String(partner.partnerCreditLimitCad)    : '');
   const [allowAuto,     setAllowAuto]     = useState(partner.partnerAllowAutonomous   ?? true);
   const [checkCredit,   setCheckCredit]   = useState(partner.partnerCheckCredit       ?? true);
+  const [routeRates,    setRouteRates]    = useState(initRates ?? []);
   const [saving, setSaving] = useState(false);
   const [saved,  setSaved]  = useState(false);
 
@@ -464,7 +593,7 @@ function PricingSection({ partner, onSaved }) {
   const marginNum  = parseFloat(marginValue) || 0;
   const reselPrice = rateNum + (marginType === 'fixed' ? marginNum : rateNum * marginNum / 100);
 
-  const handleSave = async () => {
+  const handleSaveDefault = async () => {
     setSaving(true);
     const payload = {
       partnerRateCadPerKg:    rateCad      !== '' ? parseFloat(rateCad)    || null : null,
@@ -487,24 +616,56 @@ function PricingSection({ partner, onSaved }) {
     onSaved(payload);
   };
 
+  const handleRouteRateSaved = (rate) => {
+    setRouteRates(prev => {
+      const idx = prev.findIndex(r => r.routeId === rate.routeId);
+      if (idx >= 0) return prev.map((r, i) => i === idx ? rate : r);
+      return [...prev, rate];
+    });
+  };
+  const handleRouteRateDeleted = (routeId) => {
+    setRouteRates(prev => prev.filter(r => r.routeId !== routeId));
+  };
+
   const field = { width: '100%', padding: '8px 10px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 14, fontFamily: 'var(--font-mono)', boxSizing: 'border-box' };
   const label = { display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--ink-500)', marginBottom: 5 };
   const section = { background: 'var(--bg-soft)', borderRadius: 12, padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 14 };
   const sectionTitle = { fontSize: 11, fontWeight: 800, color: 'var(--ink-500)', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 2 };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 580 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 640 }}>
 
-      {/* Tarification */}
+      {/* Tarif par route */}
       <div style={section}>
-        <div style={sectionTitle}>Tarification</div>
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
+          <div style={sectionTitle}>Tarification par route</div>
+          <span style={{ fontSize: 11, color: 'var(--ink-400)' }}>Le tarif par defaut s'applique si aucune route n'est configuree</span>
+        </div>
+        {(routes ?? []).map(route => (
+          <RouteRateRow
+            key={route.id}
+            route={route}
+            existing={routeRates.find(r => r.routeId === route.id) ?? null}
+            partnerId={partner.id}
+            onSaved={handleRouteRateSaved}
+            onDeleted={handleRouteRateDeleted}
+          />
+        ))}
+        {(!routes || routes.length === 0) && (
+          <div style={{ fontSize: 13, color: 'var(--ink-400)', padding: '8px 0' }}>Aucune route active configuree.</div>
+        )}
+      </div>
+
+      {/* Tarif par defaut */}
+      <div style={section}>
+        <div style={sectionTitle}>Tarif par defaut (fallback)</div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
           <div>
-            <label style={label}>Tarif négocié CAD / kg</label>
+            <label style={label}>Tarif negocie CAD / kg</label>
             <input type="number" min={0} step={0.5} value={rateCad} onChange={e => setRateCad(e.target.value)} placeholder="ex: 11.50" style={field} />
           </div>
           <div>
-            <label style={label}>Tarif enveloppe (CAD / unité)</label>
+            <label style={label}>Tarif enveloppe (CAD / unite)</label>
             <input type="number" min={0} step={0.5} value={envelopeRate} onChange={e => setEnvelopeRate(e.target.value)} placeholder="ex: 5.00" style={field} />
           </div>
         </div>
@@ -512,7 +673,7 @@ function PricingSection({ partner, onSaved }) {
         <div>
           <label style={label}>Type de marge partenaire</label>
           <div style={{ display: 'flex', gap: 10 }}>
-            {[{ v: 'fixed', l: '$ — Montant fixe / kg' }, { v: 'percent', l: '% — Majoration du tarif' }].map(opt => (
+            {[{ v: 'fixed', l: '$ - Montant fixe / kg' }, { v: 'percent', l: '% - Majoration du tarif' }].map(opt => (
               <label key={opt.v} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, cursor: 'pointer', flex: 1, padding: '7px 12px', border: `1px solid ${marginType === opt.v ? 'var(--brand-400)' : 'var(--border)'}`, borderRadius: 8, background: marginType === opt.v ? 'var(--brand-50)' : 'white', fontWeight: marginType === opt.v ? 700 : 400 }}>
                 <input type="radio" value={opt.v} checked={marginType === opt.v} onChange={() => setMarginType(opt.v)} style={{ accentColor: 'var(--brand-600)' }} />
                 {opt.l}
@@ -548,18 +709,18 @@ function PricingSection({ partner, onSaved }) {
             </select>
           </div>
           <div>
-            <label style={label}>Limite de crédit (CAD)</label>
+            <label style={label}>Limite de credit (CAD)</label>
             <input type="number" min={0} step={500} value={creditLimit} onChange={e => setCreditLimit(e.target.value)} placeholder="ex: 5000" style={field} />
           </div>
         </div>
       </div>
 
-      {/* Contrôles */}
+      {/* Controles */}
       <div style={section}>
-        <div style={sectionTitle}>Contrôles</div>
+        <div style={sectionTitle}>Controles</div>
         {[
-          { val: allowAuto,   set: setAllowAuto,   label: 'Autoriser la création autonome de colis', sub: 'Le partenaire peut créer des colis sans validation préalable' },
-          { val: checkCredit, set: setCheckCredit, label: 'Contrôler paiement et crédit avant départ', sub: 'Bloque la création si la limite de crédit est atteinte et non réglée' },
+          { val: allowAuto,   set: setAllowAuto,   label: 'Autoriser la creation autonome de colis', sub: 'Le partenaire peut creer des colis sans validation prealable' },
+          { val: checkCredit, set: setCheckCredit, label: 'Controler paiement et credit avant depart', sub: 'Bloque la creation si la limite de credit est atteinte et non reglee' },
         ].map((ctrl, i) => (
           <label key={i} style={{ display: 'flex', gap: 12, cursor: 'pointer', alignItems: 'flex-start' }}>
             <div style={{ position: 'relative', marginTop: 2, flexShrink: 0 }}>
@@ -575,11 +736,11 @@ function PricingSection({ partner, onSaved }) {
       </div>
 
       <button
-        onClick={handleSave}
+        onClick={handleSaveDefault}
         disabled={saving}
         style={{ alignSelf: 'flex-start', padding: '10px 28px', borderRadius: 9, border: 'none', background: saved ? 'var(--ok-600)' : 'var(--brand-600)', color: 'white', fontWeight: 700, fontSize: 14, cursor: saving ? 'default' : 'pointer', opacity: saving ? 0.7 : 1 }}
       >
-        {saving ? 'Enregistrement…' : saved ? '✓ Enregistré' : 'Enregistrer'}
+        {saving ? 'Enregistrement...' : saved ? 'Enregistre' : 'Enregistrer le tarif par defaut'}
       </button>
     </div>
   );
@@ -675,7 +836,11 @@ export default function PartenaireDetailScreen({ id, onNav }) {
   useEffect(() => {
     fetch('/api/admin/partners/' + id)
       .then(r => r.json())
-      .then(d => { setData(d); setInvoices(d.invoices ?? []); setLoading(false); })
+      .then(d => {
+        setData(d);
+        setInvoices(d.invoices ?? []);
+        setLoading(false);
+      })
       .catch(() => setLoading(false));
   }, [id]);
 
@@ -852,7 +1017,7 @@ export default function PartenaireDetailScreen({ id, onNav }) {
       )}
 
       {tab === 'pricing' && (
-        <PricingSection partner={partner} onSaved={handlePricingSaved} />
+        <PricingSection partner={partner} routes={data.routes} routeRates={data.routeRates} onSaved={handlePricingSaved} />
       )}
 
       {tab === 'contacts' && (

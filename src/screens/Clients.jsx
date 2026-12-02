@@ -404,6 +404,222 @@ const CAMP_STATUS_LBL = {
   ard: 'Entrepôt dest.', pdl: 'Prête livr.', ok:  'Clôturée',
 };
 
+// ─── DrawerPricingSection ──────────────────────────────────────────────────────
+function DrawerRouteRateRow({ route, existing, partnerId, onSaved, onDeleted }) {
+  const init = existing ?? {};
+  const [rateCad,      setRateCad]      = useState(init.rateCadPerKg    != null ? String(init.rateCadPerKg)    : '');
+  const [envelopeRate, setEnvelopeRate] = useState(init.envelopeRateCad != null ? String(init.envelopeRateCad) : '');
+  const [marginType,   setMarginType]   = useState(init.marginType  ?? 'fixed');
+  const [marginValue,  setMarginValue]  = useState(init.marginValue  != null ? String(init.marginValue)  : '');
+  const [open,     setOpen]     = useState(!!existing);
+  const [saving,   setSaving]   = useState(false);
+  const [saved,    setSaved]    = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const hasData = !!existing;
+  const rateNum = parseFloat(rateCad) || 0;
+
+  const handleSave = async () => {
+    setSaving(true);
+    await fetch('/api/admin/partners/' + partnerId, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        routeRates: [{
+          routeId:         route.id,
+          rateCadPerKg:    rateCad      !== '' ? parseFloat(rateCad)      || null : null,
+          envelopeRateCad: envelopeRate !== '' ? parseFloat(envelopeRate) || null : null,
+          marginType:      marginType   || null,
+          marginValue:     marginValue  !== '' ? parseFloat(marginValue)  || null : null,
+        }],
+      }),
+    });
+    setSaving(false); setSaved(true); setTimeout(() => setSaved(false), 2000);
+    onSaved({ routeId: route.id, rateCadPerKg: parseFloat(rateCad)||null, envelopeRateCad: parseFloat(envelopeRate)||null, marginType, marginValue: parseFloat(marginValue)||null });
+  };
+
+  const handleDelete = async () => {
+    setDeleting(true);
+    await fetch('/api/admin/partners/' + partnerId, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ deleteRouteRate: route.id }),
+    });
+    setDeleting(false);
+    onDeleted(route.id);
+  };
+
+  const field = { width: '100%', padding: '6px 8px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 12.5, fontFamily: 'var(--font-mono)', boxSizing: 'border-box' };
+
+  return (
+    <div style={{ border: `1px solid ${hasData ? 'var(--brand-200)' : 'var(--border)'}`, borderRadius: 8, overflow: 'hidden', marginBottom: 6, background: hasData ? 'var(--brand-50)' : 'white' }}>
+      <div onClick={() => setOpen(o => !o)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', cursor: 'pointer' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ fontSize: 11, color: 'var(--ink-400)', transform: open ? 'rotate(90deg)' : 'none', display: 'inline-block', transition: 'transform .15s' }}>&#9654;</span>
+          <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--ink-900)' }}>{route.origin} &#x2192; {route.destination}</span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          {hasData && rateNum > 0 && <span style={{ fontSize: 11.5, fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--brand-700)' }}>{rateNum.toFixed(2)}/kg</span>}
+          {hasData
+            ? <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--brand-700)', background: 'var(--brand-100)', padding: '1px 6px', borderRadius: 999 }}>OK</span>
+            : <span style={{ fontSize: 10, color: 'var(--ink-400)' }}>defaut</span>
+          }
+        </div>
+      </div>
+      {open && (
+        <div style={{ padding: '10px 12px', borderTop: '1px solid var(--border-soft)', background: 'white', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <div>
+              <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--ink-500)', marginBottom: 3 }}>CAD / kg</div>
+              <input type="number" min={0} step={0.5} value={rateCad} onChange={e => setRateCad(e.target.value)} placeholder="ex: 11.50" style={field} />
+            </div>
+            <div>
+              <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--ink-500)', marginBottom: 3 }}>Enveloppe (CAD/unite)</div>
+              <input type="number" min={0} step={0.5} value={envelopeRate} onChange={e => setEnvelopeRate(e.target.value)} placeholder="ex: 5.00" style={field} />
+            </div>
+            <div>
+              <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--ink-500)', marginBottom: 3 }}>Marge</div>
+              <select value={marginType} onChange={e => setMarginType(e.target.value)} style={{ ...field, fontFamily: 'inherit', padding: '6px 8px' }}>
+                <option value="fixed">$ fixe/kg</option>
+                <option value="percent">% tarif</option>
+              </select>
+            </div>
+            <div>
+              <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--ink-500)', marginBottom: 3 }}>Valeur marge</div>
+              <input type="number" min={0} step={marginType === 'fixed' ? 0.5 : 1} value={marginValue} onChange={e => setMarginValue(e.target.value)} placeholder={marginType === 'fixed' ? '3.50' : '30'} style={field} />
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button onClick={handleSave} disabled={saving}
+              style={{ flex: 1, padding: '6px', borderRadius: 6, border: 'none', background: saved ? 'var(--ok-600)' : 'var(--brand-600)', color: 'white', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
+              {saving ? '...' : saved ? 'Enregistre' : 'Enregistrer'}
+            </button>
+            {hasData && (
+              <button onClick={handleDelete} disabled={deleting}
+                style={{ padding: '6px 10px', borderRadius: 6, border: '1px solid var(--bad-200)', background: 'white', color: 'var(--bad-600)', fontSize: 11, cursor: 'pointer' }}>
+                {deleting ? '...' : 'Effacer'}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DrawerPricingSection({ partner, routes, routeRates: initRates, onRouteRateChange }) {
+  const [routeRates, setRouteRates] = useState(initRates ?? []);
+  const [rateCad,       setRateCad]       = useState(partner.partnerRateCadPerKg      != null ? String(partner.partnerRateCadPerKg)      : '');
+  const [envelopeRate,  setEnvelopeRate]  = useState(partner.partnerEnvelopeRateCad   != null ? String(partner.partnerEnvelopeRateCad)   : '');
+  const [marginType,    setMarginType]    = useState(partner.partnerMarginType     ?? 'fixed');
+  const [marginValue,   setMarginValue]   = useState(partner.partnerMarginValue       != null ? String(partner.partnerMarginValue)       : '');
+  const [paymentTerms,  setPaymentTerms]  = useState(partner.partnerPaymentTerms  ?? 'on_shipment');
+  const [creditLimit,   setCreditLimit]   = useState(partner.partnerCreditLimitCad    != null ? String(partner.partnerCreditLimitCad)    : '');
+  const [saving, setSaving] = useState(false);
+  const [saved,  setSaved]  = useState(false);
+
+  const handleRouteRateSaved = (rate) => {
+    const updated = (() => {
+      const idx = routeRates.findIndex(r => r.routeId === rate.routeId);
+      if (idx >= 0) return routeRates.map((r, i) => i === idx ? rate : r);
+      return [...routeRates, rate];
+    })();
+    setRouteRates(updated);
+    onRouteRateChange(updated);
+  };
+  const handleRouteRateDeleted = (routeId) => {
+    const updated = routeRates.filter(r => r.routeId !== routeId);
+    setRouteRates(updated);
+    onRouteRateChange(updated);
+  };
+
+  const handleSaveDefault = async () => {
+    setSaving(true);
+    const payload = {
+      partnerRateCadPerKg:    rateCad      !== '' ? parseFloat(rateCad)    || null : null,
+      partnerEnvelopeRateCad: envelopeRate !== '' ? parseFloat(envelopeRate) || null : null,
+      partnerMarginType:      marginType   || null,
+      partnerMarginValue:     marginValue  !== '' ? parseFloat(marginValue) || null : null,
+      partnerPaymentTerms:    paymentTerms || null,
+      partnerCreditLimitCad:  creditLimit  !== '' ? parseFloat(creditLimit) || null : null,
+    };
+    await fetch('/api/admin/partners/' + partner.id, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    setSaving(false); setSaved(true); setTimeout(() => setSaved(false), 2500);
+  };
+
+  const field = { width: '100%', padding: '7px 9px', border: '1px solid var(--border)', borderRadius: 7, fontSize: 13, fontFamily: 'var(--font-mono)', boxSizing: 'border-box' };
+  const lbl   = { display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--ink-500)', marginBottom: 4 };
+  const TERMS = { on_shipment: "A l'expedition", net7: 'Net 7j', net15: 'Net 15j', net30: 'Net 30j' };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+
+      {/* Par route */}
+      <div>
+        <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--ink-500)', textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: 8 }}>
+          Par route
+        </div>
+        {(routes ?? []).map(route => (
+          <DrawerRouteRateRow
+            key={route.id}
+            route={route}
+            existing={routeRates.find(r => r.routeId === route.id) ?? null}
+            partnerId={partner.id}
+            onSaved={handleRouteRateSaved}
+            onDeleted={handleRouteRateDeleted}
+          />
+        ))}
+        {(!routes || routes.length === 0) && <div style={{ fontSize: 12, color: 'var(--ink-400)' }}>Aucune route active.</div>}
+      </div>
+
+      {/* Tarif par defaut */}
+      <div>
+        <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--ink-500)', textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: 8 }}>
+          Tarif par defaut (fallback)
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
+          <div>
+            <label style={lbl}>CAD / kg</label>
+            <input type="number" min={0} step={0.5} value={rateCad} onChange={e => setRateCad(e.target.value)} placeholder="11.50" style={field} />
+          </div>
+          <div>
+            <label style={lbl}>Enveloppe (CAD)</label>
+            <input type="number" min={0} step={0.5} value={envelopeRate} onChange={e => setEnvelopeRate(e.target.value)} placeholder="5.00" style={field} />
+          </div>
+          <div>
+            <label style={lbl}>Marge</label>
+            <select value={marginType} onChange={e => setMarginType(e.target.value)} style={{ ...field, fontFamily: 'inherit' }}>
+              <option value="fixed">$ fixe/kg</option>
+              <option value="percent">% tarif</option>
+            </select>
+          </div>
+          <div>
+            <label style={lbl}>Valeur marge</label>
+            <input type="number" min={0} step={marginType === 'fixed' ? 0.5 : 1} value={marginValue} onChange={e => setMarginValue(e.target.value)} placeholder={marginType === 'fixed' ? '3.50' : '30'} style={field} />
+          </div>
+          <div>
+            <label style={lbl}>Conditions paiement</label>
+            <select value={paymentTerms} onChange={e => setPaymentTerms(e.target.value)} style={{ ...field, fontFamily: 'inherit' }}>
+              {Object.entries(TERMS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </div>
+          <div>
+            <label style={lbl}>Limite credit (CAD)</label>
+            <input type="number" min={0} step={500} value={creditLimit} onChange={e => setCreditLimit(e.target.value)} placeholder="5000" style={field} />
+          </div>
+        </div>
+        <button onClick={handleSaveDefault} disabled={saving}
+          style={{ width: '100%', padding: '8px', borderRadius: 7, border: 'none', background: saved ? 'var(--ok-600)' : 'var(--brand-600)', color: 'white', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
+          {saving ? 'Enregistrement...' : saved ? 'Enregistre' : 'Enregistrer le tarif par defaut'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function ClientDrawer({ cl, onClose, onEdit, onNav, onStatusChange, onDeleted }) {
   const t = useAdminT();
   const { fmt } = useCurrency();
@@ -428,6 +644,10 @@ function ClientDrawer({ cl, onClose, onEdit, onNav, onStatusChange, onDeleted })
   const [billingAddressEdit, setBillingAddressEdit]   = useState('');
   const [typeSaving, setTypeSaving]                   = useState(false);
   const [typeSaved, setTypeSaved]                     = useState(false);
+
+  // Partner pricing (loaded only for partenaire)
+  const [pricingData, setPricingData]   = useState(null);
+  const [pricingOpen, setPricingOpen]   = useState(false);
 
   const handleDelete = async () => {
     setDeleting(true);
@@ -529,6 +749,21 @@ function ClientDrawer({ cl, onClose, onEdit, onNav, onStatusChange, onDeleted })
     setTypeSaving(false);
     setTypeSaved(true);
     setTimeout(() => setTypeSaved(false), 2500);
+  };
+
+  const isPartenaire = clientTypeEdit === 'partenaire' || cl.clientType === 'partenaire';
+
+  const loadPricing = () => {
+    if (pricingData) return;
+    fetch('/api/admin/partners/' + cl.id)
+      .then(r => r.json())
+      .then(d => setPricingData({ partner: d.partner, routes: d.routes, routeRates: d.routeRates ?? [] }))
+      .catch(() => {});
+  };
+
+  const handlePricingOpen = () => {
+    if (!pricingOpen) loadPricing();
+    setPricingOpen(o => !o);
   };
 
   const parcels        = detail?.parcels ?? [];
@@ -666,6 +901,35 @@ function ClientDrawer({ cl, onClose, onEdit, onNav, onStatusChange, onDeleted })
             {typeSaving ? 'Enregistrement…' : typeSaved ? '✓ Enregistré' : 'Enregistrer le type'}
           </button>
         </div>
+
+        {/* ── Tarification partenaire ───────────────────────────── */}
+        {isPartenaire && (
+          <div style={{ borderBottom: '1px solid var(--border-soft)' }}>
+            <div
+              onClick={handlePricingOpen}
+              style={{ padding: '14px 22px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer' }}
+            >
+              <div className="section-title" style={{ marginBottom: 0 }}>
+                Tarification partenaire
+              </div>
+              <span style={{ fontSize: 11, color: 'var(--brand-600)', fontWeight: 600 }}>{pricingOpen ? 'Masquer ▴' : 'Configurer ▾'}</span>
+            </div>
+            {pricingOpen && (
+              <div style={{ padding: '0 22px 18px' }}>
+                {!pricingData ? (
+                  <div style={{ fontSize: 12, color: 'var(--ink-400)', padding: '8px 0' }}>Chargement…</div>
+                ) : (
+                  <DrawerPricingSection
+                    partner={pricingData.partner}
+                    routes={pricingData.routes}
+                    routeRates={pricingData.routeRates}
+                    onRouteRateChange={(rates) => setPricingData(d => d ? { ...d, routeRates: rates } : d)}
+                  />
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         {detail?.savedRecipients?.length > 0 && (
           <div style={{ padding: '16px 22px', borderBottom: '1px solid var(--border-soft)' }}>
