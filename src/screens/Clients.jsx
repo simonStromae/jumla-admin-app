@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 
 import I from '../components/Icons.jsx';
 import { Avatar, Drawer, Skel, Modal, useCan } from '../components/Shell.jsx';
@@ -620,6 +620,166 @@ function DrawerPricingSection({ partner, routes, routeRates: initRates, onRouteR
   );
 }
 
+// ─── CommercialPricingSection ────────────────────────────────────────────────
+const COMMERCIAL_CATEGORIES = [
+  { key: 'standard',    label: 'Standard',       defaultSupp: 0  },
+  { key: 'vetements',   label: 'Vetements',      defaultSupp: 2  },
+  { key: 'cosmetique',  label: 'Cosmetique',     defaultSupp: 3  },
+  { key: 'alimentaire', label: 'Alimentaire',    defaultSupp: 0  },
+  { key: 'biere',       label: 'Biere',          defaultSupp: 6  },
+  { key: 'electronique',label: 'Electronique',   defaultSupp: 5  },
+  { key: 'documents',   label: 'Documents',      defaultSupp: -2 },
+  { key: 'manioc_huile',label: 'Manioc / Huile', defaultSupp: 0  },
+];
+
+function CommercialCategoryRow({ clientId, routeId, routeLabel, rates, onRatesSaved }) {
+  const rateMap = Object.fromEntries((rates ?? []).map(r => [r.category, r]));
+  const [editing, setEditing] = useState(() => {
+    const m = {};
+    COMMERCIAL_CATEGORIES.forEach(c => {
+      const r = rateMap[c.key];
+      m[c.key] = { rateType: r?.rateType ?? 'per_kg', rateValue: r?.rateValue != null ? String(r.rateValue) : '' };
+    });
+    return m;
+  });
+  const [open,    setOpen]    = useState(rates && rates.length > 0);
+  const [saving,  setSaving]  = useState(false);
+  const [saved,   setSaved]   = useState(false);
+
+  const hasData = rates && rates.length > 0;
+  const configuredCount = Object.values(rateMap).length;
+
+  const handleSave = async () => {
+    setSaving(true);
+    const payload = COMMERCIAL_CATEGORIES.map(c => {
+      const val = editing[c.key]?.rateValue;
+      return {
+        routeId: routeId ?? null,
+        category: c.key,
+        rateType: editing[c.key]?.rateType ?? 'per_kg',
+        rateValue: val !== '' && val != null ? parseFloat(val) : null,
+      };
+    });
+    const res = await fetch('/api/clients/' + clientId + '/commercial-rates', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rates: payload }),
+    });
+    const data = await res.json();
+    setSaving(false); setSaved(true); setTimeout(() => setSaved(false), 2000);
+    onRatesSaved(data.rates ?? []);
+  };
+
+  const field = { width: '100%', padding: '5px 7px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 12, fontFamily: 'var(--font-mono)', boxSizing: 'border-box' };
+
+  return (
+    <div style={{ border: `1px solid ${hasData ? 'var(--ok-200)' : 'var(--border)'}`, borderRadius: 8, overflow: 'hidden', marginBottom: 6, background: hasData ? 'var(--ok-50)' : 'white' }}>
+      <div onClick={() => setOpen(o => !o)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', cursor: 'pointer' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ fontSize: 11, color: 'var(--ink-400)', transform: open ? 'rotate(90deg)' : 'none', display: 'inline-block', transition: 'transform .15s' }}>&#9654;</span>
+          <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--ink-900)' }}>{routeLabel}</span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          {configuredCount > 0 && (
+            <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--ok-700)', background: 'var(--ok-100)', padding: '1px 6px', borderRadius: 999 }}>
+              {configuredCount} categorie{configuredCount > 1 ? 's' : ''}
+            </span>
+          )}
+          {!hasData && <span style={{ fontSize: 10, color: 'var(--ink-400)' }}>grille route</span>}
+        </div>
+      </div>
+      {open && (
+        <div style={{ padding: '10px 12px', borderTop: '1px solid var(--border-soft)', background: 'white' }}>
+          <div style={{ fontSize: 10.5, color: 'var(--ink-500)', marginBottom: 8 }}>
+            Laisser vide = grille route. Supplément $/kg (negatif = remise) ou % remise sur le supplément de base.
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 100px 90px', gap: '4px 6px', alignItems: 'center', marginBottom: 10 }}>
+            <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--ink-500)', textTransform: 'uppercase' }}>Catégorie</div>
+            <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--ink-500)', textTransform: 'uppercase' }}>Type</div>
+            <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--ink-500)', textTransform: 'uppercase' }}>Valeur</div>
+            {COMMERCIAL_CATEGORIES.map(cat => (
+              <React.Fragment key={cat.key}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <span style={{ fontSize: 12.5, fontWeight: 500, color: 'var(--ink-800)' }}>{cat.label}</span>
+                  <span style={{ fontSize: 10, color: 'var(--ink-400)', fontFamily: 'var(--font-mono)' }}>
+                    (sup. def: {cat.defaultSupp >= 0 ? '+' : ''}{cat.defaultSupp} $/kg)
+                  </span>
+                </div>
+                <select
+                  value={editing[cat.key]?.rateType ?? 'per_kg'}
+                  onChange={e => setEditing(prev => ({ ...prev, [cat.key]: { ...prev[cat.key], rateType: e.target.value } }))}
+                  style={{ ...field, fontFamily: 'inherit', padding: '5px 4px' }}
+                >
+                  <option value="per_kg">$/kg</option>
+                  <option value="discount_pct">% remise</option>
+                </select>
+                <input
+                  type="number"
+                  step={0.5}
+                  value={editing[cat.key]?.rateValue ?? ''}
+                  onChange={e => setEditing(prev => ({ ...prev, [cat.key]: { ...prev[cat.key], rateValue: e.target.value } }))}
+                  placeholder="—"
+                  style={field}
+                />
+              </React.Fragment>
+            ))}
+          </div>
+          <button onClick={handleSave} disabled={saving}
+            style={{ width: '100%', padding: '7px', borderRadius: 6, border: 'none', background: saved ? 'var(--ok-600)' : 'var(--ok-700)', color: 'white', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
+            {saving ? 'Enregistrement...' : saved ? 'Enregistre' : 'Enregistrer'}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CommercialPricingSection({ clientId, rates, routes, onRatesChange }) {
+  const ratesByRoute = {};
+  for (const r of (rates ?? [])) {
+    const key = r.routeId ?? '__default__';
+    if (!ratesByRoute[key]) ratesByRoute[key] = [];
+    ratesByRoute[key].push(r);
+  }
+
+  const handleRatesSaved = (newRates) => {
+    onRatesChange(newRates);
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div>
+        <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--ink-500)', textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: 8 }}>
+          Par route
+        </div>
+        {(routes ?? []).map(route => (
+          <CommercialCategoryRow
+            key={route.id}
+            clientId={clientId}
+            routeId={route.id}
+            routeLabel={`${route.origin} → ${route.destination}`}
+            rates={ratesByRoute[route.id] ?? []}
+            onRatesSaved={handleRatesSaved}
+          />
+        ))}
+        {(!routes || routes.length === 0) && <div style={{ fontSize: 12, color: 'var(--ink-400)' }}>Aucune route active.</div>}
+      </div>
+      <div>
+        <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--ink-500)', textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: 8 }}>
+          Tarif par defaut (toutes routes)
+        </div>
+        <CommercialCategoryRow
+          clientId={clientId}
+          routeId={null}
+          routeLabel="Defaut (toutes routes)"
+          rates={ratesByRoute['__default__'] ?? []}
+          onRatesSaved={handleRatesSaved}
+        />
+      </div>
+    </div>
+  );
+}
+
 function ClientDrawer({ cl, onClose, onEdit, onNav, onStatusChange, onDeleted }) {
   const t = useAdminT();
   const { fmt } = useCurrency();
@@ -648,6 +808,11 @@ function ClientDrawer({ cl, onClose, onEdit, onNav, onStatusChange, onDeleted })
   // Partner pricing (loaded only for partenaire)
   const [pricingData, setPricingData]   = useState(null);
   const [pricingOpen, setPricingOpen]   = useState(false);
+
+  // Commercial pricing (loaded only for commercial)
+  const [commercialRates,     setCommercialRates]     = useState(null);
+  const [commercialRoutes,    setCommercialRoutes]     = useState(null);
+  const [commercialPricingOpen, setCommercialPricingOpen] = useState(false);
 
   const handleDelete = async () => {
     setDeleting(true);
@@ -751,7 +916,8 @@ function ClientDrawer({ cl, onClose, onEdit, onNav, onStatusChange, onDeleted })
     setTimeout(() => setTypeSaved(false), 2500);
   };
 
-  const isPartenaire = clientTypeEdit === 'partenaire' || cl.clientType === 'partenaire';
+  const isPartenaire  = clientTypeEdit === 'partenaire' || cl.clientType === 'partenaire';
+  const isCommercial  = clientTypeEdit === 'commercial' || cl.clientType === 'commercial';
 
   const loadPricing = () => {
     if (pricingData) return;
@@ -764,6 +930,22 @@ function ClientDrawer({ cl, onClose, onEdit, onNav, onStatusChange, onDeleted })
   const handlePricingOpen = () => {
     if (!pricingOpen) loadPricing();
     setPricingOpen(o => !o);
+  };
+
+  const loadCommercialPricing = () => {
+    if (commercialRates !== null) return;
+    Promise.all([
+      fetch('/api/clients/' + cl.id + '/commercial-rates').then(r => r.json()).catch(() => ({ rates: [] })),
+      fetch('/api/admin/partners/' + cl.id).then(r => r.json()).catch(() => ({ routes: [] })),
+    ]).then(([ratesData, partnerData]) => {
+      setCommercialRates(ratesData.rates ?? []);
+      setCommercialRoutes(partnerData.routes ?? []);
+    });
+  };
+
+  const handleCommercialPricingOpen = () => {
+    if (!commercialPricingOpen) loadCommercialPricing();
+    setCommercialPricingOpen(o => !o);
   };
 
   const parcels        = detail?.parcels ?? [];
@@ -924,6 +1106,35 @@ function ClientDrawer({ cl, onClose, onEdit, onNav, onStatusChange, onDeleted })
                     routes={pricingData.routes}
                     routeRates={pricingData.routeRates}
                     onRouteRateChange={(rates) => setPricingData(d => d ? { ...d, routeRates: rates } : d)}
+                  />
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ── Tarification commerciale par catégorie ────────────── */}
+        {isCommercial && (
+          <div style={{ borderBottom: '1px solid var(--border-soft)' }}>
+            <div
+              onClick={handleCommercialPricingOpen}
+              style={{ padding: '14px 22px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer' }}
+            >
+              <div className="section-title" style={{ marginBottom: 0 }}>
+                Tarification par catégorie
+              </div>
+              <span style={{ fontSize: 11, color: 'var(--ok-600)', fontWeight: 600 }}>{commercialPricingOpen ? 'Masquer ▴' : 'Configurer ▾'}</span>
+            </div>
+            {commercialPricingOpen && (
+              <div style={{ padding: '0 22px 18px' }}>
+                {commercialRates === null ? (
+                  <div style={{ fontSize: 12, color: 'var(--ink-400)', padding: '8px 0' }}>Chargement…</div>
+                ) : (
+                  <CommercialPricingSection
+                    clientId={cl.id}
+                    rates={commercialRates}
+                    routes={commercialRoutes ?? []}
+                    onRatesChange={setCommercialRates}
                   />
                 )}
               </div>

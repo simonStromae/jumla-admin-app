@@ -177,7 +177,63 @@ export async function resolveBookingFees(opts: {
     // fall through to route grid
   }
 
-  if (!client || client.clientType !== 'partenaire') {
+  if (!client) {
+    return { fees: routeFees, flatMarginAmount: 0, source: 'route-grid', pricePerCbm, isSea };
+  }
+
+  // ── 3b. Commercial: apply per-category rate overrides ───────────────────
+  if (client.clientType === 'commercial') {
+    try {
+      // Load route-specific rates first, then default (routeId IS NULL)
+      const catRates = await prisma.$queryRawUnsafe<{
+        routeId: string | null; category: string; rateType: string; rateValue: number;
+      }[]>(
+        `SELECT "routeId", category, "rateType", "rateValue"
+         FROM commercial_category_rates
+         WHERE "clientId" = $1 AND ("routeId" = $2 OR "routeId" IS NULL)
+         ORDER BY "routeId" NULLS LAST`,
+        clientId,
+        routeRow?.id ?? '',
+      );
+
+      if (catRates.length > 0) {
+        // Build a map: category → rate, preferring route-specific over default
+        const rateMap: Record<string, { rateType: string; rateValue: number }> = {};
+        for (const r of catRates) {
+          // route-specific wins over default (null); since sorted NULLS LAST,
+          // first occurrence per category is the route-specific one if it exists
+          if (!rateMap[r.category]) {
+            rateMap[r.category] = { rateType: r.rateType, rateValue: Number(r.rateValue) };
+          }
+        }
+
+        // Build modified supplements
+        const baseSupplements = routeFees.supplements as Record<string, number>;
+        const newSupplements: Record<string, number> = { ...baseSupplements };
+
+        for (const [cat, cfg] of Object.entries(rateMap)) {
+          if (cfg.rateType === 'per_kg') {
+            newSupplements[cat] = cfg.rateValue;
+          } else if (cfg.rateType === 'discount_pct') {
+            const base = baseSupplements[cat] ?? 0;
+            newSupplements[cat] = base * (1 - cfg.rateValue / 100);
+          }
+        }
+
+        const commercialFees: RouteFees = {
+          ...routeFees,
+          supplements: newSupplements as RouteFees['supplements'],
+        };
+
+        return { fees: commercialFees, flatMarginAmount: 0, source: 'commercial', pricePerCbm, isSea };
+      }
+    } catch {
+      // commercial_category_rates table not yet migrated — fall through
+    }
+    return { fees: routeFees, flatMarginAmount: 0, source: 'route-grid', pricePerCbm, isSea };
+  }
+
+  if (client.clientType !== 'partenaire') {
     return { fees: routeFees, flatMarginAmount: 0, source: 'route-grid', pricePerCbm, isSea };
   }
 
