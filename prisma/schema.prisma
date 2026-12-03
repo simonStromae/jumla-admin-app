@@ -67,8 +67,9 @@ model User {
   invoices              Invoice[]
   transactions          Transaction[]   @relation("TransactionClient")
   recordedTransactions  Transaction[]   @relation("TransactionRecorder")
-  partnerContacts       PartnerContact[]
-  partnerRouteRates     PartnerRouteRate[]
+  partnerContacts           PartnerContact[]
+  partnerRouteRates         PartnerRouteRate[]
+  commercialCategoryRates   CommercialCategoryRate[]
 
   @@map("users")
 }
@@ -83,7 +84,8 @@ model Route {
   currency    String     @default("CAD")
   fees        Json?
   campaigns   Campaign[]
-  partnerRouteRates PartnerRouteRate[]
+  partnerRouteRates         PartnerRouteRate[]
+  commercialCategoryRates   CommercialCategoryRate[]
 
   @@map("routes")
 }
@@ -470,6 +472,23 @@ model PartnerRouteRate {
   @@unique([partnerId, routeId])
   @@index([partnerId])
   @@map("partner_route_rates")
+}
+
+model CommercialCategoryRate {
+  id        String   @id @default(cuid())
+  clientId  String
+  client    User     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  routeId   String?
+  route     Route?   @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  category  String
+  rateType  String   @default("per_kg")
+  rateValue Float
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([clientId, routeId, category])
+  @@index([clientId])
+  @@map("commercial_category_rates")
 }
 
 model PartnerContact {
