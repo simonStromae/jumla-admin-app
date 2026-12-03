@@ -984,8 +984,10 @@ export default function PartenaireDetailScreen({ id, onNav }) {
           { key: 'active',   label: `En cours (${activeCampaigns.length})` },
           { key: 'history',  label: `Historique (${pastCampaigns.length})` },
           { key: 'invoices', label: `Factures (${invoices.length})` },
-          { key: 'pricing',  label: 'Tarification' },
-          { key: 'contacts', label: 'Registre clients' },
+          ...(partner.clientType !== 'commercial' ? [
+            { key: 'pricing',  label: 'Tarification' },
+            { key: 'contacts', label: 'Registre clients' },
+          ] : []),
         ].map(t => (
           <button key={t.key} onClick={() => setTab(t.key)}
             style={{ padding: '10px 18px', background: 'none', cursor: 'pointer', border: 'none', borderBottom: tab === t.key ? '2px solid var(--brand-600)' : '2px solid transparent', color: tab === t.key ? 'var(--brand-600)' : 'var(--ink-500)', fontWeight: tab === t.key ? 700 : 400, fontSize: 13.5, marginBottom: -1 }}
