@@ -639,7 +639,7 @@ function JHero({ onBook, onNav, content }) {
         /* Left text */
         #jhero .jh-text { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
         #jhero .jh-badge { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.20); border-radius: 99px; padding: 6px 16px; font-size: 12px; font-weight: 600; color: rgba(255,255,255,.80); margin-bottom: 24px; backdrop-filter: blur(8px); align-self: flex-start; }
-        #jhero .jh-h1 { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: clamp(38px, 5vw, 66px); font-weight: 800; color: white; letter-spacing: -.04em; line-height: 1.06; margin: 0 0 22px; }
+        #jhero .jh-h1 { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: clamp(52px, 7.5vw, 92px); font-weight: 800; color: white; letter-spacing: -.05em; line-height: 1.0; margin: 0 0 22px; }
         #jhero .jh-sub { font-size: 17px; color: rgba(255,255,255,.58); line-height: 1.72; max-width: 440px; margin: 0 0 36px; }
         #jhero .jh-stats { display: flex; gap: 32px; }
         #jhero .jh-stat-v { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 28px; font-weight: 800; color: #00B4D8; line-height: 1; }
@@ -1710,7 +1710,7 @@ function JServicesV2({ onBook, content }) {
   );
 }
 
-/* ─── FAQ V2 — accordeon full-width, fond blanc ─── */
+/* ─── FAQ V2 — split : heading gauche, accordeon droite (style Fourlines) ─── */
 function JFAQV2({ content }) {
   const st = content.sectionTitles?.faq ?? {};
   const faqs = content.faq ?? [];
@@ -1718,49 +1718,59 @@ function JFAQV2({ content }) {
   return (
     <section id="jfaq2" style={{ background: 'white', padding: 'clamp(72px,9vw,112px) 0' }}>
       <style>{`
-        #jfaq2 .fq2-head { text-align: center; max-width: 540px; margin: 0 auto 56px; }
+        #jfaq2 .fq2-inner { display: grid; grid-template-columns: 1fr 1.5fr; gap: 80px; align-items: start; }
+        #jfaq2 .fq2-left { position: sticky; top: 100px; }
+        #jfaq2 .fq2-head { text-align: center; max-width: 540px; margin: 0 auto 56px; display: none; }
         #jfaq2 .fq2-eyebrow { display: inline-flex; align-items: center; gap: 8px; background: rgba(0,180,216,.08); color: #00B4D8; border: 1px solid rgba(0,180,216,.22); border-radius: 99px; padding: 5px 16px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 20px; }
-        #jfaq2 .fq2-title { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: clamp(30px,4vw,46px); font-weight: 800; color: #0B1220; letter-spacing: -.04em; line-height: 1.1; margin: 0 0 14px; }
-        #jfaq2 .fq2-sub { font-size: 16px; color: #6B7280; line-height: 1.65; }
-        #jfaq2 .fq2-list { max-width: 760px; margin: 0 auto; }
+        #jfaq2 .fq2-title { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: clamp(28px,3.8vw,48px); font-weight: 800; color: #0B1220; letter-spacing: -.04em; line-height: 1.08; margin: 0 0 20px; }
+        #jfaq2 .fq2-sub { font-size: 15px; color: #6B7280; line-height: 1.72; margin-bottom: 28px; }
+        #jfaq2 .fq2-wa-link { display: inline-flex; align-items: center; gap: 8px; color: #25D366; font-size: 14px; font-weight: 600; text-decoration: none; }
         #jfaq2 .fq2-item { border-bottom: 1.5px solid #F3F4F6; }
         #jfaq2 .fq2-q { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0; background: none; border: none; cursor: pointer; text-align: left; font-family: inherit; }
-        #jfaq2 .fq2-q-text { font-size: 16px; font-weight: 600; color: #0B1220; line-height: 1.4; }
+        #jfaq2 .fq2-q-text { font-size: 15px; font-weight: 600; color: #0B1220; line-height: 1.4; }
         #jfaq2 .fq2-q.is-open .fq2-q-text { color: #00B4D8; }
         #jfaq2 .fq2-ic { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid #E5E7EB; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #6B7280; font-size: 16px; transition: background .15s, border-color .15s; }
         #jfaq2 .fq2-q.is-open .fq2-ic { background: #00B4D8; border-color: #00B4D8; color: white; }
         #jfaq2 .fq2-a { font-size: 15px; color: #6B7280; line-height: 1.75; padding: 0 0 20px; animation: fadeSlide .2s ease both; }
-        #jfaq2 .fq2-wa { display: flex; align-items: center; gap: 10px; justify-content: center; margin-top: 48px; font-size: 15px; color: #25D366; font-weight: 600; text-decoration: none; }
+        @media (max-width: 768px) {
+          #jfaq2 .fq2-inner { grid-template-columns: 1fr !important; gap: 40px !important; }
+          #jfaq2 .fq2-left { position: static !important; }
+        }
       `}</style>
       <div className="jc">
-        <div className="fq2-head" data-reveal>
-          <div className="fq2-eyebrow">
-            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#00B4D8', flexShrink: 0 }} />
-            {st.eyebrow ?? 'FAQ'}
-          </div>
-          <h2 className="fq2-title">{st.title ?? 'Questions fréquentes'}</h2>
-          <p className="fq2-sub">{st.subtitle ?? "Une autre question ? WhatsApp nous répond en moins d'une heure."}</p>
-        </div>
-        <div className="fq2-list" data-reveal data-delay="1">
-          {faqs.map((f, i) => (
-            <div key={i} className="fq2-item">
-              <button className={'fq2-q' + (open === i ? ' is-open' : '')} onClick={() => setOpen(open === i ? -1 : i)}>
-                <span className="fq2-q-text">{f.question}</span>
-                <span className="fq2-ic">{open === i ? '−' : '+'}</span>
-              </button>
-              {open === i && <div className="fq2-a">{f.answer}</div>}
+        <div className="fq2-inner">
+          <div className="fq2-left" data-reveal>
+            <div className="fq2-eyebrow">
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#00B4D8', flexShrink: 0 }} />
+              {st.eyebrow ?? 'FAQ'}
             </div>
-          ))}
-          <a href={WA_SUPPORT} target="_blank" rel="noreferrer" className="fq2-wa">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="#25D366"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-            Poser une question sur WhatsApp
-          </a>
+            <h2 className="fq2-title">
+              {st.title ?? 'Questions que nos clients posent en premier.'}
+            </h2>
+            <p className="fq2-sub">
+              Une autre question ? WhatsApp nous répond en moins d&apos;une heure.
+            </p>
+            <a href={WA_SUPPORT} target="_blank" rel="noreferrer" className="fq2-wa-link">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="#25D366"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+              Ecrire sur WhatsApp
+            </a>
+          </div>
+          <div data-reveal data-delay="1">
+            {faqs.map((f, i) => (
+              <div key={i} className="fq2-item">
+                <button className={'fq2-q' + (open === i ? ' is-open' : '')} onClick={() => setOpen(open === i ? -1 : i)}>
+                  <span className="fq2-q-text">{f.question}</span>
+                  <span className="fq2-ic">{open === i ? '\u2212' : '+'}</span>
+                </button>
+                {open === i && <div className="fq2-a">{f.answer}</div>}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>
   );
 }
-
 /* ─── CTA V2 — gradient navy/cyan plein-bleed ─── */
 function JCTAV2({ onBook, content }) {
   const c = content.cta ?? {};
@@ -1821,6 +1831,312 @@ function JCTAV2({ onBook, content }) {
   );
 }
 
+/* ═══ SECTIONS V3 — STYLE FOURLINES ═══════════════════════════════ */
+
+/* ─── Transport Cards — 3 cartes inclinees par mode de transport ─── */
+function JTransportCards() {
+  const cards = [
+    { label: 'Aerien', sub: 'Douala → Montreal', detail: 'Direct · Air France Cargo · Ethiopian', transit: 'max 14 jours', img: 'https://images.pexels.com/photos/2199293/pexels-photo-2199293.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { label: "Maritime", sub: "Afrique → Europe", detail: "Conteneurs 20' & 40' · LCL disponible", transit: "30–45 jours", img: 'https://images.pexels.com/photos/3250358/pexels-photo-3250358.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { label: 'Express', sub: 'Douala · Lagos → CA', detail: 'Prioritaire · Suivi WhatsApp inclus', transit: 'max 7 jours', img: 'https://images.pexels.com/photos/9802083/pexels-photo-9802083.jpeg?auto=compress&cs=tinysrgb&w=800' },
+  ];
+  return (
+    <section id="jtransport" style={{ background: '#0B1220', padding: 'clamp(72px,9vw,112px) 0', overflow: 'hidden' }}>
+      <style>{`
+        #jtransport .jt-label { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.08); color: rgba(255,255,255,.65); border: 1px solid rgba(255,255,255,.12); border-radius: 99px; padding: 5px 16px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 20px; }
+        #jtransport .jt-title { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: clamp(38px,6vw,76px); font-weight: 800; color: white; letter-spacing: -.05em; line-height: 1.0; margin: 0 0 56px; }
+        #jtransport .jt-title em { font-style: normal; color: #00B4D8; }
+        #jtransport .jt-cards { display: flex; gap: 24px; justify-content: center; align-items: center; padding: 20px 0 40px; }
+        #jtransport .jt-card { position: relative; border-radius: 24px; overflow: hidden; width: 300px; min-height: 440px; display: flex; flex-direction: column; justify-content: flex-end; flex-shrink: 0; cursor: default; }
+        #jtransport .jt-card:nth-child(1) { transform: rotate(-5deg) translateY(24px); }
+        #jtransport .jt-card:nth-child(2) { transform: rotate(0deg); z-index: 2; box-shadow: 0 32px 80px rgba(0,0,0,.5); }
+        #jtransport .jt-card:nth-child(3) { transform: rotate(5deg) translateY(24px); }
+        #jtransport .jt-card-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+        #jtransport .jt-card-ov { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(0,0,0,.88) 0%, rgba(0,0,0,.18) 55%, transparent 100%); }
+        #jtransport .jt-card-body { position: relative; z-index: 1; padding: 24px; }
+        #jtransport .jt-card-mode { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #00B4D8; margin-bottom: 8px; }
+        #jtransport .jt-card-name { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 34px; font-weight: 800; color: white; line-height: 1; margin-bottom: 6px; }
+        #jtransport .jt-card-sub { font-size: 13px; color: rgba(255,255,255,.55); margin-bottom: 16px; }
+        #jtransport .jt-card-pill { display: inline-flex; align-items: center; background: rgba(0,180,216,.25); border: 1px solid rgba(0,180,216,.4); border-radius: 99px; padding: 4px 12px; font-size: 11px; font-weight: 600; color: #67E8F9; }
+        @media (max-width: 768px) {
+          #jtransport .jt-cards { flex-direction: column; align-items: stretch; gap: 16px; padding: 0; }
+          #jtransport .jt-card { transform: none !important; width: 100%; min-height: 260px; box-shadow: none !important; }
+        }
+      `}</style>
+      <div className="jc">
+        <div data-reveal>
+          <div className="jt-label">
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#00B4D8', flexShrink: 0 }} />
+            Nos modes de transport
+          </div>
+          <h2 className="jt-title">
+            Chaque cargaison,<br />
+            <em>le bon vecteur.</em>
+          </h2>
+        </div>
+        <div className="jt-cards">
+          {cards.map((c, i) => (
+            <div key={i} className="jt-card" data-reveal data-delay={i + 1}>
+              <img className="jt-card-img" src={c.img} alt={c.label} />
+              <div className="jt-card-ov" />
+              <div className="jt-card-body">
+                <div className="jt-card-mode">{c.detail}</div>
+                <div className="jt-card-name">{c.label}</div>
+                <div className="jt-card-sub">{c.sub}</div>
+                <div className="jt-card-pill">{c.transit}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ─── Full-bleed feature image avec badge localisation ─── */
+function JFullBleed() {
+  return (
+    <section id="jfullbleed" style={{ position: 'relative', height: '72vh', minHeight: 400, overflow: 'hidden' }}>
+      <style>{`
+        #jfullbleed .jfb-ov { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(5,10,25,.8) 0%, rgba(5,10,25,.12) 100%); }
+        #jfullbleed .jfb-badge { position: absolute; bottom: 36px; left: 36px; display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.08); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,.18); border-radius: 12px; padding: 14px 22px; }
+        #jfullbleed .jfb-dot { width: 10px; height: 10px; border-radius: 50%; background: #00B4D8; animation: jfb-pulse 2s ease-in-out infinite; flex-shrink: 0; }
+        @keyframes jfb-pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.4)} }
+        #jfullbleed .jfb-loc { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 20px; font-weight: 800; color: white; }
+        #jfullbleed .jfb-sub { font-size: 12px; color: rgba(255,255,255,.52); margin-top: 2px; }
+        #jfullbleed .jfb-caption { position: absolute; top: 50%; right: clamp(24px,5vw,80px); transform: translateY(-50%); text-align: right; }
+        #jfullbleed .jfb-caption-title { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: clamp(28px,4vw,52px); font-weight: 800; color: white; line-height: 1.08; }
+        #jfullbleed .jfb-caption-title em { font-style: normal; color: #00B4D8; }
+        @media (max-width: 600px) {
+          #jfullbleed .jfb-badge { bottom: 20px; left: 20px; padding: 10px 16px; }
+          #jfullbleed .jfb-caption { display: none; }
+        }
+      `}</style>
+      <img src="https://images.pexels.com/photos/19854581/pexels-photo-19854581.jpeg?auto=compress&cs=tinysrgb&w=1920" alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 50%' }} />
+      <div className="jfb-ov" />
+      <div className="jfb-badge">
+        <div className="jfb-dot" />
+        <div>
+          <div className="jfb-loc">Aeroport de Douala · DLA</div>
+          <div className="jfb-sub">Point de depart · Cameroun</div>
+        </div>
+      </div>
+      <div className="jfb-caption">
+        <div className="jfb-caption-title">
+          Montreal recoit<br />
+          <em>en 14 jours.</em>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ─── Case Study — dark left / photo right ─── */
+function JCaseStudy({ onBook, onNav, content }) {
+  const sc = content.storyCard ?? {};
+  return (
+    <section id="jcase" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', minHeight: '70vh' }}>
+      <style>{`
+        @media (max-width: 768px) {
+          #jcase { grid-template-columns: 1fr !important; min-height: auto !important; }
+          #jcase .jcs-left { order: 2; padding: 48px 24px !important; }
+          #jcase .jcs-right { order: 1; min-height: 280px; }
+          #jcase .jcs-h2 { font-size: 30px !important; }
+        }
+      `}</style>
+      <div className="jcs-left" style={{ background: '#0B1220', display: 'flex', alignItems: 'center', padding: 'clamp(56px,7vw,96px) clamp(36px,5vw,72px)' }}>
+        <div style={{ maxWidth: 460 }} data-reveal>
+          <div style={{ display: 'inline-flex', alignItems: 'center', background: 'rgba(0,180,216,.12)', color: '#00B4D8', border: '1px solid rgba(0,180,216,.25)', padding: '5px 14px', borderRadius: 99, fontSize: 11, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', marginBottom: 24 }}>
+            {sc.badge ?? 'Notre histoire'}
+          </div>
+          <h2 className="jcs-h2" style={{ fontFamily: "'Bricolage Grotesque', system-ui, sans-serif", fontSize: 'clamp(32px,4.5vw,52px)', fontWeight: 800, color: 'white', letterSpacing: '-.04em', lineHeight: 1.1, marginBottom: 20 }}>
+            {sc.title ?? "Le pont aerien entre l'Afrique et le Canada."}
+          </h2>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16, marginBottom: 32 }}>
+            <div style={{ width: 3, flexShrink: 0, alignSelf: 'stretch', background: '#00B4D8', borderRadius: 2, minHeight: 56 }} />
+            <p style={{ fontSize: 16, color: 'rgba(255,255,255,.58)', lineHeight: 1.78, margin: 0 }}>
+              {sc.description ?? "Depuis 2021, nous connectons des familles entre Douala et Montreal. Chaque colis photographié, suivi a chaque étape et livré en 14 jours chrono."}
+            </p>
+          </div>
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+            <button onClick={onBook} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'linear-gradient(135deg,#00B4D8,#1B4FD8)', color: 'white', border: 'none', borderRadius: 10, padding: '13px 24px', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', transition: 'opacity .15s' }}>
+              Reserver
+            </button>
+            <button onClick={() => onNav?.('/suivi')} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: '1.5px solid rgba(255,255,255,.18)', color: 'white', borderRadius: 10, padding: '13px 24px', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', transition: 'background .15s' }}>
+              Suivre mon colis
+            </button>
+          </div>
+        </div>
+      </div>
+      <div className="jcs-right" style={{ position: 'relative', overflow: 'hidden' }}>
+        <img src="https://images.pexels.com/photos/32689680/pexels-photo-32689680.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 40%' }} />
+        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, rgba(11,18,32,.22) 0%, transparent 60%)' }} />
+        <div style={{ position: 'absolute', bottom: 36, right: 36, background: 'rgba(255,255,255,.95)', backdropFilter: 'blur(12px)', borderRadius: 16, padding: '20px 24px', boxShadow: '0 12px 40px rgba(0,0,0,.2)', minWidth: 160 }}>
+          <div style={{ fontFamily: "'Bricolage Grotesque', system-ui, sans-serif", fontSize: 44, fontWeight: 900, color: '#0B1220', lineHeight: 1 }}>-21</div>
+          <div style={{ fontSize: 12, color: '#6B7280', marginTop: 4 }}>Jours economises vs routier</div>
+          <div style={{ width: 24, height: 3, background: '#00B4D8', borderRadius: 2, marginTop: 10 }} />
+        </div>
+        <div style={{ position: 'absolute', top: 32, right: 32, background: 'rgba(255,255,255,.92)', backdropFilter: 'blur(8px)', borderRadius: 12, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 10, boxShadow: '0 8px 24px rgba(0,0,0,.14)' }}>
+          <div style={{ width: 32, height: 32, borderRadius: '50%', background: '#25D366', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg></div>
+          <div>
+            <div style={{ fontSize: 10, fontWeight: 700, color: '#25D366', textTransform: 'uppercase', letterSpacing: '.05em' }}>Jumla</div>
+            <div style={{ fontSize: 12, color: '#111827', fontWeight: 500 }}>Colis JMS-4829 livre</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ─── Partner logos strip ─── */
+function JLogos() {
+  const logos = ['Air France Cargo', 'Ethiopian Airlines', 'Turkish Cargo', 'Orange Money', 'MTN Mobile', 'Interac'];
+  return (
+    <section id="jlogos" style={{ background: 'white', borderTop: '1px solid #F3F4F6', borderBottom: '1px solid #F3F4F6', padding: '36px 0' }}>
+      <style>{`
+        #jlogos .jl-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #9CA3AF; margin-bottom: 24px; }
+        #jlogos .jl-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+        #jlogos .jl-logo { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 15px; font-weight: 700; color: #9CA3AF; letter-spacing: -.01em; white-space: nowrap; transition: color .15s; }
+        #jlogos .jl-logo:hover { color: #374151; }
+        @media (max-width: 600px) { #jlogos .jl-row { gap: 16px 24px; justify-content: flex-start; } }
+      `}</style>
+      <div className="jc">
+        <div className="jl-label">Nos partenaires</div>
+        <div className="jl-row">
+          {logos.map(l => <span key={l} className="jl-logo">{l}</span>)}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ─── Grande citation + 3 KPI ─── */
+function JQuoteKPI({ content }) {
+  const stats = content.hero?.stats ?? [
+    { value: '12 000+', label: 'Colis livres' },
+    { value: '14 jours', label: 'Transit moyen' },
+    { value: '98%', label: 'Taux de succes' },
+  ];
+  return (
+    <section id="jquote" style={{ background: '#0B1220', padding: 'clamp(80px,10vw,128px) 0' }}>
+      <style>{`
+        #jquote .jq-inner { max-width: 820px; margin: 0 auto; }
+        #jquote .jq-quote { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: clamp(22px,3.2vw,36px); font-weight: 700; color: white; line-height: 1.45; font-style: italic; margin: 0 0 20px; }
+        #jquote .jq-quote em { font-style: normal; color: #00B4D8; }
+        #jquote .jq-author { font-size: 14px; color: rgba(255,255,255,.4); font-weight: 500; margin-bottom: 72px; }
+        #jquote .jq-divider { border: none; border-top: 1px solid rgba(255,255,255,.08); margin: 0 0 64px; }
+        #jquote .jq-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; }
+        #jquote .jq-kpi-n { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: clamp(40px,5vw,64px); font-weight: 800; color: #00B4D8; line-height: 1; margin-bottom: 8px; }
+        #jquote .jq-kpi-l { font-size: 14px; color: rgba(255,255,255,.45); font-weight: 500; }
+        @media (max-width: 600px) {
+          #jquote .jq-kpis { grid-template-columns: 1fr 1fr; gap: 28px; }
+          #jquote .jq-author { margin-bottom: 48px; }
+        }
+      `}</style>
+      <div className="jc">
+        <div className="jq-inner" data-reveal>
+          <p className="jq-quote">
+            &ldquo;Chaque autre transporteur nous a donne un numero de suivi. Jumla nous a donne <em>quelqu&apos;un qui savait deja ou etait notre colis.</em>&rdquo;
+          </p>
+          <p className="jq-author">Marie-Claire T., cliente depuis 2022 &middot; Montreal</p>
+          <hr className="jq-divider" />
+          <div className="jq-kpis">
+            {stats.map((s, i) => (
+              <div key={i} data-reveal data-delay={i + 1}>
+                <div className="jq-kpi-n">{s.value}</div>
+                <div className="jq-kpi-l">{s.label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ─── Network map + hubs list ─── */
+function JNetworkMap({ onBook }) {
+  const hubs = [
+    { city: 'Douala', country: 'Cameroun', flag: '🇨🇲' },
+    { city: 'Lagos', country: 'Nigeria', flag: '🇳🇬' },
+    { city: 'Montreal', country: 'Canada', flag: '🇨🇦' },
+    { city: 'Bruxelles', country: 'Belgique', flag: '🇧🇪' },
+    { city: 'Paris', country: 'France', flag: '🇫🇷' },
+  ];
+  return (
+    <section id="jnetwork" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', minHeight: '62vh' }}>
+      <style>{`
+        @media (max-width: 768px) {
+          #jnetwork { grid-template-columns: 1fr !important; min-height: auto !important; }
+          #jnetwork .jn-left { min-height: 240px; }
+          #jnetwork .jn-right { padding: 48px 24px !important; }
+        }
+      `}</style>
+      <div className="jn-left" style={{ position: 'relative', overflow: 'hidden', background: '#0B1220' }}>
+        <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(circle, rgba(0,180,216,.12) 1px, transparent 1px)', backgroundSize: '28px 28px' }} />
+        <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 70% 70% at 50% 50%, transparent 40%, #0B1220 100%)' }} />
+        <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', flexDirection: 'column', gap: 8, padding: '48px 32px' }}>
+          {hubs.map((h, i) => (
+            <div key={h.city} style={{ display: 'flex', alignItems: 'center', gap: 10, opacity: 1 - i * 0.12 }}>
+              <div style={{ width: 8, height: 8, borderRadius: '50%', background: i === 0 || i === 2 ? '#00B4D8' : 'rgba(0,180,216,.4)', boxShadow: i < 2 ? '0 0 12px #00B4D8' : 'none' }} />
+              <span style={{ fontFamily: "'Bricolage Grotesque', system-ui, sans-serif", fontSize: 14, fontWeight: 600, color: i < 2 ? 'white' : 'rgba(255,255,255,.55)' }}>{h.flag} {h.city}</span>
+            </div>
+          ))}
+          <div style={{ marginTop: 8, width: 2, height: 60, background: 'linear-gradient(to bottom, #00B4D8, transparent)', borderRadius: 1 }} />
+        </div>
+      </div>
+      <div className="jn-right" style={{ background: '#0B1220', display: 'flex', alignItems: 'center', padding: 'clamp(56px,7vw,96px) clamp(36px,5vw,72px)', borderLeft: '1px solid rgba(255,255,255,.06)' }}>
+        <div style={{ maxWidth: 440 }} data-reveal>
+          <div style={{ display: 'inline-flex', alignItems: 'center', background: 'rgba(0,180,216,.12)', color: '#00B4D8', border: '1px solid rgba(0,180,216,.25)', padding: '5px 14px', borderRadius: 99, fontSize: 11, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', marginBottom: 24 }}>
+            Notre reseau
+          </div>
+          <h2 style={{ fontFamily: "'Bricolage Grotesque', system-ui, sans-serif", fontSize: 'clamp(36px,5vw,56px)', fontWeight: 800, color: 'white', letterSpacing: '-.04em', lineHeight: 1.08, marginBottom: 4 }}>
+            5 hubs.
+          </h2>
+          <h2 style={{ fontFamily: "'Bricolage Grotesque', system-ui, sans-serif", fontSize: 'clamp(36px,5vw,56px)', fontWeight: 800, color: '#00B4D8', letterSpacing: '-.04em', lineHeight: 1.08, marginBottom: 36 }}>
+            Zero angle mort.
+          </h2>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 36 }}>
+            {hubs.map(h => (
+              <div key={h.city} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', background: 'rgba(255,255,255,.04)', border: '1px solid rgba(255,255,255,.07)', borderRadius: 10 }}>
+                <span style={{ fontSize: 20 }}>{h.flag}</span>
+                <div>
+                  <div style={{ fontSize: 15, fontWeight: 600, color: 'white', lineHeight: 1 }}>{h.city}</div>
+                  <div style={{ fontSize: 11, color: 'rgba(255,255,255,.38)', marginTop: 2 }}>{h.country}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <button onClick={onBook} style={{ display: 'inline-flex', alignItems: 'center', gap: 10, background: 'linear-gradient(135deg,#00B4D8,#1B4FD8)', color: 'white', border: 'none', borderRadius: 12, padding: '14px 28px', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', transition: 'opacity .15s' }}>
+            Reserver depuis votre hub
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ─── Footer ticker — grand texte defilant ─── */
+function JFooterTicker() {
+  const items = ['Aerien', 'Route', 'Maritime', 'Express', 'Suivi', 'Cargo', 'Douala', 'Montreal'];
+  const text = items.map(x => '• ' + x).join('  ');
+  return (
+    <section id="jticker" style={{ background: '#0B1220', borderTop: '1px solid rgba(255,255,255,.06)', overflow: 'hidden', padding: '24px 0' }}>
+      <style>{`
+        #jticker .jt-track { display: flex; gap: 0; animation: jt-scroll 28s linear infinite; white-space: nowrap; will-change: transform; }
+        @keyframes jt-scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+        #jticker .jt-piece { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: clamp(40px,6vw,72px); font-weight: 900; color: rgba(0,180,216,.18); letter-spacing: -.03em; padding-right: 48px; text-transform: uppercase; user-select: none; }
+      `}</style>
+      <div className="jt-track" aria-hidden="true">
+        {[...Array(8)].map((_, i) => (
+          <span key={i} className="jt-piece">{text}</span>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+
 export default function LandingPage({ onNav }) {
   const { data: session } = useSession();
   const role    = session?.user?.role;
@@ -1878,18 +2194,23 @@ export default function LandingPage({ onNav }) {
       `}</style>
       <SiteNav onNav={onNav} onBook={onBook} mode="landing" />
       {/* ── V2 sections (nouvelles) ── */}
+      {/* ── V3 sections (style Fourlines) ── */}
       {sections.hero && <JHero onBook={onBook} onNav={onNav} content={content} />}
       <JStatement content={content} />
-      <JRoutes content={content} />
-      <JStepsV2 onBook={onBook} content={content} />
-      <JStoryV2 onBook={onBook} onNav={onNav} content={content} />
-      <JServicesV2 onBook={onBook} content={content} />
+      <JTransportCards />
+      <JFullBleed />
+      <JCaseStudy onBook={onBook} onNav={onNav} content={content} />
+      <JLogos />
+      <JQuoteKPI content={content} />
+      <JNetworkMap onBook={onBook} />
       {sections.estimator  && <JEstimator onBook={onBook} content={content} />}
       {sections.china_coming_soon && <ChinaComingSoon onBook={onBook} content={content.comingSoon} />}
       <JFAQV2 content={content} />
       <JCTAV2 onBook={onBook} content={content} />
+      <JFooterTicker />
       {/* ── Anciennes sections (desactivees, conservees en backup) ──
-          <JSteps>, <JStoryCard>, <JServices>, <JFAQ>, <JCTA>, <JWidePhoto>, <JSplitPromo>
+          <JRoutes>, <JStepsV2>, <JStoryV2>, <JServicesV2>, <JSteps>,
+          <JStoryCard>, <JServices>, <JFAQ>, <JCTA>, <JWidePhoto>, <JSplitPromo>
       ── */}
       <SiteFooter content={content} />
       <JChatBot />
