@@ -9,22 +9,22 @@ function fmtDate(d, opts = {}) {
 }
 
 const STATUS_LABELS = {
-  enr: { label: 'Enregistré', color: 'var(--ink-500)', bg: 'var(--bg-soft)' },
-  ard: { label: 'Arrivé', color: 'var(--brand-700)', bg: 'var(--brand-50)' },
-  lib: { label: 'Libéré', color: 'var(--ok-700)', bg: 'var(--ok-50)' },
-  ver: { label: 'Vérifié', color: 'var(--ok-700)', bg: 'var(--ok-50)' },
-  pdl: { label: 'Prêt livr.', color: 'var(--brand-600)', bg: 'var(--brand-50)' },
-  liv: { label: 'En livr.', color: '#7c3aed', bg: '#f5f3ff' },
-  ok:  { label: 'Livré', color: 'var(--ok-700)', bg: 'var(--ok-50)' },
-  tdl: { label: 'Échec', color: 'var(--bad-700)', bg: 'var(--bad-50)' },
-  ann: { label: 'Annulé', color: 'var(--bad-700)', bg: 'var(--bad-50)' },
+  enr: { label: 'Enregistré', cls: 'badge--neutral' },
+  ard: { label: 'Arrivé',     cls: 'badge--brand'   },
+  lib: { label: 'Libéré',     cls: 'badge--ok'      },
+  ver: { label: 'Vérifié',    cls: 'badge--ok'      },
+  pdl: { label: 'Prêt livr.', cls: 'badge--brand'   },
+  liv: { label: 'En livr.',   cls: 'badge--info'    },
+  ok:  { label: 'Livré',      cls: 'badge--ok'      },
+  tdl: { label: 'Échec',      cls: 'badge--bad'     },
+  ann: { label: 'Annulé',     cls: 'badge--bad'     },
 };
 
 const INVOICE_STATUS = {
-  draft:   { label: 'Brouillon', color: 'var(--ink-500)', bg: 'var(--bg-soft)' },
-  sent:    { label: 'Envoyée', color: '#0284c7', bg: '#e0f2fe' },
-  paid:    { label: 'Payée', color: 'var(--ok-700)', bg: 'var(--ok-50)' },
-  overdue: { label: 'En retard', color: 'var(--bad-700)', bg: 'var(--bad-50)' },
+  draft:   { label: 'Brouillon', cls: 'badge--neutral' },
+  sent:    { label: 'Envoyée',   cls: 'badge--brand'   },
+  paid:    { label: 'Payée',     cls: 'badge--ok'      },
+  overdue: { label: 'En retard', cls: 'badge--bad'     },
 };
 
 // ─── Parcel Status Badge (inline picker) ──────────────────────────────────────
@@ -32,7 +32,7 @@ function ParcelStatusBadge({ parcelId, status, onChange }) {
   const [open, setOpen]     = useState(false);
   const [saving, setSaving] = useState(false);
   const ref = useRef(null);
-  const st  = STATUS_LABELS[status] ?? { label: status, color: 'var(--ink-500)', bg: 'var(--bg-soft)' };
+  const st  = STATUS_LABELS[status] ?? { label: status, cls: 'badge--neutral' };
 
   useEffect(() => {
     if (!open) return;
@@ -58,7 +58,8 @@ function ParcelStatusBadge({ parcelId, status, onChange }) {
     <div ref={ref} style={{ position: 'relative' }} onClick={e => e.stopPropagation()}>
       <span
         onClick={() => !saving && setOpen(o => !o)}
-        style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 8px', borderRadius: 999, background: st.bg, color: st.color, fontSize: 11, fontWeight: 700, cursor: saving ? 'default' : 'pointer', opacity: saving ? 0.6 : 1, userSelect: 'none' }}
+        className={'badge ' + (st.cls ?? 'badge--neutral')}
+        style={{ cursor: saving ? 'default' : 'pointer', opacity: saving ? 0.6 : 1, userSelect: 'none' }}
       >
         {saving ? '…' : st.label}
         {!saving && <span style={{ fontSize: 9, opacity: 0.5 }}>▾</span>}
@@ -73,8 +74,7 @@ function ParcelStatusBadge({ parcelId, status, onChange }) {
               onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-soft)'}
               onMouseLeave={e => e.currentTarget.style.background = key === status ? 'var(--bg-soft)' : 'transparent'}
             >
-              <span style={{ width: 8, height: 8, borderRadius: '50%', background: cfg.color, flexShrink: 0, display: 'inline-block' }} />
-              <span style={{ fontSize: 12.5, fontWeight: key === status ? 700 : 400, color: 'var(--ink-800)' }}>{cfg.label}</span>
+              <span className={'badge ' + (cfg.cls ?? 'badge--neutral')} style={{ fontSize: 10.5 }}>{cfg.label}</span>
               {key === status && <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--ink-400)' }}>✓</span>}
             </div>
           ))}
@@ -325,7 +325,7 @@ function InvoiceRow({ inv, onStatusChange, onDelete }) {
         {inv.campaign && <div style={{ fontSize: 11.5, color: 'var(--ink-400)', marginTop: 1 }}>{inv.campaign.code}</div>}
       </td>
       <td style={{ padding: '12px 16px' }}>
-        <span style={{ display: 'inline-block', padding: '3px 10px', borderRadius: 999, background: st.bg, color: st.color, fontSize: 12, fontWeight: 700 }}>{st.label}</span>
+        <span className={'badge ' + (st.cls ?? 'badge--neutral')}>{st.label}</span>
       </td>
       <td style={{ padding: '12px 16px', textAlign: 'right' }}>
         <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: 13.5, color: 'var(--ink-900)' }}>
@@ -342,7 +342,7 @@ function InvoiceRow({ inv, onStatusChange, onDelete }) {
       <td style={{ padding: '12px 16px' }}>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {inv.status === 'draft' && (
-            <button disabled={updating} onClick={() => changeStatus('sent')} style={{ padding: '4px 10px', borderRadius: 6, border: '1px solid #0284c7', background: '#e0f2fe', color: '#0284c7', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+            <button disabled={updating} onClick={() => changeStatus('sent')} className="btn btn--brand btn--sm">
               Envoyer
             </button>
           )}
@@ -909,8 +909,8 @@ export default function PartenaireDetailScreen({ id, onNav }) {
   const totalParcels = campaigns.reduce((s, g) => s + g.parcels.length, 0);
 
   const typeCfg = partner.clientType === 'partenaire'
-    ? { label: 'Partenaire / Groupeur', color: '#7c3aed', bg: '#f5f3ff' }
-    : { label: 'Commercial', color: '#0284c7', bg: '#e0f2fe' };
+    ? { label: 'Partenaire / Groupeur', cls: 'badge--info' }
+    : { label: 'Commercial', cls: 'badge--brand' };
 
   return (
     <div style={{ padding: '28px 32px', maxWidth: 960, margin: '0 auto' }}>
@@ -940,7 +940,7 @@ export default function PartenaireDetailScreen({ id, onNav }) {
       {/* Header card */}
       <div style={{ background: 'white', border: '1px solid var(--border)', borderRadius: 14, padding: '24px 28px', marginBottom: 24, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 20 }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16 }}>
-          <div style={{ width: 52, height: 52, borderRadius: '50%', background: typeCfg.bg, color: typeCfg.color, display: 'grid', placeItems: 'center', fontSize: 20, fontWeight: 800, flexShrink: 0 }}>
+          <div style={{ width: 52, height: 52, borderRadius: '50%', background: 'var(--brand-50)', color: 'var(--brand-700)', display: 'grid', placeItems: 'center', fontSize: 20, fontWeight: 800, flexShrink: 0 }}>
             {(partner.companyName ?? partner.name).slice(0, 2).toUpperCase()}
           </div>
           <div>
@@ -957,9 +957,7 @@ export default function PartenaireDetailScreen({ id, onNav }) {
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
-          <span style={{ display: 'inline-block', padding: '5px 12px', borderRadius: 999, background: typeCfg.bg, color: typeCfg.color, fontSize: 12, fontWeight: 700 }}>
-            {typeCfg.label}
-          </span>
+          <span className={'badge badge--lg ' + (typeCfg.cls ?? 'badge--neutral')}>{typeCfg.label}</span>
         </div>
       </div>
 

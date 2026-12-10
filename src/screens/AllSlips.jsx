@@ -94,24 +94,24 @@ export default function AllSlipsScreen({ onNav }) {
       </div>
 
       {/* KPIs */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 18 }}>
+      <div className="stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 18 }}>
         {loading ? [1,2,3,4].map(i => (
           <div key={i} className="kpi"><Skel w="60%" h={11} style={{ marginBottom: 10 }} /><Skel w="40%" h={26} /></div>
         )) : <>
-          <div className="kpi">
+          <div className="kpi hover-lift">
             {/* TODO: no exact i18n key for "Total bordereaux" */}
             <div className="kpi__label">Total bordereaux</div>
             <div className="kpi__value">{slips.length}</div>
           </div>
-          <div className="kpi">
+          <div className="kpi hover-lift">
             <div className="kpi__label">{t.verify.pending}</div>
             <div className="kpi__value">{counts.pending}</div>
           </div>
-          <div className="kpi" style={{ background: 'var(--ok-50)', borderColor: 'var(--ok-100)' }}>
-            <div className="kpi__label" style={{ color: 'var(--ok-700)' }}>{t.blStatus.valide}</div>
-            <div className="kpi__value" style={{ color: 'var(--ok-700)' }}>{counts.validated}</div>
+          <div className="kpi hover-lift">
+            <div className="kpi__label">{t.blStatus.valide}</div>
+            <div className="kpi__value" style={{ color: 'var(--ok-600)' }}>{counts.validated}</div>
           </div>
-          <div className="kpi">
+          <div className="kpi hover-lift">
             {/* TODO: no exact i18n key for "Libérés" */}
             <div className="kpi__label">Libérés</div>
             <div className="kpi__value">{counts.released}</div>

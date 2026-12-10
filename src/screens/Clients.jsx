@@ -243,11 +243,11 @@ function ClientsGridView({ clients, setOpen }) {
       {clients.map(cl => (
         <div key={cl.id} className="card" style={{ padding: 14, position: 'relative', cursor: 'pointer', opacity: cl.status === 'suspended' ? .7 : 1 }} onClick={() => setOpen(cl)}>
           <div style={{ position: 'absolute', top: 12, right: 12, display: 'flex', gap: 4, alignItems: 'center' }}>
-            {cl.clientType === 'commercial' && <span className="badge" style={{ background: 'var(--ok-50)', color: 'var(--ok-700)', border: '1px solid var(--ok-200)', fontSize: 10 }}>🏢</span>}
-            {cl.clientType === 'partenaire' && <span className="badge" style={{ background: '#f5f3ff', color: '#6d28d9', border: '1px solid #ddd6fe', fontSize: 10 }}>🤝</span>}
-            {cl.status === 'suspended' && <span className="badge" style={{ background: 'var(--bad-50)', color: 'var(--bad-700)', border: '1px solid var(--bad-200)', fontSize: 10 }}>{t.common.inactive}</span>}
+            {cl.clientType === 'commercial' && <span className="badge badge--brand" style={{ fontSize: 10 }}>Commercial</span>}
+            {cl.clientType === 'partenaire' && <span className="badge badge--info" style={{ fontSize: 10 }}>Partenaire</span>}
+            {cl.status === 'suspended' && <span className="badge badge--bad" style={{ fontSize: 10 }}>{t.common.inactive}</span>}
             {/* TODO: no i18n key for 'Non vérifié' badge */}
-            {!cl.emailVerified && <span className="badge" style={{ background: 'var(--warn-50)', color: 'var(--warn-700)', border: '1px solid var(--warn-200)', fontSize: 10 }}>Non vérifié</span>}
+            {!cl.emailVerified && <span className="badge badge--warn" style={{ fontSize: 10 }}>Non vérifié</span>}
             {cl.loyal && <I.Star style={{ width: 14, height: 14, color: 'var(--brand-500)' }} />}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
@@ -347,10 +347,10 @@ function ClientsListView({ clients, setOpen, onToggleStatus, page, pageSize, sel
               <td>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
                   {suspended
-                    ? <span className="badge" style={{ background: 'var(--bad-50)', color: 'var(--bad-700)', border: '1px solid var(--bad-200)' }}>{t.common.inactive}</span>
-                    : <span className="badge" style={{ background: 'var(--ok-50)', color: 'var(--ok-700)', border: '1px solid var(--ok-100)' }}>{t.common.active}</span>}
+                    ? <span className="badge badge--bad">{t.common.inactive}</span>
+                    : <span className="badge badge--ok">{t.common.active}</span>}
                   {/* TODO: no i18n key for 'Email non vérifié' badge */}
-                  {!cl.emailVerified && <span className="badge" style={{ background: 'var(--warn-50)', color: 'var(--warn-700)', border: '1px solid var(--warn-200)', fontSize: 10 }}>Email non vérifié</span>}
+                  {!cl.emailVerified && <span className="badge badge--warn" style={{ fontSize: 10 }}>Email non vérifié</span>}
                 </div>
               </td>
               <td style={{ fontSize: 12.5 }}>{cl.city}, Cameroun</td>

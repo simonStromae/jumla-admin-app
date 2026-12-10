@@ -200,27 +200,27 @@ export default function CampaignsScreen({ onNav, onNewCampaign }) {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 18 }}>
-        <div className="kpi" style={{ background: 'var(--ok-50)', borderColor: 'var(--ok-100)' }}>
-          <div className="kpi__label" style={{ color: 'var(--ok-700)' }}>Total encaissé</div>
-          <div className="kpi__value" style={{ color: 'var(--ok-700)' }}>{(totalCollected / 1000).toFixed(1)}k <span style={{ fontSize: 14, opacity: .6 }}>CAD</span></div>
-          <div className="kpi__delta" style={{ color: 'var(--ok-600)' }}>sur {(totalInvoiced / 1000).toFixed(1)}k facturés</div>
+      <div className="stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 18 }}>
+        <div className="kpi kpi--ok hover-lift">
+          <div className="kpi__label">Total encaissé</div>
+          <div className="kpi__value">{(totalCollected / 1000).toFixed(1)}k <span style={{ fontSize: 14, opacity: .6 }}>CAD</span></div>
+          <div className="kpi__delta">sur {(totalInvoiced / 1000).toFixed(1)}k facturés</div>
         </div>
-        <div className="kpi">
+        <div className="kpi kpi--brand hover-lift">
           <div className="kpi__label">Taux d'encaissement</div>
           <div className="kpi__value">{recoveryRate}<span style={{ fontSize: 20 }}>%</span></div>
           <Progress pct={recoveryRate} />
         </div>
-        <div className="kpi" style={{ background: outstanding > 0 ? 'var(--warn-50)' : undefined, borderColor: outstanding > 0 ? 'var(--warn-100)' : undefined }}>
-          <div className="kpi__label" style={{ color: outstanding > 0 ? 'var(--warn-700)' : undefined }}>Restant à encaisser</div>
-          <div className="kpi__value" style={{ color: outstanding > 0 ? 'var(--bad-600)' : 'var(--ok-600)' }}>
+        <div className={`kpi ${outstanding > 0 ? 'kpi--bad' : 'kpi--ok'} hover-lift`}>
+          <div className="kpi__label">Restant à encaisser</div>
+          <div className="kpi__value">
             {outstanding > 0 ? (outstanding / 1000).toFixed(1) + 'k' : '0'} <span style={{ fontSize: 14, color: 'var(--ink-400)' }}>CAD</span>
           </div>
-          <div className="kpi__delta" style={{ color: outstanding > 0 ? 'var(--warn-600)' : 'var(--ok-600)' }}>
-            {outstanding > 0 ? `${campaigns.filter(c => ((c.invoiced??0)-(c.collected??0)) > 0).length} cargaison(s) en cours` : '✓ Tout est encaissé'}
+          <div className="kpi__delta">
+            {outstanding > 0 ? `${campaigns.filter(c => ((c.invoiced??0)-(c.collected??0)) > 0).length} cargaison(s) en cours` : 'Tout est encaissé'}
           </div>
         </div>
-        <div className="kpi">
+        <div className="kpi hover-lift">
           <div className="kpi__label">Poids moyen / colis</div>
           <div className="kpi__value">{avgWeight}<span style={{ fontSize: 20 }}> kg</span></div>
         </div>
@@ -257,24 +257,24 @@ export default function CampaignsScreen({ onNav, onNewCampaign }) {
       </div>
 
       {loading && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: 14 }}>
-          {[1, 2, 3].map(i => (
-            <div key={i} className="card" style={{ padding: 16 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                <Skel w={72} h={22} r={6} />
-                <Skel w={80} h={18} r={999} />
+        <div className="stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: 14 }}>
+          {[1, 2, 3, 4].map(i => (
+            <div key={i} className="card" style={{ padding: 20 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+                <Skel w={72} h={24} r={8} />
+                <Skel w={90} h={20} r={999} />
               </div>
-              <Skel w={120} h={18} style={{ marginBottom: 8 }} />
-              <Skel w={100} h={13} />
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12, margin: '14px 0 12px', paddingTop: 12, borderTop: '1px solid var(--border-soft)' }}>
+              <Skel w="65%" h={20} r={6} style={{ marginBottom: 8 }} />
+              <Skel w="45%" h={13} />
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12, margin: '16px 0 14px', paddingTop: 14, borderTop: '1px solid var(--border-soft)' }}>
                 {[1,2,3].map(j => (
-                  <div key={j}>
-                    <Skel w={40} h={10} style={{ marginBottom: 6 }} />
-                    <Skel w={56} h={18} />
+                  <div key={j} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <Skel w={40} h={10} />
+                    <Skel w={56} h={20} r={6} />
                   </div>
                 ))}
               </div>
-              <Skel w="100%" h={6} r={999} />
+              <Skel w="100%" h={7} r={999} />
             </div>
           ))}
         </div>

@@ -384,9 +384,9 @@ export default function MessagingScreen({ onNav, campaignId }) {
               <I.Ban style={{ width: 13, height: 13 }} />Annulés
             </button>
             {!apiStatus?.configured ? (
-              <button className="btn btn--sm" style={{ flex: 1, justifyContent: 'center', background: 'var(--warn-500)', color: 'white' }}
+              <button className="btn btn--ghost btn--sm" style={{ flex: 1, justifyContent: 'center' }}
                 onClick={() => onNav('/admin/settings?tab=whatsapp')}>
-                ⚙️ Configurer WhatsApp
+                Configurer WhatsApp
               </button>
             ) : (
               <button
@@ -457,8 +457,8 @@ export default function MessagingScreen({ onNav, campaignId }) {
                 <strong>{selected.length}</strong> destinataire{selected.length !== 1 ? 's' : ''} sélectionné{selected.length !== 1 ? 's' : ''}
               </div>
               {!apiStatus?.configured ? (
-                <button className="btn" style={{ background: 'var(--warn-500)', color: 'white' }} onClick={() => onNav('/admin/settings?tab=whatsapp')}>
-                  ⚙️ Configurer WhatsApp pour envoyer
+                <button className="btn btn--ghost" onClick={() => onNav('/admin/settings?tab=whatsapp')}>
+                  Configurer WhatsApp pour envoyer
                 </button>
               ) : (
                 <button

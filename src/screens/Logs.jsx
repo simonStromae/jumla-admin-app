@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAdminT } from '../lib/useAdminT.js';
 import I from '../components/Icons.jsx';
-import { Bi } from '../components/Shell.jsx';
+import { Bi, PageLoading } from '../components/Shell.jsx';
 
 export default function LogsScreen({ onNav }) {
   const t = useAdminT();
@@ -53,22 +53,7 @@ export default function LogsScreen({ onNav }) {
   const changeSearch = v => { setSearch(v); setPage(0); };
   const changeCat    = v => { setCat(v);    setPage(0); };
 
-  if (loading) {
-    return (
-      <div className="page">
-        <div className="page__head">
-          <div>
-            <div className="page__title"><Bi fr="Journal d'activité" en="Activity Log" /></div>
-            {/* TODO: no translation key for this subtitle */}
-            <div className="page__sub">Historique de toutes les actions réalisées par les agents de la plateforme</div>
-          </div>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '60px 0', color: 'var(--ink-400)', fontSize: 14 }}>
-          {t.common.loading}
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <PageLoading />;
 
   return (
     <div className="page">
@@ -82,16 +67,16 @@ export default function LogsScreen({ onNav }) {
       </div>
 
       {/* KPIs */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 20 }}>
+      <div className="stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 20 }}>
         {[
-          { label: "Aujourd'hui",   v: logs.filter(l => new Date(l.ts).toISOString().slice(0, 10) === today).length, color: 'var(--brand-600)' }, // TODO: no translation key
-          { label: 'Cette semaine', v: logs.length, color: 'var(--ok-600)' }, // TODO: no translation key
-          { label: 'Agents actifs', v: [...new Set(logs.map(l => l.user))].length, color: 'var(--ink-700)' }, // TODO: no translation key
-          { label: 'Alertes',       v: logs.filter(l => l.kind === 'warn').length, color: 'var(--warn-600)' }, // TODO: no translation key
+          { label: "Aujourd'hui",   v: logs.filter(l => new Date(l.ts).toISOString().slice(0, 10) === today).length, tile: 'brand' }, // TODO: no translation key
+          { label: 'Cette semaine', v: logs.length, tile: 'ok' }, // TODO: no translation key
+          { label: 'Agents actifs', v: [...new Set(logs.map(l => l.user))].length, tile: '' }, // TODO: no translation key
+          { label: 'Alertes',       v: logs.filter(l => l.kind === 'warn').length, tile: logs.filter(l => l.kind === 'warn').length > 0 ? 'bad' : '' }, // TODO: no translation key
         ].map((k, i) => (
-          <div key={i} className="kpi" style={{ padding: '14px 18px' }}>
+          <div key={i} className={`kpi ${k.tile ? 'kpi--' + k.tile : ''} hover-lift`} style={{ padding: '14px 18px' }}>
             <div className="kpi__label">{k.label}</div>
-            <div className="kpi__value" style={{ color: k.color }}>{k.v}</div>
+            <div className="kpi__value">{k.v}</div>
           </div>
         ))}
       </div>
@@ -160,7 +145,7 @@ export default function LogsScreen({ onNav }) {
                   <td><span className={'badge ' + kd.cls}>{log.action}</span></td>
                   <td style={{ fontSize: 12.5, color: 'var(--ink-600)', fontFamily: 'var(--ff-mono)' }}>{log.obj}</td>
                   <td>
-                    <span style={{ fontSize: 11.5, padding: '2px 8px', borderRadius: 999, background: 'var(--bg-soft)', border: '1px solid var(--border)', color: 'var(--ink-500)', fontWeight: 600 }}>
+                    <span className="badge badge--neutral">
                       {CATEGORIES.find(c => c.id === log.cat)?.label || log.cat}
                     </span>
                   </td>

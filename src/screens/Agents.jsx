@@ -28,9 +28,9 @@ function countGranted(perms) {
 function StatusBadge({ status }) {
   const t = useAdminT();
   if (status === 'suspended') {
-    return <span className="badge" style={{ background: 'var(--bad-50)', color: 'var(--bad-700)', border: '1px solid var(--bad-200)' }}>{t.common.inactive}</span>;
+    return <span className="badge badge--bad">{t.common.inactive}</span>;
   }
-  return <span className="badge" style={{ background: 'var(--ok-50)', color: 'var(--ok-700)', border: '1px solid var(--ok-100)' }}>{t.common.active}</span>;
+  return <span className="badge badge--ok">{t.common.active}</span>;
 }
 
 function Mini({ label, v, unit }) {
@@ -77,7 +77,7 @@ function AgentsGridView({ agents, setEditing, onToggleStatus, onDelete }) {
               </div>
               <div style={{ display: 'flex', gap: 2 }}>
                 <button className="icon-btn" onClick={() => setEditing(a)}><I.Edit /></button>
-                <button className="icon-btn" style={{ color: 'var(--bad-500)' }} onClick={() => onDelete(a)} title={t.common.delete}><I.Trash /></button>
+                <button className="icon-btn icon-btn--danger" onClick={() => onDelete(a)} title={t.common.delete}><I.Trash /></button>
               </div>
             </div>
 
@@ -96,12 +96,12 @@ function AgentsGridView({ agents, setEditing, onToggleStatus, onDelete }) {
                   return (
                     <span key={k} style={{
                       padding: '3px 8px', fontSize: 10.5, fontWeight: 600, borderRadius: 4,
-                      background: active ? 'var(--ok-50)' : 'var(--bg-soft)',
-                      color: active ? 'var(--ok-700)' : 'var(--ink-300)',
-                      border: '1px solid ' + (active ? 'var(--ok-100)' : 'var(--border-soft)'),
+                      background: active ? 'var(--brand-50)' : 'var(--bg-soft)',
+                      color: active ? 'var(--brand-700)' : 'var(--ink-300)',
+                      border: '1px solid ' + (active ? 'var(--brand-100)' : 'var(--border-soft)'),
                       textDecoration: active ? 'none' : 'line-through',
                     }}>
-                      {active ? '✓ ' : '✗ '}{permLabels[k]}
+                      {permLabels[k]}
                     </span>
                   );
                 })}
@@ -109,14 +109,13 @@ function AgentsGridView({ agents, setEditing, onToggleStatus, onDelete }) {
               <div style={{ marginTop: 10, display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
                 <button
                   className="btn btn--ghost btn--xs"
-                  style={suspended ? { color: 'var(--ok-700)' } : { color: 'var(--bad-600)' }}
+                  style={suspended ? undefined : { color: 'var(--bad-600)', borderColor: 'var(--bad-200)' }}
                   onClick={() => onToggleStatus(a)}>
                   {/* TODO: no translation keys for 'Réactiver'/'Suspendre' */}
                   {suspended ? 'Réactiver' : 'Suspendre'}
                 </button>
                 <button
-                  className="btn btn--ghost btn--xs"
-                  style={{ color: 'var(--bad-600)' }}
+                  className="btn btn--ghost btn--xs icon-btn--danger"
                   onClick={() => onDelete(a)}>
                   <I.Trash style={{ width: 11, height: 11 }} />{t.common.delete}
                 </button>
@@ -222,14 +221,13 @@ function AgentsListView({ agents, setEditing, onToggleStatus, onDelete, page, pa
                   <button className="icon-btn" onClick={() => setEditing(a)} title={t.common.edit}><I.Edit /></button>
                   <button
                     className="btn btn--ghost btn--xs"
-                    style={suspended ? { color: 'var(--ok-700)', fontSize: 11 } : { color: 'var(--bad-600)', fontSize: 11 }}
+                    style={suspended ? { fontSize: 11 } : { color: 'var(--bad-600)', borderColor: 'var(--bad-200)', fontSize: 11 }}
                     onClick={() => onToggleStatus(a)}>
                     {/* TODO: no translation keys for 'Réactiver'/'Suspendre' */}
                     {suspended ? 'Réactiver' : 'Suspendre'}
                   </button>
                   <button
-                    className="icon-btn"
-                    style={{ color: 'var(--bad-500)' }}
+                    className="icon-btn icon-btn--danger"
                     onClick={() => onDelete(a)}
                     title={t.common.delete}>
                     <I.Trash />
@@ -416,7 +414,7 @@ function DriversView({ drivers, onDelete, onNew, loading }) {
             <td>
               <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end', alignItems: 'flex-start' }}>
                 <DriverResetBtn driver={d} />
-                <button className="icon-btn" style={{ color: 'var(--bad-500)' }} onClick={() => onDelete(d)} title="Supprimer"><I.Trash /></button>
+                <button className="icon-btn icon-btn--danger" onClick={() => onDelete(d)} title="Supprimer"><I.Trash /></button>
               </div>
             </td>
           </tr>

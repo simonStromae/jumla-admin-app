@@ -74,6 +74,49 @@ export function Skel({ w = '100%', h = 14, r = 5, style = {} }) {
   return <span className="skel" style={{ width: w, height: h, borderRadius: r, ...style }} />;
 }
 
+export function PageLoading({ label = 'Chargement…' }) {
+  return (
+    <div className="page-loading">
+      <div className="spinner" />
+      <span>{label}</span>
+    </div>
+  );
+}
+
+export function KpiSkeleton({ count = 4 }) {
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${count}, 1fr)`, gap: 14, marginBottom: 20 }}>
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="kpi" style={{ gap: 10 }}>
+          <Skel w={36} h={36} r={10} />
+          <Skel w="50%" h={10} />
+          <Skel w="70%" h={22} r={6} />
+          <Skel w="40%" h={10} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function TableSkeleton({ rows = 6, cols = 5 }) {
+  return (
+    <div className="card" style={{ overflow: 'hidden', padding: 0 }}>
+      <div style={{ padding: '10px 14px', background: 'var(--bg-soft)', borderBottom: '1px solid var(--border)', display: 'flex', gap: 24 }}>
+        {Array.from({ length: cols }).map((_, i) => (
+          <Skel key={i} w={i === 0 ? 80 : 60} h={10} />
+        ))}
+      </div>
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} style={{ display: 'flex', gap: 24, padding: '14px', borderBottom: i < rows - 1 ? '1px solid var(--border-soft)' : 'none', background: 'var(--white)' }}>
+          {Array.from({ length: cols }).map((_, j) => (
+            <Skel key={j} w={j === 0 ? '25%' : j === cols - 1 ? 56 : '15%'} h={12} />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function Bi({ fr, en, sep = '/' }) {
   return (
     <span className="bi">
@@ -240,31 +283,6 @@ export function Sidebar({ route, onNav }) {
           })}
         </>}
       </nav>
-      <div className="sidebar__footer" style={{ flexDirection: 'column', gap: 8, alignItems: 'stretch' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div className="sidebar__avatar" onClick={() => onNav('/admin/profile')} style={{ cursor: 'pointer', flexShrink: 0 }}>{initials}</div>
-          <div className="sidebar__userinfo" onClick={() => onNav('/admin/profile')} style={{ cursor: 'pointer' }}>
-            <span className="sidebar__username">{name}</span>
-            <span className="sidebar__userrole">{role === 'admin' ? 'Admin' : role === 'agent' ? 'Agent' : role}</span>
-          </div>
-        </div>
-        <button
-          onClick={() => signOut({ callbackUrl: '/login' })}
-          style={{
-            display: 'flex', alignItems: 'center', gap: 7,
-            width: '100%', padding: '7px 10px', borderRadius: 8,
-            border: '1px solid var(--border)', background: 'transparent',
-            color: 'var(--ink-500)', fontSize: 12.5, fontWeight: 600,
-            cursor: 'pointer', fontFamily: 'inherit',
-            transition: 'background .15s, color .15s',
-          }}
-          onMouseEnter={e => { e.currentTarget.style.background = 'var(--bad-50)'; e.currentTarget.style.color = 'var(--bad-600)'; e.currentTarget.style.borderColor = 'var(--bad-200)'; }}
-          onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--ink-500)'; e.currentTarget.style.borderColor = 'var(--border)'; }}
-        >
-          <I.Logout style={{ width: 14, height: 14, flexShrink: 0 }} />
-          {t.topbar.logout}
-        </button>
-      </div>
     </aside>
   );
 }
@@ -275,11 +293,24 @@ export function Topbar({ title, sub, actions, onNav, onToggleSidebar, sidebarOpe
   const isAgentOnly = session?.user?.role === 'agent';
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQ, setSearchQ]     = useState('');
+  const [userOpen, setUserOpen]   = useState(false);
+  const userRef = useRef(null);
+  const user     = session?.user;
+  const name     = user?.name ?? '…';
+  const role     = user?.role ?? '';
+  const initials = name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
   const inputRef = useRef(null);
 
   useEffect(() => {
     if (searchOpen) setTimeout(() => inputRef.current?.focus(), 50);
   }, [searchOpen]);
+
+  useEffect(() => {
+    if (!userOpen) return;
+    const handler = (e) => { if (userRef.current && !userRef.current.contains(e.target)) setUserOpen(false); };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [userOpen]);
 
   useEffect(() => {
     const handler = (e) => {
@@ -320,20 +351,50 @@ export function Topbar({ title, sub, actions, onNav, onToggleSidebar, sidebarOpe
         <button className="icon-btn" title={t.topbar.help}><I.Help /></button>
         <button className="icon-btn" title={t.topbar.pendingPayments} onClick={() => onNav?.('/admin/payments')}><I.Bell /></button>
         {actions}
+
+        {/* User dropdown */}
+        <div className="topbar-user" ref={userRef}>
+          <button className="topbar-user__btn" onClick={() => setUserOpen(o => !o)}>
+            <div className="topbar-user__avatar">{initials}</div>
+            <span className="topbar-user__name">{name.split(' ')[0]}</span>
+            <span className="topbar-user__chevron">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            </span>
+          </button>
+          {userOpen && (
+            <div className="topbar-user__dropdown animate-fade-in">
+              <div className="topbar-user__info">
+                <div className="topbar-user__info-name">{name}</div>
+                <div className="topbar-user__info-role">{role === 'admin' ? 'Admin' : role === 'agent' ? 'Agent' : role}</div>
+              </div>
+              <button className="topbar-user__item" onClick={() => { setUserOpen(false); onNav?.('/admin/profile'); }}>
+                <I.Settings style={{ width: 14, height: 14 }} />
+                {t.topbar.profile ?? 'Mon profil'}
+              </button>
+              <button className="topbar-user__item topbar-user__item--danger" onClick={() => signOut({ callbackUrl: '/login' })}>
+                <I.Logout style={{ width: 14, height: 14 }} />
+                {t.topbar.logout}
+              </button>
+            </div>
+          )}
+        </div>
       </header>
 
       {searchOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,.45)', zIndex: 600, display: 'flex', justifyContent: 'center', paddingTop: 80 }}
-          onClick={e => e.target === e.currentTarget && (setSearchOpen(false), setSearchQ(''))}>
-          <div style={{ width: 580, height: 'fit-content', borderRadius: 14, overflow: 'hidden', boxShadow: '0 24px 80px rgba(0,0,0,.28)' }}>
-            <div style={{ background: 'white', padding: '14px 18px', display: 'flex', gap: 12, alignItems: 'center' }}>
-              <I.Search style={{ width: 18, height: 18, color: 'var(--ink-400)', flexShrink: 0 }} />
+        <div
+          className="animate-fade-in"
+          style={{ position: 'fixed', inset: 0, background: 'rgba(10,20,10,.5)', backdropFilter: 'blur(6px)', zIndex: 600, display: 'flex', justifyContent: 'center', paddingTop: 100 }}
+          onClick={e => e.target === e.currentTarget && (setSearchOpen(false), setSearchQ(''))}
+        >
+          <div className="animate-scale-in" style={{ width: 600, height: 'fit-content', borderRadius: 'var(--r-2xl)', overflow: 'hidden', boxShadow: '0 32px 80px rgba(0,0,0,.3)', border: '1px solid var(--border-soft)' }}>
+            <div style={{ background: 'white', padding: '16px 20px', display: 'flex', gap: 12, alignItems: 'center' }}>
+              <I.Search style={{ width: 18, height: 18, color: 'var(--brand-400)', flexShrink: 0 }} />
               <input ref={inputRef} value={searchQ} onChange={e => setSearchQ(e.target.value)} onKeyDown={handleKey}
                 placeholder={t.topbar.searchPlaceholder}
-                style={{ flex: 1, border: 0, outline: 0, fontSize: 16, color: 'var(--ink-900)', background: 'transparent' }} />
-              <kbd style={{ fontSize: 11, color: 'var(--ink-400)', border: '1px solid var(--border)', borderRadius: 4, padding: '2px 6px' }}>Esc</kbd>
+                style={{ flex: 1, border: 0, outline: 0, fontSize: 16, color: 'var(--ink-900)', background: 'transparent', fontFamily: 'inherit' }} />
+              <kbd style={{ fontSize: 11, color: 'var(--ink-400)', border: '1px solid var(--border)', borderRadius: 6, padding: '2px 8px' }}>Esc</kbd>
             </div>
-            <div style={{ background: 'var(--bg-soft)', padding: '10px 18px', borderTop: '1px solid var(--border-soft)', fontSize: 12, color: 'var(--ink-400)' }}>
+            <div style={{ background: 'var(--bg-soft)', padding: '10px 20px', borderTop: '1px solid var(--border-soft)', fontSize: 12, color: 'var(--ink-400)' }}>
               {t.topbar.searchHint}
             </div>
           </div>
@@ -454,7 +515,9 @@ export function Shell({ route, onNav, title, sub, actions, children, hideChrome 
               <span style={{ flex: 1 }}>Pas de connexion réseau — les sauvegardes sont suspendues jusqu'au retour du réseau.</span>
             </div>
           )}
-          {children}
+          <div key={route} className="animate-fade-in">
+            {children}
+          </div>
         </main>
       </div>
     </>

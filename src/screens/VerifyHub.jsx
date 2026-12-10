@@ -73,23 +73,23 @@ export default function VerifyHubScreen({ onNav }) {
       </div>
 
       {/* KPIs */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, marginBottom: 24 }}>
-        <div className="kpi">
+      <div className="stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, marginBottom: 24 }}>
+        <div className="kpi hover-lift">
           {/* TODO: no translation key for 'Cargaisons en transit' */}
           <div className="kpi__label">Cargaisons en transit</div>
           <div className="kpi__value">{pending.length}</div>
           {/* TODO: no translation key for 'en attente de réception' */}
           <div className="kpi__delta">en attente de réception</div>
         </div>
-        <div className="kpi" style={{ background: 'var(--warn-50)', borderColor: 'var(--warn-100)' }}>
-          <div className="kpi__label" style={{ color: 'var(--warn-700)' }}>{t.verify.pending}</div>
-          <div className="kpi__value" style={{ color: 'var(--warn-700)' }}>
+        <div className="kpi hover-lift">
+          <div className="kpi__label">{t.verify.pending}</div>
+          <div className="kpi__value" style={{ color: 'var(--bad-600)' }}>
             {pending.reduce((acc, c) => acc + (c.parcels || 0), 0)}
           </div>
           {/* TODO: no translation key for 'tous statuts confondus' */}
           <div className="kpi__delta">tous statuts confondus</div>
         </div>
-        <div className="kpi">
+        <div className="kpi hover-lift">
           {/* TODO: no translation key for 'Articles totaux' */}
           <div className="kpi__label">Articles totaux</div>
           <div className="kpi__value">{pending.reduce((acc, c) => acc + (c.parcels || 0) * 2, 0)}</div>

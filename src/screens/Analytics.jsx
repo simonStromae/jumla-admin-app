@@ -148,30 +148,32 @@ export default function AnalyticsScreen({ onNav }) {
       </div>
 
       {/* ── KPIs principaux ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 12, marginBottom: 18 }}>
-        <KpiCard label={t.analytics.kpi.revenue} en="Revenue" value={(totalCollected/1000).toFixed(1)+'k'} unit={currency} color="var(--ok-500)" big />
+      <div className="stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 14, marginBottom: 20 }}>
+        <KpiCard label={t.analytics.kpi.revenue} en="Revenue" value={(totalCollected/1000).toFixed(1)+'k'} unit={currency} big icon={I.Coins} iconVariant="ok" tileVariant="brand" />
         {/* TODO: no i18n key for "Taux recouvrement" */}
-        <KpiCard label="Taux recouvrement" en="Recovery" value={recoveryRate} unit="%" progress={recoveryRate} color="var(--brand-500)" />
-        <KpiCard label={t.analytics.kpi.parcels} en="Parcels" value={totalParcels.toLocaleString('fr')} unit="" color="var(--info-500)" />
+        <KpiCard label="Taux recouvrement" en="Recovery" value={recoveryRate} unit="%" progress={recoveryRate} icon={I.Activity} iconVariant="ok" tileVariant="ok" />
+        <KpiCard label={t.analytics.kpi.parcels} en="Parcels" value={totalParcels.toLocaleString('fr')} unit="" icon={I.Box} iconVariant="brand" />
         {/* TODO: no i18n key for "Poids transporté" */}
-        <KpiCard label="Poids transporté" en="Weight" value={(totalWeight/1000).toFixed(1)} unit="t" color="var(--brand-500)" />
+        <KpiCard label="Poids transporté" en="Weight" value={(totalWeight/1000).toFixed(1)} unit="t" icon={I.Truck} iconVariant="info" />
         {/* TODO: no i18n key for "Impayés" KPI label, "paiement(s) en attente", "Tout à jour" */}
         <KpiCard
           label="Restant à encaisser"
           value={unpaidTotal > 0 ? (unpaidTotal/1000).toFixed(1)+'k' : '0'}
           unit={currency}
-          color={unpaidTotal > 0 ? 'var(--bad-600)' : 'var(--ok-600)'}
+          icon={I.Wallet}
+          iconVariant={unpaidTotal > 0 ? 'bad' : 'ok'}
+          tileVariant={unpaidTotal > 0 ? 'bad' : undefined}
           sub={unpaidCount > 0 ? unpaidCount + ' paiement' + (unpaidCount > 1 ? 's' : '') + ' en attente' : 'Tout à jour'}
         />
       </div>
 
       {/* ── KPIs financiers ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 18 }}>
+      <div className="stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 20 }}>
         {/* TODO: no i18n key for "Coûts opérationnels", "Coût moyen / kg", "Marge brute", "Marge / colis", "par kilogramme expédié", "Taux X%" */}
-        <KpiCard label="Coûts opérationnels" en="Op. Costs" value={(totalCosts/1000).toFixed(1)+'k'} unit={currency} color="var(--bad-500)" />
-        <KpiCard label="Coût moyen / kg" en="Cost / kg" value={avgCostPerKg.toFixed(2)} unit={currency + '/kg'} color="var(--brand-500)" sub="par kilogramme expédié" />
-        <KpiCard label="Marge brute" en="Gross Margin" value={(grossMargin/1000).toFixed(1)+'k'} unit={currency} color="var(--ok-500)" big />
-        <KpiCard label="Marge / colis" en="Per Parcel" value={marginPerParcel} unit={currency} color="var(--ok-500)" sub={`Taux ${grossMarginPct}%`} />
+        <KpiCard label="Coûts opérationnels" en="Op. Costs" value={(totalCosts/1000).toFixed(1)+'k'} unit={currency} icon={I.Coins} iconVariant="bad" />
+        <KpiCard label="Coût moyen / kg" en="Cost / kg" value={avgCostPerKg.toFixed(2)} unit={currency + '/kg'} icon={I.Route} iconVariant="brand" sub="par kilogramme expédié" />
+        <KpiCard label="Marge brute" en="Gross Margin" value={(grossMargin/1000).toFixed(1)+'k'} unit={currency} big icon={I.Activity} iconVariant="brand" />
+        <KpiCard label="Marge / colis" en="Per Parcel" value={marginPerParcel} unit={currency} icon={I.Box} iconVariant="ok" sub={`Taux ${grossMarginPct}%`} />
       </div>
 
       {/* ── Revenus vs temps + Performance opérationnelle ── */}
@@ -432,16 +434,18 @@ export default function AnalyticsScreen({ onNav }) {
   );
 }
 
-function KpiCard({ label, en, value, unit, delta, deltaLabel, deltaInverse, spark, progress, color, sub, big }) {
+function KpiCard({ label, en, value, unit, delta, deltaLabel, deltaInverse, spark, progress, color, sub, big, icon: Icon, iconVariant, tileVariant }) {
   const trend = delta != null ? (deltaInverse ? -delta : delta) : null;
   const trendKind = trend != null ? (trend >= 0 ? 'up' : 'down') : null;
+  const iconCls = 'kpi__icon kpi__icon--' + (iconVariant || 'brand');
   return (
-    <div className="card" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <div style={{ fontSize: 10.5, color: 'var(--ink-400)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.04em' }}>
-        {label} <span style={{ color: 'var(--ink-300)', fontWeight: 500, textTransform: 'none', letterSpacing: 0, marginLeft: 2 }}>/ {en}</span>
+    <div className={'kpi hover-lift' + (tileVariant ? ' kpi--' + tileVariant : '')}>
+      {Icon && <div className={iconCls}><Icon style={{ width: 18, height: 18 }} /></div>}
+      <div className="kpi__label">
+        {label}{en && <span style={{ color: 'var(--ink-300)', fontWeight: 400, textTransform: 'none', letterSpacing: 0, marginLeft: 4 }}>/ {en}</span>}
       </div>
-      <div className="mono" style={{ fontSize: big ? 26 : 22, fontWeight: 700, letterSpacing: '-.02em', color: 'var(--ink-900)' }}>
-        {value}{unit && <span style={{ fontSize: 12, color: 'var(--ink-400)', fontWeight: 500, marginLeft: 3 }}>{unit}</span>}
+      <div className="kpi__value" style={{ fontSize: big ? 28 : 22 }}>
+        {value}{unit && <span style={{ fontSize: 12, color: 'var(--ink-400)', fontWeight: 500, marginLeft: 4 }}>{unit}</span>}
       </div>
       {sub && <div style={{ fontSize: 11.5, color: 'var(--ink-500)' }}>{sub}</div>}
       {delta != null && trend != null && (
@@ -450,7 +454,7 @@ function KpiCard({ label, en, value, unit, delta, deltaLabel, deltaInverse, spar
           {Math.abs(delta)}% {deltaLabel || 'vs N-1'}
         </div>
       )}
-      {spark && <Sparkline data={spark} color={color || 'var(--brand-500)'} />}
+      {spark && <Sparkline data={spark} color={color || 'var(--brand-400)'} />}
       {progress != null && <Progress pct={progress} />}
     </div>
   );

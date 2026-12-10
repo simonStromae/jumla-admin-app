@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import I from '../components/Icons.jsx';
+import { PageLoading } from '../components/Shell.jsx';
 
 const STATUS_LABEL = {
   ard: 'Arrivé entrepôt', lib: 'Libéré douanes', ver: 'Vérification',
@@ -87,11 +88,7 @@ export default function LivraisonScreen({ onNav }) {
     load();
   };
 
-  if (loading) return (
-    <div className="page">
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300, color: 'var(--ink-400)', fontSize: 14 }}>Chargement…</div>
-    </div>
-  );
+  if (loading) return <PageLoading />;
 
   const home    = data?.home    ?? [];
   const pickup  = data?.pickup  ?? [];
