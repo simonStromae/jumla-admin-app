@@ -321,8 +321,6 @@ html, body { }
   position: sticky;
   top: 0;
   z-index: 10;
-  background: var(--bg-page);
-  border-radius: var(--r-xl) var(--r-xl) 0 0;
 }
 .topbar .icon-btn { color: var(--ink-500); }
 .topbar .icon-btn:hover { background: var(--bg-soft); color: var(--ink-700); transform: scale(1.05); }
