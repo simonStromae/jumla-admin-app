@@ -2,14 +2,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import I from '../components/Icons.jsx';
 
-/* ─── Design tokens for the new rounded/lime style ───────────────────────── */
+/* ─── Purolator screen styles — couleurs de la charte Jumla ──────────────── */
 const css = `
   .puro-page {
-    --lime-400: #A3E635;
-    --lime-500: #84CC16;
-    --lime-600: #65A30D;
-    --lime-50:  #F7FEE7;
-    --lime-100: #ECFCCB;
     --r-card: 20px;
     --r-badge: 999px;
     padding: 0;
@@ -34,23 +29,23 @@ const css = `
   }
   .puro-kpi:hover { box-shadow: var(--sh-md); transform: translateY(-2px); }
   .puro-kpi--accent {
-    background: linear-gradient(135deg, #A3E635 0%, #4ADE80 100%);
-    color: #1a3800;
+    background: var(--brand-gradient);
+    color: white;
   }
-  .puro-kpi--accent .puro-kpi__label { color: #3a6600; }
+  .puro-kpi--accent .puro-kpi__label { color: rgba(255,255,255,0.75); }
   .puro-kpi__icon {
     width: 36px; height: 36px;
     border-radius: 10px;
-    background: var(--lime-50);
+    background: var(--brand-50);
     display: flex; align-items: center; justify-content: center;
     margin-bottom: 4px;
   }
-  .puro-kpi--accent .puro-kpi__icon { background: rgba(255,255,255,0.35); }
-  .puro-kpi__icon svg { width: 18px; height: 18px; color: var(--lime-600); }
-  .puro-kpi--accent .puro-kpi__icon svg { color: #1a3800; }
+  .puro-kpi--accent .puro-kpi__icon { background: rgba(255,255,255,0.2); }
+  .puro-kpi__icon svg { width: 18px; height: 18px; color: var(--brand-500); }
+  .puro-kpi--accent .puro-kpi__icon svg { color: white; }
   .puro-kpi__label { font-size: 12px; font-weight: 500; color: var(--ink-400); letter-spacing: .02em; text-transform: uppercase; }
   .puro-kpi__value { font-size: 28px; font-weight: 700; line-height: 1.1; color: var(--ink-800); }
-  .puro-kpi--accent .puro-kpi__value { color: #1a3800; }
+  .puro-kpi--accent .puro-kpi__value { color: white; }
   .puro-kpi__delta { font-size: 12px; color: var(--ok-600); }
 
   /* ── Toolbar ── */
@@ -111,8 +106,8 @@ const css = `
   .puro-badge__dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
   .puro-badge--delivered { background: var(--ok-50); color: var(--ok-700); }
   .puro-badge--delivered .puro-badge__dot { background: var(--ok-500); }
-  .puro-badge--in_transit { background: var(--lime-50); color: var(--lime-600); }
-  .puro-badge--in_transit .puro-badge__dot { background: var(--lime-500); }
+  .puro-badge--in_transit { background: var(--brand-50); color: var(--brand-500); }
+  .puro-badge--in_transit .puro-badge__dot { background: var(--brand-400); }
   .puro-badge--pending { background: var(--info-50); color: var(--info-600); }
   .puro-badge--pending .puro-badge__dot { background: var(--info-500); }
   .puro-badge--exception { background: var(--bad-50); color: var(--bad-700); }
@@ -175,14 +170,14 @@ const css = `
   .puro-drawer__val { font-size: 13px; font-weight: 500; color: var(--ink-800); text-align: right; }
   .puro-drawer__addr { font-size: 13px; color: var(--ink-700); line-height: 1.6; }
   .puro-price-box {
-    background: var(--lime-50); border-radius: 14px; padding: 16px 18px;
+    background: var(--brand-50); border-radius: 14px; padding: 16px 18px;
     display: flex; flex-direction: column; gap: 6px;
   }
   .puro-price-box__total {
-    font-size: 22px; font-weight: 700; color: #3a6600;
+    font-size: 22px; font-weight: 700; color: var(--brand-700);
     display: flex; align-items: baseline; gap: 6px;
   }
-  .puro-price-box__total span { font-size: 13px; font-weight: 500; color: var(--lime-600); }
+  .puro-price-box__total span { font-size: 13px; font-weight: 500; color: var(--brand-500); }
 
   /* ── Timeline ── */
   .puro-timeline { display: flex; flex-direction: column; gap: 0; }
@@ -201,7 +196,7 @@ const css = `
     background: var(--ink-100); border: 2px solid var(--border);
     margin-top: 2px; z-index: 1;
   }
-  .puro-event--latest .puro-event__dot { background: var(--lime-400); border-color: var(--lime-500); }
+  .puro-event--latest .puro-event__dot { background: var(--brand-400); border-color: var(--brand-500); }
   .puro-event__info { flex: 1; }
   .puro-event__desc { font-size: 13px; font-weight: 500; color: var(--ink-700); }
   .puro-event__meta { font-size: 11px; color: var(--ink-400); margin-top: 2px; }
@@ -235,7 +230,7 @@ const css = `
     width: 6px; height: 6px; border-radius: 50%;
     background: var(--ink-150); transition: background 0.2s;
   }
-  .puro-modal__step-dot.is-active { background: var(--lime-500); width: 18px; border-radius: 3px; }
+  .puro-modal__step-dot.is-active { background: var(--brand-400); width: 18px; border-radius: 3px; }
   .puro-modal__step-dot.is-done { background: var(--ok-500); }
   .puro-modal__body { flex: 1; overflow-y: auto; padding: 24px 28px; }
   .puro-modal__foot {
@@ -256,7 +251,7 @@ const css = `
     transition: border-color 0.15s, box-shadow 0.15s;
     width: 100%; box-sizing: border-box;
   }
-  .puro-input:focus { border-color: var(--lime-500); box-shadow: 0 0 0 3px var(--lime-100); }
+  .puro-input:focus { border-color: var(--brand-400); box-shadow: 0 0 0 3px var(--brand-50); }
   .puro-section-label {
     font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
     color: var(--ink-400); margin-bottom: 12px; margin-top: 4px;
@@ -268,14 +263,14 @@ const css = `
     border: 2px solid var(--border); border-radius: 14px; padding: 16px 18px;
     cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 14px;
   }
-  .puro-quote-card:hover { border-color: var(--lime-500); background: var(--lime-50); }
-  .puro-quote-card.is-selected { border-color: var(--lime-500); background: var(--lime-50); }
+  .puro-quote-card:hover { border-color: var(--brand-400); background: var(--brand-50); }
+  .puro-quote-card.is-selected { border-color: var(--brand-400); background: var(--brand-50); }
   .puro-quote-card__check {
     width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--border);
     display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     transition: all 0.15s;
   }
-  .puro-quote-card.is-selected .puro-quote-card__check { background: var(--lime-500); border-color: var(--lime-500); }
+  .puro-quote-card.is-selected .puro-quote-card__check { background: var(--brand-400); border-color: var(--brand-400); }
   .puro-quote-card.is-selected .puro-quote-card__check::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: white; }
   .puro-quote-card__info { flex: 1; }
   .puro-quote-card__service { font-size: 14px; font-weight: 600; color: var(--ink-800); }
@@ -297,12 +292,12 @@ const css = `
   .puro-empty__title { font-size: 15px; font-weight: 600; color: var(--ink-600); }
   .puro-empty__sub { font-size: 13px; margin-top: 4px; }
 
-  .btn--lime {
-    background: linear-gradient(135deg, var(--lime-400), var(--lime-500));
-    color: #1a3800; border: none; font-weight: 600;
-    box-shadow: 0 2px 8px rgba(132,204,22,.3);
+  .btn--brand-puro {
+    background: var(--brand-gradient);
+    color: white; border: none; font-weight: 600;
+    box-shadow: 0 2px 8px rgba(0,180,216,.25);
   }
-  .btn--lime:hover { background: linear-gradient(135deg, var(--lime-500), var(--lime-600)); color: white; }
+  .btn--brand-puro:hover { opacity: 0.9; }
 `;
 
 /* ─── Helpers ─────────────────────────────────────────────────────────────── */
@@ -625,7 +620,7 @@ function NewShipmentModal({ onClose, onCreated }) {
               <div className="puro-price-box">
                 <div className="puro-drawer__section-title">Service sélectionné</div>
                 <div className="puro-price-box__total">{fmt(selectedQuote.total)} <span>CAD</span></div>
-                <div style={{ fontSize: 13, color: 'var(--lime-600)', marginTop: 2 }}>{selectedQuote.serviceLabel} · {selectedQuote.estimatedDays}</div>
+                <div style={{ fontSize: 13, color: 'var(--brand-500)', marginTop: 2 }}>{selectedQuote.serviceLabel} · {selectedQuote.estimatedDays}</div>
               </div>
               <div className="puro-drawer__section">
                 <div className="puro-drawer__section-title">Destinataire</div>
@@ -646,11 +641,11 @@ function NewShipmentModal({ onClose, onCreated }) {
           {step > 0 && <button className="btn btn--ghost" onClick={() => setStep(s => s - 1)}>Retour</button>}
           <button className="btn btn--ghost" onClick={onClose} style={{ marginRight: 'auto' }}>Annuler</button>
           {step < 3 ? (
-            <button className="btn btn--lime" onClick={handleNext} disabled={!canNext}>
+            <button className="btn btn--brand-puro" onClick={handleNext} disabled={!canNext}>
               Continuer
             </button>
           ) : (
-            <button className="btn btn--lime" onClick={handleCreate} disabled={creating}>
+            <button className="btn btn--brand-puro" onClick={handleCreate} disabled={creating}>
               {creating ? 'Création...' : 'Créer l\'envoi'}
             </button>
           )}
@@ -708,7 +703,7 @@ export default function PurolatorScreen() {
             <div className="page__sub">Livraison domestique canadienne via Purolator</div>
           </div>
           <div className="page__actions">
-            <button className="btn btn--lime" onClick={() => setShowNew(true)}>
+            <button className="btn btn--brand" onClick={() => setShowNew(true)}>
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ marginRight: 6 }}>
                 <path d="M8 2v12M2 8h12" />
               </svg>
