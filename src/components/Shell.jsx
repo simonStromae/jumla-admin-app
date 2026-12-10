@@ -323,17 +323,20 @@ export function Topbar({ title, sub, actions, onNav, onToggleSidebar, sidebarOpe
       </header>
 
       {searchOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,.45)', zIndex: 600, display: 'flex', justifyContent: 'center', paddingTop: 80 }}
-          onClick={e => e.target === e.currentTarget && (setSearchOpen(false), setSearchQ(''))}>
-          <div style={{ width: 580, height: 'fit-content', borderRadius: 14, overflow: 'hidden', boxShadow: '0 24px 80px rgba(0,0,0,.28)' }}>
-            <div style={{ background: 'white', padding: '14px 18px', display: 'flex', gap: 12, alignItems: 'center' }}>
-              <I.Search style={{ width: 18, height: 18, color: 'var(--ink-400)', flexShrink: 0 }} />
+        <div
+          className="animate-fade-in"
+          style={{ position: 'fixed', inset: 0, background: 'rgba(10,20,10,.5)', backdropFilter: 'blur(6px)', zIndex: 600, display: 'flex', justifyContent: 'center', paddingTop: 100 }}
+          onClick={e => e.target === e.currentTarget && (setSearchOpen(false), setSearchQ(''))}
+        >
+          <div className="animate-scale-in" style={{ width: 600, height: 'fit-content', borderRadius: 'var(--r-2xl)', overflow: 'hidden', boxShadow: '0 32px 80px rgba(0,0,0,.3)', border: '1px solid var(--border-soft)' }}>
+            <div style={{ background: 'white', padding: '16px 20px', display: 'flex', gap: 12, alignItems: 'center' }}>
+              <I.Search style={{ width: 18, height: 18, color: 'var(--lime-400)', flexShrink: 0 }} />
               <input ref={inputRef} value={searchQ} onChange={e => setSearchQ(e.target.value)} onKeyDown={handleKey}
                 placeholder={t.topbar.searchPlaceholder}
-                style={{ flex: 1, border: 0, outline: 0, fontSize: 16, color: 'var(--ink-900)', background: 'transparent' }} />
-              <kbd style={{ fontSize: 11, color: 'var(--ink-400)', border: '1px solid var(--border)', borderRadius: 4, padding: '2px 6px' }}>Esc</kbd>
+                style={{ flex: 1, border: 0, outline: 0, fontSize: 16, color: 'var(--ink-900)', background: 'transparent', fontFamily: 'inherit' }} />
+              <kbd style={{ fontSize: 11, color: 'var(--ink-400)', border: '1px solid var(--border)', borderRadius: 6, padding: '2px 8px' }}>Esc</kbd>
             </div>
-            <div style={{ background: 'var(--bg-soft)', padding: '10px 18px', borderTop: '1px solid var(--border-soft)', fontSize: 12, color: 'var(--ink-400)' }}>
+            <div style={{ background: 'var(--bg-soft)', padding: '10px 20px', borderTop: '1px solid var(--border-soft)', fontSize: 12, color: 'var(--ink-400)' }}>
               {t.topbar.searchHint}
             </div>
           </div>
@@ -454,7 +457,9 @@ export function Shell({ route, onNav, title, sub, actions, children, hideChrome 
               <span style={{ flex: 1 }}>Pas de connexion réseau — les sauvegardes sont suspendues jusqu'au retour du réseau.</span>
             </div>
           )}
-          {children}
+          <div key={route} className="animate-fade-in">
+            {children}
+          </div>
         </main>
       </div>
     </>
