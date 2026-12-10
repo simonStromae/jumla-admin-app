@@ -69,14 +69,14 @@ export default function LogsScreen({ onNav }) {
       {/* KPIs */}
       <div className="stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 20 }}>
         {[
-          { label: "Aujourd'hui",   v: logs.filter(l => new Date(l.ts).toISOString().slice(0, 10) === today).length, color: 'var(--brand-600)' }, // TODO: no translation key
-          { label: 'Cette semaine', v: logs.length, color: 'var(--ok-600)' }, // TODO: no translation key
-          { label: 'Agents actifs', v: [...new Set(logs.map(l => l.user))].length, color: 'var(--ink-700)' }, // TODO: no translation key
-          { label: 'Alertes',       v: logs.filter(l => l.kind === 'warn').length, color: 'var(--info-600)' }, // TODO: no translation key
+          { label: "Aujourd'hui",   v: logs.filter(l => new Date(l.ts).toISOString().slice(0, 10) === today).length, tile: 'brand' }, // TODO: no translation key
+          { label: 'Cette semaine', v: logs.length, tile: 'ok' }, // TODO: no translation key
+          { label: 'Agents actifs', v: [...new Set(logs.map(l => l.user))].length, tile: '' }, // TODO: no translation key
+          { label: 'Alertes',       v: logs.filter(l => l.kind === 'warn').length, tile: logs.filter(l => l.kind === 'warn').length > 0 ? 'bad' : '' }, // TODO: no translation key
         ].map((k, i) => (
-          <div key={i} className="kpi hover-lift" style={{ padding: '14px 18px' }}>
+          <div key={i} className={`kpi ${k.tile ? 'kpi--' + k.tile : ''} hover-lift`} style={{ padding: '14px 18px' }}>
             <div className="kpi__label">{k.label}</div>
-            <div className="kpi__value" style={{ color: k.color }}>{k.v}</div>
+            <div className="kpi__value">{k.v}</div>
           </div>
         ))}
       </div>

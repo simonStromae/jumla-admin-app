@@ -1586,19 +1586,19 @@ export default function PaymentsScreen({ onNav }) {
       {/* KPIs */}
       <div className="stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 18 }}>
         {/* TODO: i18n — KPI labels 'Facturé', 'Perçu', 'Impayés', 'Taux recouvrement' have no keys in t.payments or t.analytics.kpi */}
-        <div className="kpi hover-lift">
+        <div className="kpi kpi--brand hover-lift">
           <div className="kpi__label">Total facturé</div>
           <div className="kpi__value">{fmt(facture, 'CAD')}</div>
           <div className="kpi__delta">{activePayments.length} facture{activePayments.length !== 1 ? 's' : ''} actives</div>
         </div>
-        <div className="kpi hover-lift">
+        <div className="kpi kpi--ok hover-lift">
           <div className="kpi__label">Total encaissé</div>
-          <div className="kpi__value" style={{ color: 'var(--ok-600)' }}>{fmt(percu, 'CAD')}</div>
+          <div className="kpi__value">{fmt(percu, 'CAD')}</div>
           <Progress pct={taux} />
         </div>
-        <div className="kpi hover-lift">
+        <div className={`kpi ${impayes > 0 ? 'kpi--bad' : 'kpi--ok'} hover-lift`}>
           <div className="kpi__label">Restant à encaisser</div>
-          <div className="kpi__value" style={{ color: impayes > 0 ? 'var(--bad-600)' : 'var(--ok-600)' }}>{fmt(impayes, 'CAD')}</div>
+          <div className="kpi__value">{fmt(impayes, 'CAD')}</div>
           <div className="kpi__delta">
             {nbImpayes} facture{nbImpayes !== 1 ? 's' : ''} en attente
           </div>

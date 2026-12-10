@@ -251,7 +251,7 @@ export default function AllParcelsScreen({ onNav, initialSearch = '' }) {
       </div>
 
       <div className="stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 14, marginBottom: 18 }}>
-        <div className="kpi hover-lift">
+        <div className="kpi kpi--brand hover-lift">
           <div className="kpi__label">{t.campaigns.kpi.parcels}</div>
           <div className="kpi__value">{allParcels.filter(p => p.status !== 'ann').length.toLocaleString('fr')}</div>
           <div className="kpi__delta">8 cargaisons</div>
@@ -261,17 +261,17 @@ export default function AllParcelsScreen({ onNav, initialSearch = '' }) {
           <div className="kpi__label">Poids cumulé</div>
           <div className="kpi__value">{allParcels.filter(p => p.status !== 'ann').reduce((a, p) => a + p.actualKg, 0).toFixed(0)} <span style={{ fontSize: 14, color: 'var(--ink-400)' }}>kg</span></div>
         </div>
-        <div className="kpi hover-lift">
+        <div className="kpi kpi--ok hover-lift">
           <div className="kpi__label">{t.paymentStatus.completed}</div>
-          <div className="kpi__value" style={{ color: 'var(--ok-600)' }}>{allParcels.filter(p => p.paid === 'paid' && p.status !== 'ann').length}</div>
+          <div className="kpi__value">{allParcels.filter(p => p.paid === 'paid' && p.status !== 'ann').length}</div>
         </div>
         <div className="kpi hover-lift">
           <div className="kpi__label">En cours</div>
           <div className="kpi__value">{allParcels.filter(p => (p.paid === 'pending' || p.paid === 'unpaid') && p.status !== 'ann').length}</div>
         </div>
-        <div className="kpi hover-lift">
+        <div className="kpi kpi--bad hover-lift">
           <div className="kpi__label">Surpoids</div>
-          <div className="kpi__value" style={{ color: 'var(--bad-600)' }}>{allParcels.filter(p => p.overrun).length}</div>
+          <div className="kpi__value">{allParcels.filter(p => p.overrun).length}</div>
         </div>
       </div>
 

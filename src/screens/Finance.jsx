@@ -32,9 +32,9 @@ const NAV_ITEMS = [
 ];
 
 // ─── KPI Card ────────────────────────────────────────────────
-function KpiCard({ label, value, sub, color }) {
+function KpiCard({ label, value, sub, color, tileVariant }) {
   return (
-    <div className="kpi" style={color ? { borderLeft: `3px solid ${color}` } : undefined}>
+    <div className={'kpi' + (tileVariant ? ' kpi--' + tileVariant : '')} style={color ? { borderLeft: `3px solid ${color}` } : undefined}>
       <div className="kpi__label">{label}</div>
       <div className="kpi__value">{value}</div>
       {sub && <div className="kpi__delta">{sub}</div>}
@@ -115,11 +115,11 @@ function DashboardTab() {
       )}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 14, marginBottom: 24 }}>
-        <KpiCard label="CA facturé YTD" value={money(data.totalRevenueCad)} sub="Paiements reçus" color="var(--info-500)" />
-        <KpiCard label="Coûts variables YTD" value={money(data.totalVariableCosts)} sub="Dépenses par cargaison" color="var(--bad-400)" />
+        <KpiCard label="CA facturé YTD" value={money(data.totalRevenueCad)} sub="Paiements reçus" color="var(--info-500)" tileVariant="brand" />
+        <KpiCard label="Coûts variables YTD" value={money(data.totalVariableCosts)} sub="Dépenses par cargaison" color="var(--bad-400)" tileVariant="bad" />
         <KpiCard label="Charges fixes YTD" value={money(data.totalFixedCosts)} sub="Frais généraux" color="var(--bad-300)" />
         <KpiCard label="Marge brute YTD" value={data.marginPct !== null ? fmt2(data.marginPct) + ' %' : '—'}
-          sub={money(data.grossMargin)} color={marginColor} />
+          sub={money(data.grossMargin)} color={marginColor} tileVariant={data.grossMargin >= 0 ? 'ok' : 'bad'} />
         <KpiCard label="Résultat net YTD" value={money(data.netResult)} sub="Après toutes charges" color={netColor} />
       </div>
 

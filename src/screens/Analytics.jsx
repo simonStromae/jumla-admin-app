@@ -149,9 +149,9 @@ export default function AnalyticsScreen({ onNav }) {
 
       {/* ── KPIs principaux ── */}
       <div className="stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 14, marginBottom: 20 }}>
-        <KpiCard label={t.analytics.kpi.revenue} en="Revenue" value={(totalCollected/1000).toFixed(1)+'k'} unit={currency} big icon={I.Coins} iconVariant="ok" />
+        <KpiCard label={t.analytics.kpi.revenue} en="Revenue" value={(totalCollected/1000).toFixed(1)+'k'} unit={currency} big icon={I.Coins} iconVariant="ok" tileVariant="brand" />
         {/* TODO: no i18n key for "Taux recouvrement" */}
-        <KpiCard label="Taux recouvrement" en="Recovery" value={recoveryRate} unit="%" progress={recoveryRate} icon={I.Activity} iconVariant="ok" />
+        <KpiCard label="Taux recouvrement" en="Recovery" value={recoveryRate} unit="%" progress={recoveryRate} icon={I.Activity} iconVariant="ok" tileVariant="ok" />
         <KpiCard label={t.analytics.kpi.parcels} en="Parcels" value={totalParcels.toLocaleString('fr')} unit="" icon={I.Box} iconVariant="brand" />
         {/* TODO: no i18n key for "Poids transporté" */}
         <KpiCard label="Poids transporté" en="Weight" value={(totalWeight/1000).toFixed(1)} unit="t" icon={I.Truck} iconVariant="info" />
@@ -162,6 +162,7 @@ export default function AnalyticsScreen({ onNav }) {
           unit={currency}
           icon={I.Wallet}
           iconVariant={unpaidTotal > 0 ? 'bad' : 'ok'}
+          tileVariant={unpaidTotal > 0 ? 'bad' : undefined}
           sub={unpaidCount > 0 ? unpaidCount + ' paiement' + (unpaidCount > 1 ? 's' : '') + ' en attente' : 'Tout à jour'}
         />
       </div>
@@ -433,12 +434,12 @@ export default function AnalyticsScreen({ onNav }) {
   );
 }
 
-function KpiCard({ label, en, value, unit, delta, deltaLabel, deltaInverse, spark, progress, color, sub, big, icon: Icon, iconVariant }) {
+function KpiCard({ label, en, value, unit, delta, deltaLabel, deltaInverse, spark, progress, color, sub, big, icon: Icon, iconVariant, tileVariant }) {
   const trend = delta != null ? (deltaInverse ? -delta : delta) : null;
   const trendKind = trend != null ? (trend >= 0 ? 'up' : 'down') : null;
   const iconCls = 'kpi__icon kpi__icon--' + (iconVariant || 'brand');
   return (
-    <div className="kpi hover-lift">
+    <div className={'kpi hover-lift' + (tileVariant ? ' kpi--' + tileVariant : '')}>
       {Icon && <div className={iconCls}><Icon style={{ width: 18, height: 18 }} /></div>}
       <div className="kpi__label">
         {label}{en && <span style={{ color: 'var(--ink-300)', fontWeight: 400, textTransform: 'none', letterSpacing: 0, marginLeft: 4 }}>/ {en}</span>}

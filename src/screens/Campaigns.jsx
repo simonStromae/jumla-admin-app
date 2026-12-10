@@ -201,19 +201,19 @@ export default function CampaignsScreen({ onNav, onNewCampaign }) {
       </div>
 
       <div className="stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 18 }}>
-        <div className="kpi hover-lift">
+        <div className="kpi kpi--ok hover-lift">
           <div className="kpi__label">Total encaissé</div>
-          <div className="kpi__value" style={{ color: 'var(--ok-600)' }}>{(totalCollected / 1000).toFixed(1)}k <span style={{ fontSize: 14, opacity: .6 }}>CAD</span></div>
+          <div className="kpi__value">{(totalCollected / 1000).toFixed(1)}k <span style={{ fontSize: 14, opacity: .6 }}>CAD</span></div>
           <div className="kpi__delta">sur {(totalInvoiced / 1000).toFixed(1)}k facturés</div>
         </div>
-        <div className="kpi hover-lift">
+        <div className="kpi kpi--brand hover-lift">
           <div className="kpi__label">Taux d'encaissement</div>
           <div className="kpi__value">{recoveryRate}<span style={{ fontSize: 20 }}>%</span></div>
           <Progress pct={recoveryRate} />
         </div>
-        <div className="kpi hover-lift">
+        <div className={`kpi ${outstanding > 0 ? 'kpi--bad' : 'kpi--ok'} hover-lift`}>
           <div className="kpi__label">Restant à encaisser</div>
-          <div className="kpi__value" style={{ color: outstanding > 0 ? 'var(--bad-600)' : 'var(--ok-600)' }}>
+          <div className="kpi__value">
             {outstanding > 0 ? (outstanding / 1000).toFixed(1) + 'k' : '0'} <span style={{ fontSize: 14, color: 'var(--ink-400)' }}>CAD</span>
           </div>
           <div className="kpi__delta">
