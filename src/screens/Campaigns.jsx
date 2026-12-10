@@ -257,24 +257,24 @@ export default function CampaignsScreen({ onNav, onNewCampaign }) {
       </div>
 
       {loading && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: 14 }}>
-          {[1, 2, 3].map(i => (
-            <div key={i} className="card" style={{ padding: 16 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                <Skel w={72} h={22} r={6} />
-                <Skel w={80} h={18} r={999} />
+        <div className="stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: 14 }}>
+          {[1, 2, 3, 4].map(i => (
+            <div key={i} className="card" style={{ padding: 20 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+                <Skel w={72} h={24} r={8} />
+                <Skel w={90} h={20} r={999} />
               </div>
-              <Skel w={120} h={18} style={{ marginBottom: 8 }} />
-              <Skel w={100} h={13} />
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12, margin: '14px 0 12px', paddingTop: 12, borderTop: '1px solid var(--border-soft)' }}>
+              <Skel w="65%" h={20} r={6} style={{ marginBottom: 8 }} />
+              <Skel w="45%" h={13} />
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12, margin: '16px 0 14px', paddingTop: 14, borderTop: '1px solid var(--border-soft)' }}>
                 {[1,2,3].map(j => (
-                  <div key={j}>
-                    <Skel w={40} h={10} style={{ marginBottom: 6 }} />
-                    <Skel w={56} h={18} />
+                  <div key={j} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <Skel w={40} h={10} />
+                    <Skel w={56} h={20} r={6} />
                   </div>
                 ))}
               </div>
-              <Skel w="100%" h={6} r={999} />
+              <Skel w="100%" h={7} r={999} />
             </div>
           ))}
         </div>

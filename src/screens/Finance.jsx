@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useCurrency } from '../lib/useCurrency.js';
 import I from '../components/Icons.jsx';
+import { PageLoading } from '../components/Shell.jsx';
 const fmt2 = (v) => new Intl.NumberFormat('fr-CA', { maximumFractionDigits: 2, minimumFractionDigits: 2 }).format(v || 0);
 
 function fiscalYearOf(date) {
@@ -81,7 +82,7 @@ function DashboardTab() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div style={{ padding: 32, color: 'var(--ink-400)' }}>Chargement…</div>;
+  if (loading) return <PageLoading />;
   if (!data) return null;
 
   const marginColor = data.marginPct >= 20 ? 'var(--ok-500)' : data.marginPct >= 0 ? 'var(--info-500)' : 'var(--bad-500)';
@@ -181,7 +182,7 @@ function CashflowTab() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div style={{ padding: 32, color: 'var(--ink-400)' }}>Chargement…</div>;
+  if (loading) return <PageLoading />;
   if (!data) return null;
 
   const { rows } = data;
@@ -416,7 +417,7 @@ function PostsTab() {
   const totalFixed = fixedPosts.reduce((s, p) => s + (fixedCosts[p.id] ?? 0), 0);
   const totalFixedYtd = fixedPosts.reduce((s, p) => s + (fixedYtd[p.id] ?? 0), 0);
 
-  if (loading) return <div style={{ padding: 32, color: 'var(--ink-400)' }}>Chargement…</div>;
+  if (loading) return <PageLoading />;
 
   const s = { // table cell styles
     th: { padding: '10px 12px', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em', color: 'var(--ink-400)', background: 'var(--bg-soft)', whiteSpace: 'nowrap', textAlign: 'left' },
@@ -674,7 +675,7 @@ function CargoTab() {
     fetch(`/api/finance/cargo-costs/${selected}`).then(r => r.json()).then(setData);
   }, [selected]);
 
-  if (loading) return <div style={{ padding: 32, color: 'var(--ink-400)' }}>Chargement…</div>;
+  if (loading) return <PageLoading />;
 
   const costsMap = data?.costs ?? {};
   const totalVarCosts = posts.reduce((s, p) => s + (costsMap[p.id] ?? 0), 0);
@@ -766,7 +767,7 @@ function MarginAnalysisTab() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div style={{ padding: 32, color: 'var(--ink-400)' }}>Chargement…</div>;
+  if (loading) return <PageLoading />;
   if (!data)   return null;
 
   const { currentFY, prevFY } = data;
@@ -947,7 +948,7 @@ function SnapshotsTab() {
     setArchiving(false);
   };
 
-  if (loading) return <div style={{ padding: 32, color: 'var(--ink-400)' }}>Chargement…</div>;
+  if (loading) return <PageLoading />;
 
   const snap = snapshots.find(s => s.fiscalYear === selected);
   const payload = snap?.payload;
@@ -1151,7 +1152,7 @@ function BudgetTab() {
     });
   };
 
-  if (loading) return <div style={{ padding: 32, color: 'var(--ink-400)' }}>Chargement…</div>;
+  if (loading) return <PageLoading />;
   if (!data)   return null;
 
   const varPosts  = data.posts.filter(p => p.type === 'variable');
@@ -1510,7 +1511,7 @@ function RoutesTab() {
       .finally(() => setLoading(false));
   }, [currentFY]);
 
-  if (loading) return <div style={{ padding: 32, color: 'var(--ink-400)' }}>Chargement…</div>;
+  if (loading) return <PageLoading />;
   if (error) return <div style={{ padding: 32, color: 'var(--bad-500)' }}>Erreur : {error}</div>;
   if (!data) return null;
 
@@ -1612,7 +1613,7 @@ function TransportTab() {
       .finally(() => setLoading(false));
   }, [currentFY]);
 
-  if (loading) return <div style={{ padding: 32, color: 'var(--ink-400)' }}>Chargement…</div>;
+  if (loading) return <PageLoading />;
   if (error) return <div style={{ padding: 32, color: 'var(--bad-500)' }}>Erreur : {error}</div>;
   if (!data) return null;
 
@@ -1760,7 +1761,7 @@ function HypTab() {
     }, 800);
   };
 
-  if (loading || !hyp) return <div style={{ padding: 32, color: 'var(--ink-400)' }}>Chargement…</div>;
+  if (loading || !hyp) return <PageLoading />;
 
   const weight = hyp.targetWeightKg || 1000;
   const revKg  = hyp.revenuePerKg || 0;
@@ -1948,7 +1949,7 @@ function ScenariosTab() {
       </div>
 
       {loading ? (
-        <div style={{ padding: 40, color: 'var(--ink-400)' }}>Chargement…</div>
+        <PageLoading />
       ) : (
         <>
           {/* ── Simulator inputs ── */}

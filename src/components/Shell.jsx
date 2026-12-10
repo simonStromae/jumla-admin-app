@@ -74,6 +74,49 @@ export function Skel({ w = '100%', h = 14, r = 5, style = {} }) {
   return <span className="skel" style={{ width: w, height: h, borderRadius: r, ...style }} />;
 }
 
+export function PageLoading({ label = 'Chargement…' }) {
+  return (
+    <div className="page-loading">
+      <div className="spinner" />
+      <span>{label}</span>
+    </div>
+  );
+}
+
+export function KpiSkeleton({ count = 4 }) {
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${count}, 1fr)`, gap: 14, marginBottom: 20 }}>
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="kpi" style={{ gap: 10 }}>
+          <Skel w={36} h={36} r={10} />
+          <Skel w="50%" h={10} />
+          <Skel w="70%" h={22} r={6} />
+          <Skel w="40%" h={10} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function TableSkeleton({ rows = 6, cols = 5 }) {
+  return (
+    <div className="card" style={{ overflow: 'hidden', padding: 0 }}>
+      <div style={{ padding: '10px 14px', background: 'var(--bg-soft)', borderBottom: '1px solid var(--border)', display: 'flex', gap: 24 }}>
+        {Array.from({ length: cols }).map((_, i) => (
+          <Skel key={i} w={i === 0 ? 80 : 60} h={10} />
+        ))}
+      </div>
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} style={{ display: 'flex', gap: 24, padding: '14px', borderBottom: i < rows - 1 ? '1px solid var(--border-soft)' : 'none', background: 'var(--white)' }}>
+          {Array.from({ length: cols }).map((_, j) => (
+            <Skel key={j} w={j === 0 ? '25%' : j === cols - 1 ? 56 : '15%'} h={12} />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function Bi({ fr, en, sep = '/' }) {
   return (
     <span className="bi">
