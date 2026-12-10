@@ -414,7 +414,7 @@ function DriversView({ drivers, onDelete, onNew, loading }) {
             <td>
               <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end', alignItems: 'flex-start' }}>
                 <DriverResetBtn driver={d} />
-                <button className="icon-btn" style={{ color: 'var(--bad-500)' }} onClick={() => onDelete(d)} title="Supprimer"><I.Trash /></button>
+                <button className="icon-btn icon-btn--danger" onClick={() => onDelete(d)} title="Supprimer"><I.Trash /></button>
               </div>
             </td>
           </tr>
