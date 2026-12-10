@@ -175,7 +175,6 @@ html, body { }
   background: var(--bg-page);
   border-radius: var(--r-xl);
   min-height: calc(100vh - 20px);
-  overflow: hidden;
 }
 
 /* Sidebar backdrop */
