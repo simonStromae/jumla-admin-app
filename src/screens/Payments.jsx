@@ -1587,26 +1587,26 @@ export default function PaymentsScreen({ onNav }) {
       </div>
 
       {/* KPIs */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 18 }}>
+      <div className="stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 18 }}>
         {/* TODO: i18n — KPI labels 'Facturé', 'Perçu', 'Impayés', 'Taux recouvrement' have no keys in t.payments or t.analytics.kpi */}
-        <div className="kpi">
+        <div className="kpi hover-lift">
           <div className="kpi__label">Total facturé</div>
           <div className="kpi__value">{fmt(facture, 'CAD')}</div>
           <div className="kpi__delta">{activePayments.length} facture{activePayments.length !== 1 ? 's' : ''} actives</div>
         </div>
-        <div className="kpi" style={{ background: 'var(--ok-50)', borderColor: 'var(--ok-100)' }}>
+        <div className="kpi hover-lift" style={{ background: 'var(--ok-50)', borderColor: 'var(--ok-100)' }}>
           <div className="kpi__label" style={{ color: 'var(--ok-700)' }}>Total encaissé</div>
           <div className="kpi__value" style={{ color: 'var(--ok-700)' }}>{fmt(percu, 'CAD')}</div>
           <Progress pct={taux} />
         </div>
-        <div className="kpi" style={{ background: 'var(--warn-50)', borderColor: 'var(--warn-100)' }}>
+        <div className="kpi hover-lift" style={{ background: 'var(--warn-50)', borderColor: 'var(--warn-100)' }}>
           <div className="kpi__label" style={{ color: 'var(--warn-700)' }}>Restant à encaisser</div>
           <div className="kpi__value" style={{ color: 'var(--warn-700)' }}>{fmt(impayes, 'CAD')}</div>
           <div className="kpi__delta" style={{ color: 'var(--warn-600)' }}>
             {nbImpayes} facture{nbImpayes !== 1 ? 's' : ''} en attente
           </div>
         </div>
-        <div className="kpi">
+        <div className="kpi hover-lift">
           <div className="kpi__label">Taux d'encaissement</div>
           <div className="kpi__value">{taux}<span style={{ fontSize: 14, color: 'var(--ink-400)' }}>%</span></div>
           <Progress pct={taux} />

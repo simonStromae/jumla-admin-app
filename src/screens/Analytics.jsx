@@ -151,7 +151,7 @@ export default function AnalyticsScreen({ onNav }) {
       <div className="stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 14, marginBottom: 20 }}>
         <KpiCard label={t.analytics.kpi.revenue} en="Revenue" value={(totalCollected/1000).toFixed(1)+'k'} unit={currency} big icon={I.Coins} iconVariant="ok" />
         {/* TODO: no i18n key for "Taux recouvrement" */}
-        <KpiCard label="Taux recouvrement" en="Recovery" value={recoveryRate} unit="%" progress={recoveryRate} icon={I.Activity} iconVariant="lime" />
+        <KpiCard label="Taux recouvrement" en="Recovery" value={recoveryRate} unit="%" progress={recoveryRate} icon={I.Activity} iconVariant="ok" />
         <KpiCard label={t.analytics.kpi.parcels} en="Parcels" value={totalParcels.toLocaleString('fr')} unit="" icon={I.Box} iconVariant="brand" />
         {/* TODO: no i18n key for "Poids transporté" */}
         <KpiCard label="Poids transporté" en="Weight" value={(totalWeight/1000).toFixed(1)} unit="t" icon={I.Truck} iconVariant="info" />
@@ -171,7 +171,7 @@ export default function AnalyticsScreen({ onNav }) {
         {/* TODO: no i18n key for "Coûts opérationnels", "Coût moyen / kg", "Marge brute", "Marge / colis", "par kilogramme expédié", "Taux X%" */}
         <KpiCard label="Coûts opérationnels" en="Op. Costs" value={(totalCosts/1000).toFixed(1)+'k'} unit={currency} icon={I.Coins} iconVariant="bad" />
         <KpiCard label="Coût moyen / kg" en="Cost / kg" value={avgCostPerKg.toFixed(2)} unit={currency + '/kg'} icon={I.Route} iconVariant="brand" sub="par kilogramme expédié" />
-        <KpiCard label="Marge brute" en="Gross Margin" value={(grossMargin/1000).toFixed(1)+'k'} unit={currency} big icon={I.Activity} iconVariant="lime" />
+        <KpiCard label="Marge brute" en="Gross Margin" value={(grossMargin/1000).toFixed(1)+'k'} unit={currency} big icon={I.Activity} iconVariant="brand" />
         <KpiCard label="Marge / colis" en="Per Parcel" value={marginPerParcel} unit={currency} icon={I.Box} iconVariant="ok" sub={`Taux ${grossMarginPct}%`} />
       </div>
 
@@ -453,7 +453,7 @@ function KpiCard({ label, en, value, unit, delta, deltaLabel, deltaInverse, spar
           {Math.abs(delta)}% {deltaLabel || 'vs N-1'}
         </div>
       )}
-      {spark && <Sparkline data={spark} color={color || 'var(--lime-400)'} />}
+      {spark && <Sparkline data={spark} color={color || 'var(--brand-400)'} />}
       {progress != null && <Progress pct={progress} />}
     </div>
   );

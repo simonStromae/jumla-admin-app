@@ -373,7 +373,7 @@ export function Topbar({ title, sub, actions, onNav, onToggleSidebar, sidebarOpe
         >
           <div className="animate-scale-in" style={{ width: 600, height: 'fit-content', borderRadius: 'var(--r-2xl)', overflow: 'hidden', boxShadow: '0 32px 80px rgba(0,0,0,.3)', border: '1px solid var(--border-soft)' }}>
             <div style={{ background: 'white', padding: '16px 20px', display: 'flex', gap: 12, alignItems: 'center' }}>
-              <I.Search style={{ width: 18, height: 18, color: 'var(--lime-400)', flexShrink: 0 }} />
+              <I.Search style={{ width: 18, height: 18, color: 'var(--brand-400)', flexShrink: 0 }} />
               <input ref={inputRef} value={searchQ} onChange={e => setSearchQ(e.target.value)} onKeyDown={handleKey}
                 placeholder={t.topbar.searchPlaceholder}
                 style={{ flex: 1, border: 0, outline: 0, fontSize: 16, color: 'var(--ink-900)', background: 'transparent', fontFamily: 'inherit' }} />
