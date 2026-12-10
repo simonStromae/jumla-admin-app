@@ -1680,60 +1680,49 @@ function JFAQV2({ content }) {
   return (
     <section id="jfaq2" style={{ background: 'white', padding: 'clamp(72px,9vw,112px) 0' }}>
       <style>{`
-        #jfaq2 .fq2-inner { display: grid; grid-template-columns: 1fr 1.5fr; gap: 80px; align-items: start; }
-        #jfaq2 .fq2-left { position: sticky; top: 100px; }
-        #jfaq2 .fq2-head { text-align: center; max-width: 540px; margin: 0 auto 56px; display: none; }
+        #jfaq2 .fq2-head { text-align: center; max-width: 540px; margin: 0 auto 56px; }
         #jfaq2 .fq2-eyebrow { display: inline-flex; align-items: center; gap: 8px; background: rgba(0,180,216,.08); color: #00B4D8; border: 1px solid rgba(0,180,216,.22); border-radius: 99px; padding: 5px 16px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 20px; }
-        #jfaq2 .fq2-title { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: clamp(28px,3.8vw,48px); font-weight: 800; color: #0B1220; letter-spacing: -.04em; line-height: 1.08; margin: 0 0 20px; }
-        #jfaq2 .fq2-sub { font-size: 15px; color: #6B7280; line-height: 1.72; margin-bottom: 28px; }
-        #jfaq2 .fq2-wa-link { display: inline-flex; align-items: center; gap: 8px; color: #25D366; font-size: 14px; font-weight: 600; text-decoration: none; }
+        #jfaq2 .fq2-title { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: clamp(30px,4vw,46px); font-weight: 800; color: #0B1220; letter-spacing: -.04em; line-height: 1.1; margin: 0 0 14px; }
+        #jfaq2 .fq2-sub { font-size: 16px; color: #6B7280; line-height: 1.65; }
+        #jfaq2 .fq2-list { max-width: 760px; margin: 0 auto; }
         #jfaq2 .fq2-item { border-bottom: 1.5px solid #F3F4F6; }
         #jfaq2 .fq2-q { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0; background: none; border: none; cursor: pointer; text-align: left; font-family: inherit; }
-        #jfaq2 .fq2-q-text { font-size: 15px; font-weight: 600; color: #0B1220; line-height: 1.4; }
+        #jfaq2 .fq2-q-text { font-size: 16px; font-weight: 600; color: #0B1220; line-height: 1.4; }
         #jfaq2 .fq2-q.is-open .fq2-q-text { color: #00B4D8; }
         #jfaq2 .fq2-ic { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid #E5E7EB; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #6B7280; font-size: 16px; transition: background .15s, border-color .15s; }
         #jfaq2 .fq2-q.is-open .fq2-ic { background: #00B4D8; border-color: #00B4D8; color: white; }
         #jfaq2 .fq2-a { font-size: 15px; color: #6B7280; line-height: 1.75; padding: 0 0 20px; animation: fadeSlide .2s ease both; }
-        @media (max-width: 768px) {
-          #jfaq2 .fq2-inner { grid-template-columns: 1fr !important; gap: 40px !important; }
-          #jfaq2 .fq2-left { position: static !important; }
-        }
+        #jfaq2 .fq2-wa { display: flex; align-items: center; gap: 10px; justify-content: center; margin-top: 48px; font-size: 15px; color: #25D366; font-weight: 600; text-decoration: none; }
       `}</style>
       <div className="jc">
-        <div className="fq2-inner">
-          <div className="fq2-left" data-reveal>
-            <div className="fq2-eyebrow">
-              <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#00B4D8', flexShrink: 0 }} />
-              {st.eyebrow ?? 'FAQ'}
+        <div className="fq2-head" data-reveal>
+          <div className="fq2-eyebrow">
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#00B4D8', flexShrink: 0 }} />
+            {st.eyebrow ?? 'FAQ'}
+          </div>
+          <h2 className="fq2-title">{st.title ?? 'Questions fréquentes'}</h2>
+          <p className="fq2-sub">{st.subtitle ?? "Une autre question ? WhatsApp nous répond en moins d'une heure."}</p>
+        </div>
+        <div className="fq2-list" data-reveal data-delay="1">
+          {faqs.map((f, i) => (
+            <div key={i} className="fq2-item">
+              <button className={'fq2-q' + (open === i ? ' is-open' : '')} onClick={() => setOpen(open === i ? -1 : i)}>
+                <span className="fq2-q-text">{f.question}</span>
+                <span className="fq2-ic">{open === i ? '−' : '+'}</span>
+              </button>
+              {open === i && <div className="fq2-a">{f.answer}</div>}
             </div>
-            <h2 className="fq2-title">
-              {st.title ?? 'Questions que nos clients posent en premier.'}
-            </h2>
-            <p className="fq2-sub">
-              Une autre question ? WhatsApp nous répond en moins d&apos;une heure.
-            </p>
-            <a href={WA_SUPPORT} target="_blank" rel="noreferrer" className="fq2-wa-link">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="#25D366"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-              Ecrire sur WhatsApp
-            </a>
-          </div>
-          <div data-reveal data-delay="1">
-            {faqs.map((f, i) => (
-              <div key={i} className="fq2-item">
-                <button className={'fq2-q' + (open === i ? ' is-open' : '')} onClick={() => setOpen(open === i ? -1 : i)}>
-                  <span className="fq2-q-text">{f.question}</span>
-                  <span className="fq2-ic">{open === i ? '\u2212' : '+'}</span>
-                </button>
-                {open === i && <div className="fq2-a">{f.answer}</div>}
-              </div>
-            ))}
-          </div>
+          ))}
+          <a href={WA_SUPPORT} target="_blank" rel="noreferrer" className="fq2-wa">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#25D366"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+            Poser une question sur WhatsApp
+          </a>
         </div>
       </div>
     </section>
   );
 }
-/* ─── CTA V2 — gradient navy/cyan plein-bleed ─── */
+
 function JCTAV2({ onBook, content }) {
   const c = content.cta ?? {};
   return (
@@ -2159,17 +2148,14 @@ export default function LandingPage({ onNav }) {
       {/* ── V3 sections (style Fourlines) ── */}
       {sections.hero && <JHero onBook={onBook} onNav={onNav} content={content} />}
       <JStatement content={content} />
-      <JTransportCards />
-      <JFullBleed />
-      <JCaseStudy onBook={onBook} onNav={onNav} content={content} />
-      <JLogos />
-      <JQuoteKPI content={content} />
-      <JNetworkMap onBook={onBook} />
+      <JRoutes content={content} />
+      <JStepsV2 onBook={onBook} content={content} />
+      <JStoryV2 onBook={onBook} onNav={onNav} content={content} />
+      <JServicesV2 onBook={onBook} content={content} />
       {sections.estimator  && <JEstimator onBook={onBook} content={content} />}
       {sections.china_coming_soon && <ChinaComingSoon onBook={onBook} content={content.comingSoon} />}
       <JFAQV2 content={content} />
       <JCTAV2 onBook={onBook} content={content} />
-      <JFooterTicker />
       {/* ── Anciennes sections (desactivees, conservees en backup) ──
           <JRoutes>, <JStepsV2>, <JStoryV2>, <JServicesV2>, <JSteps>,
           <JStoryCard>, <JServices>, <JFAQ>, <JCTA>, <JWidePhoto>, <JSplitPromo>
