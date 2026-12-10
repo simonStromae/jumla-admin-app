@@ -2125,9 +2125,9 @@ export default function FinanceScreen() {
   };
 
   return (
-    <div style={{ display: 'flex', minHeight: 'calc(100vh - 56px)', gap: 0, background: 'var(--bg)' }}>
+    <div style={{ display: 'flex', minHeight: 'calc(100vh - var(--topbar-h))', gap: 0 }}>
       {/* Left nav */}
-      <aside style={{ width: 248, flexShrink: 0, background: 'var(--white)', borderRight: '1px solid var(--border)', padding: '12px 10px', position: 'sticky', top: 56, height: 'calc(100vh - 56px)', overflowY: 'auto' }}>
+      <aside style={{ width: 248, flexShrink: 0, background: 'var(--brand-800)', borderRight: 'none', padding: '12px 10px', position: 'sticky', top: 'var(--topbar-h)', height: 'calc(100vh - var(--topbar-h))', overflowY: 'auto', borderRadius: '0 0 0 var(--r-xl)' }}>
         <div className="sidebar__section">Finance</div>
         {NAV_ITEMS.map(item => {
           const isActive = activeTab === item.id;
