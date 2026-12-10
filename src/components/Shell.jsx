@@ -283,31 +283,6 @@ export function Sidebar({ route, onNav }) {
           })}
         </>}
       </nav>
-      <div className="sidebar__footer" style={{ flexDirection: 'column', gap: 8, alignItems: 'stretch' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div className="sidebar__avatar" onClick={() => onNav('/admin/profile')} style={{ cursor: 'pointer', flexShrink: 0 }}>{initials}</div>
-          <div className="sidebar__userinfo" onClick={() => onNav('/admin/profile')} style={{ cursor: 'pointer' }}>
-            <span className="sidebar__username">{name}</span>
-            <span className="sidebar__userrole">{role === 'admin' ? 'Admin' : role === 'agent' ? 'Agent' : role}</span>
-          </div>
-        </div>
-        <button
-          onClick={() => signOut({ callbackUrl: '/login' })}
-          style={{
-            display: 'flex', alignItems: 'center', gap: 7,
-            width: '100%', padding: '7px 10px', borderRadius: 8,
-            border: '1px solid var(--border)', background: 'transparent',
-            color: 'var(--ink-500)', fontSize: 12.5, fontWeight: 600,
-            cursor: 'pointer', fontFamily: 'inherit',
-            transition: 'background .15s, color .15s',
-          }}
-          onMouseEnter={e => { e.currentTarget.style.background = 'var(--bad-50)'; e.currentTarget.style.color = 'var(--bad-600)'; e.currentTarget.style.borderColor = 'var(--bad-200)'; }}
-          onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--ink-500)'; e.currentTarget.style.borderColor = 'var(--border)'; }}
-        >
-          <I.Logout style={{ width: 14, height: 14, flexShrink: 0 }} />
-          {t.topbar.logout}
-        </button>
-      </div>
     </aside>
   );
 }
@@ -318,11 +293,24 @@ export function Topbar({ title, sub, actions, onNav, onToggleSidebar, sidebarOpe
   const isAgentOnly = session?.user?.role === 'agent';
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQ, setSearchQ]     = useState('');
+  const [userOpen, setUserOpen]   = useState(false);
+  const userRef = useRef(null);
+  const user     = session?.user;
+  const name     = user?.name ?? '…';
+  const role     = user?.role ?? '';
+  const initials = name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
   const inputRef = useRef(null);
 
   useEffect(() => {
     if (searchOpen) setTimeout(() => inputRef.current?.focus(), 50);
   }, [searchOpen]);
+
+  useEffect(() => {
+    if (!userOpen) return;
+    const handler = (e) => { if (userRef.current && !userRef.current.contains(e.target)) setUserOpen(false); };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [userOpen]);
 
   useEffect(() => {
     const handler = (e) => {
@@ -363,6 +351,33 @@ export function Topbar({ title, sub, actions, onNav, onToggleSidebar, sidebarOpe
         <button className="icon-btn" title={t.topbar.help}><I.Help /></button>
         <button className="icon-btn" title={t.topbar.pendingPayments} onClick={() => onNav?.('/admin/payments')}><I.Bell /></button>
         {actions}
+
+        {/* User dropdown */}
+        <div className="topbar-user" ref={userRef}>
+          <button className="topbar-user__btn" onClick={() => setUserOpen(o => !o)}>
+            <div className="topbar-user__avatar">{initials}</div>
+            <span className="topbar-user__name">{name.split(' ')[0]}</span>
+            <span className="topbar-user__chevron">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            </span>
+          </button>
+          {userOpen && (
+            <div className="topbar-user__dropdown animate-fade-in">
+              <div className="topbar-user__info">
+                <div className="topbar-user__info-name">{name}</div>
+                <div className="topbar-user__info-role">{role === 'admin' ? 'Admin' : role === 'agent' ? 'Agent' : role}</div>
+              </div>
+              <button className="topbar-user__item" onClick={() => { setUserOpen(false); onNav?.('/admin/profile'); }}>
+                <I.Settings style={{ width: 14, height: 14 }} />
+                {t.topbar.profile ?? 'Mon profil'}
+              </button>
+              <button className="topbar-user__item topbar-user__item--danger" onClick={() => signOut({ callbackUrl: '/login' })}>
+                <I.Logout style={{ width: 14, height: 14 }} />
+                {t.topbar.logout}
+              </button>
+            </div>
+          )}
+        </div>
       </header>
 
       {searchOpen && (
