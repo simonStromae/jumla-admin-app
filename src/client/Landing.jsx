@@ -595,7 +595,7 @@ function JChatBot() {
   );
 }
 
-/* ─── Hero — full-viewport avec widget de simulation/réservation par route ─── */
+/* ─── Hero — split : photo + texte gauche / carte simulation flottante droite ─── */
 function JHero({ onBook, onNav, content }) {
   const h = content.hero;
   const [liveRoutes, setLiveRoutes] = useState([]);
@@ -622,67 +622,84 @@ function JHero({ onBook, onNav, content }) {
     ? (isSea ? `${route.transitDays ?? 45}–60 jours` : `max ${route.transitDays ?? 14} jrs`)
     : 'max 14 jrs';
 
-  /* fallback tabs when routes not yet loaded */
   const tabs = liveRoutes.length > 0
     ? liveRoutes.map(r => ({ id: r.id, label: r.label ?? `${r.origin} → ${r.destination}`, sea: r.fees?.transportMode === 'sea' }))
     : [{ id: 'default', label: 'Douala → Montréal', sea: false }];
 
   return (
-    <section id="jhero" style={{ position: 'relative', overflow: 'visible', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <section id="jhero" style={{ position: 'relative', overflow: 'hidden', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <style>{`
-        #jhero .jh-bg   { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 42%; z-index: 0; }
-        #jhero .jh-ov   { position: absolute; inset: 0; background: linear-gradient(160deg, rgba(5,10,25,.72) 0%, rgba(3,20,65,.60) 60%, rgba(5,10,25,.55) 100%); z-index: 1; }
-        #jhero .jh-body { position: relative; z-index: 2; display: flex; flex-direction: column; flex: 1; padding-top: 120px; padding-bottom: 0; }
-        #jhero .jh-text { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-bottom: 48px; }
-        #jhero .jh-badge { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); border-radius: 99px; padding: 6px 16px; font-size: 12.5px; font-weight: 600; color: rgba(255,255,255,.85); margin-bottom: 22px; backdrop-filter: blur(8px); align-self: flex-start; }
-        #jhero .jh-h1   { font-family:'Inter',system-ui,sans-serif; font-size: clamp(36px,5.2vw,62px); font-weight: 800; color: white; letter-spacing: -.045em; line-height: 1.07; margin: 0 0 20px; max-width: 680px; }
-        #jhero .jh-sub  { font-size: 17px; color: rgba(255,255,255,.60); line-height: 1.7; max-width: 480px; margin: 0; }
-        /* Widget card */
-        #jhero .jh-card { position: relative; z-index: 3; background: white; border-radius: 20px 20px 0 0; box-shadow: 0 -4px 48px rgba(0,0,0,.18); margin: 0 auto; width: 100%; max-width: var(--w, 1120px); padding: 0; overflow: visible; }
-        #jhero .jh-tabs { display: flex; border-bottom: 1px solid #E5E7EB; overflow-x: auto; scrollbar-width: none; }
+        #jhero .jh-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 42%; z-index: 0; }
+        #jhero .jh-ov { position: absolute; inset: 0; background: linear-gradient(100deg, rgba(5,10,25,.82) 0%, rgba(5,10,25,.70) 55%, rgba(5,10,25,.30) 100%); z-index: 1; }
+        #jhero .jh-body {
+          position: relative; z-index: 2; flex: 1;
+          display: flex; align-items: center; justify-content: space-between;
+          gap: 48px; padding-top: 100px; padding-bottom: 64px;
+        }
+        /* Left text */
+        #jhero .jh-text { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+        #jhero .jh-badge { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.20); border-radius: 99px; padding: 6px 16px; font-size: 12px; font-weight: 600; color: rgba(255,255,255,.80); margin-bottom: 24px; backdrop-filter: blur(8px); align-self: flex-start; }
+        #jhero .jh-h1 { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: clamp(38px, 5vw, 66px); font-weight: 800; color: white; letter-spacing: -.04em; line-height: 1.06; margin: 0 0 22px; }
+        #jhero .jh-sub { font-size: 17px; color: rgba(255,255,255,.58); line-height: 1.72; max-width: 440px; margin: 0 0 36px; }
+        #jhero .jh-stats { display: flex; gap: 32px; }
+        #jhero .jh-stat-v { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 28px; font-weight: 800; color: #00B4D8; line-height: 1; }
+        #jhero .jh-stat-l { font-size: 12px; color: rgba(255,255,255,.50); margin-top: 4px; }
+        /* Right card */
+        #jhero .jh-card {
+          flex-shrink: 0; width: 380px; background: white; border-radius: 20px;
+          box-shadow: 0 24px 80px rgba(0,0,0,.35); overflow: hidden;
+        }
+        #jhero .jh-card-head { padding: 24px 24px 0; }
+        #jhero .jh-card-title { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 20px; font-weight: 800; color: #0B1220; margin: 0 0 4px; line-height: 1.2; }
+        #jhero .jh-card-sub { font-size: 13px; color: #6B7280; margin: 0 0 20px; }
+        /* Tabs */
+        #jhero .jh-tabs { display: flex; border-bottom: 1px solid #F3F4F6; overflow-x: auto; scrollbar-width: none; padding: 0 24px; }
         #jhero .jh-tabs::-webkit-scrollbar { display: none; }
-        #jhero .jh-tab  { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 16px 22px; font-size: 14px; font-weight: 600; color: #6B7280; border: none; background: none; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1px; white-space: nowrap; font-family: inherit; transition: color .15s, border-color .15s; }
-        #jhero .jh-tab:hover  { color: #111827; }
+        #jhero .jh-tab { flex-shrink: 0; display: flex; align-items: center; gap: 6px; padding: 10px 0; font-size: 13px; font-weight: 600; color: #9CA3AF; border: none; background: none; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; margin-right: 20px; white-space: nowrap; font-family: inherit; transition: color .15s, border-color .15s; }
+        #jhero .jh-tab:hover { color: #374151; }
         #jhero .jh-tab.active { color: #00B4D8; border-bottom-color: #00B4D8; }
-        #jhero .jh-tab-icon   { font-size: 16px; }
-        /* Widget body */
-        #jhero .jh-fields { display: grid; grid-template-columns: 1fr 1fr 1fr auto auto; align-items: end; gap: 16px; padding: 20px 24px 24px; }
-        #jhero .jh-field  { display: flex; flex-direction: column; gap: 6px; }
-        #jhero .jh-flabel { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #9CA3AF; }
-        #jhero .jh-route-display { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border: 1.5px solid #E5E7EB; border-radius: 10px; background: #FAFAFA; min-height: 46px; }
-        #jhero .jh-city   { font-weight: 700; font-size: 15px; color: #111827; }
-        #jhero .jh-arrow  { color: #00B4D8; font-size: 14px; }
+        /* Fields */
+        #jhero .jh-fields { display: flex; flex-direction: column; gap: 14px; padding: 20px 24px 24px; }
+        #jhero .jh-field { display: flex; flex-direction: column; gap: 6px; }
+        #jhero .jh-flabel { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #9CA3AF; }
+        #jhero .jh-route-display { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1.5px solid #F3F4F6; border-radius: 12px; background: #F9FAFB; }
+        #jhero .jh-city { font-weight: 700; font-size: 15px; color: #111827; }
+        #jhero .jh-arrow { color: #00B4D8; font-weight: 700; }
         #jhero input[type="number"].jh-input, #jhero select.jh-input {
-          padding: 11px 14px; border: 1.5px solid #E5E7EB; border-radius: 10px; font-size: 15px; font-weight: 600; color: #111827;
+          padding: 12px 14px; border: 1.5px solid #E5E7EB; border-radius: 12px; font-size: 15px; font-weight: 500; color: #111827;
           background: white; font-family: inherit; outline: none; width: 100%; -webkit-appearance: none; appearance: none; transition: border-color .15s;
         }
-        #jhero input[type="number"].jh-input:focus, #jhero select.jh-input:focus { border-color: #00B4D8; }
-        #jhero .jh-price  { display: flex; flex-direction: column; gap: 4px; padding: 11px 14px; border: 1.5px solid #E5F9FF; border-radius: 10px; background: #F0FBFF; min-height: 46px; justify-content: center; }
-        #jhero .jh-price-n { font-size: 20px; font-weight: 800; color: #0D2E6E; line-height: 1; }
-        #jhero .jh-price-s { font-size: 10.5px; color: #6B7280; font-weight: 500; }
-        #jhero .jh-cta    { background: linear-gradient(135deg,#00B4D8,#1B4FD8); color: white; border: none; border-radius: 12px; padding: 13px 28px; font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap; font-family: inherit; transition: opacity .15s, transform .15s; height: 46px; align-self: flex-end; }
+        #jhero input[type="number"].jh-input:focus, #jhero select.jh-input:focus { border-color: #00B4D8; box-shadow: 0 0 0 3px rgba(0,180,216,.10); }
+        /* Price pill */
+        #jhero .jh-price { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-radius: 12px; background: linear-gradient(135deg, #EFF9FF, #EEF4FF); border: 1.5px solid #BFDBFE; }
+        #jhero .jh-price-left { display: flex; flex-direction: column; gap: 2px; }
+        #jhero .jh-price-n { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 26px; font-weight: 800; color: #0B1220; line-height: 1; }
+        #jhero .jh-price-cur { font-size: 14px; font-weight: 600; color: #6B7280; margin-left: 4px; }
+        #jhero .jh-price-s { font-size: 11.5px; color: #6B7280; }
+        #jhero .jh-price-badge { background: #00B4D8; color: white; font-size: 10px; font-weight: 700; padding: 4px 10px; border-radius: 99px; white-space: nowrap; letter-spacing: .04em; }
+        /* CTA */
+        #jhero .jh-cta { width: 100%; background: linear-gradient(135deg, #00B4D8, #1B4FD8); color: white; border: none; border-radius: 12px; padding: 15px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; transition: opacity .15s, transform .15s; letter-spacing: .01em; }
         #jhero .jh-cta:hover { opacity: .92; transform: translateY(-1px); }
-        #jhero .jh-hint   { padding: 0 24px 16px; font-size: 12px; color: #9CA3AF; }
+        #jhero .jh-hint { padding: 0 24px 16px; font-size: 11.5px; color: #9CA3AF; text-align: center; }
         #jhero .jh-hint a { color: #00B4D8; text-decoration: none; cursor: pointer; }
-        @media (max-width: 860px) {
-          #jhero .jh-fields { grid-template-columns: 1fr 1fr; }
-          #jhero .jh-cta    { grid-column: 1 / -1; height: 48px; }
-          #jhero .jh-price  { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 12px; }
+        /* Responsive */
+        @media (max-width: 900px) {
+          #jhero .jh-body { flex-direction: column; align-items: stretch; padding-top: 110px; padding-bottom: 40px; gap: 32px; }
+          #jhero .jh-card { width: 100%; border-radius: 16px; }
+          #jhero .jh-stats { gap: 24px; }
         }
         @media (max-width: 540px) {
-          #jhero .jh-fields { grid-template-columns: 1fr; padding: 16px; }
-          #jhero .jh-h1     { font-size: 32px; }
-          #jhero .jh-sub    { font-size: 14px; }
-          #jhero .jh-tab    { padding: 14px 16px; font-size: 13px; }
+          #jhero .jh-h1   { font-size: 34px; }
+          #jhero .jh-sub  { font-size: 15px; }
+          #jhero .jh-stats { flex-wrap: wrap; gap: 20px; }
         }
       `}</style>
 
-      {/* Background */}
       <img className="jh-bg" src={IMGS.airport} alt="" />
       <div className="jh-ov" />
 
       <div className="jc jh-body">
-        {/* Text block */}
+        {/* ── Left: title + stats ── */}
         <div className="jh-text">
           <div className="jh-badge">
             <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#00B4D8', flexShrink: 0 }} />
@@ -698,10 +715,25 @@ function JHero({ onBook, onNav, content }) {
             </span>
           </h1>
           <p className="jh-sub">{h.subtitle}</p>
+          {(h.stats ?? []).length > 0 && (
+            <div className="jh-stats">
+              {(h.stats).map((s, i) => (
+                <div key={i}>
+                  <div className="jh-stat-v">{s.value}</div>
+                  <div className="jh-stat-l">{s.label}</div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Booking widget — white card anchored at bottom */}
+        {/* ── Right: floating simulation card ── */}
         <div className="jh-card">
+          <div className="jh-card-head">
+            <p className="jh-card-title">Simuler votre envoi</p>
+            <p className="jh-card-sub">Obtenez un devis instantané, sans inscription.</p>
+          </div>
+
           {/* Route tabs */}
           <div className="jh-tabs">
             {tabs.map((t, i) => (
@@ -710,13 +742,12 @@ function JHero({ onBook, onNav, content }) {
                 className={'jh-tab' + (activeIdx === i ? ' active' : '')}
                 onClick={() => { setActiveIdx(i); setCat('standard'); }}
               >
-                <span className="jh-tab-icon">{t.sea ? '🚢' : '✈️'}</span>
+                <span>{t.sea ? '🚢' : '✈️'}</span>
                 {t.label}
               </button>
             ))}
           </div>
 
-          {/* Input row */}
           <div className="jh-fields">
             {/* Route display */}
             <div className="jh-field">
@@ -752,21 +783,26 @@ function JHero({ onBook, onNav, content }) {
               </select>
             </div>
 
-            {/* Price preview */}
-            <div className="jh-field">
-              <div className="jh-flabel">Estimation</div>
-              <div className="jh-price">
+            {/* Price */}
+            <div className="jh-price">
+              <div className="jh-price-left">
+                <div className="jh-flabel">Estimation</div>
                 {isSea ? (
-                  <span className="jh-price-s">Simuler en détail ↓</span>
+                  <span style={{ fontSize: 14, color: '#6B7280' }}>Simuler en détail ↓</span>
                 ) : estimate !== null ? (
                   <>
-                    <span className="jh-price-n">{estimate} <span style={{ fontSize: 13, fontWeight: 600 }}>{currency}</span></span>
+                    <span className="jh-price-n">
+                      {estimate}<span className="jh-price-cur">{currency}</span>
+                    </span>
                     <span className="jh-price-s">{transit}</span>
                   </>
                 ) : (
-                  <span className="jh-price-s">—</span>
+                  <span style={{ fontSize: 14, color: '#9CA3AF' }}>—</span>
                 )}
               </div>
+              {estimate !== null && !isSea && (
+                <span className="jh-price-badge">{transit}</span>
+              )}
             </div>
 
             {/* CTA */}
@@ -774,12 +810,12 @@ function JHero({ onBook, onNav, content }) {
               try { sessionStorage.setItem('sim_data', JSON.stringify({ lines: [{ id: 1, cat, weight }], routeId: route?.id })); } catch {}
               onBook();
             }}>
-              Réserver →
+              Réserver mon envoi →
             </button>
           </div>
 
           <p className="jh-hint">
-            Estimation indicative · Tarif exact confirmé à la réservation ·{' '}
+            Estimation indicative ·{' '}
             <a onClick={() => document.getElementById('jest')?.scrollIntoView({ behavior: 'smooth' })}>
               Simulateur détaillé ↓
             </a>
