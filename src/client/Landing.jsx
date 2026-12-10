@@ -313,7 +313,7 @@ function JStoryCard({ onBook, onNav, content }) {
         }
         .jsc-stats-row { display: flex; gap: clamp(20px,3vw,40px); flex-wrap: wrap; margin-bottom: 40px; }
         .jsc-stat-item { display: flex; flex-direction: column; gap: 5px; }
-        .jsc-stat-val  { font-family:'Inter',system-ui,sans-serif; font-size: clamp(26px,3vw,36px); font-weight: 800; color: white; line-height: 1; }
+        .jsc-stat-val  { font-family:'Bricolage Grotesque',system-ui,sans-serif; font-size: clamp(26px,3vw,36px); font-weight: 800; color: white; line-height: 1; }
         .jsc-stat-lbl  { font-size: 13px; color: rgba(255,255,255,.45); font-weight: 500; }
       `}</style>
 
@@ -339,7 +339,7 @@ function JStoryCard({ onBook, onNav, content }) {
           <div style={{ display: 'inline-flex', alignItems: 'center', background: 'rgba(147,197,253,.1)', color: '#93C5FD', border: '1px solid rgba(147,197,253,.18)', padding: '5px 14px', borderRadius: 99, fontSize: 11, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', marginBottom: 28 }}>
             {sc.badge ?? 'Notre histoire'}
           </div>
-          <h2 className="jsc-h2" style={{ fontFamily: "'Inter',system-ui,sans-serif", fontSize: 'clamp(38px,5.5vw,50px)', fontWeight: 800, color: 'white', letterSpacing: '-.04em', lineHeight: 1.1, marginBottom: 20 }}>
+          <h2 className="jsc-h2" style={{ fontFamily: "'Bricolage Grotesque',system-ui,sans-serif", fontSize: 'clamp(38px,5.5vw,50px)', fontWeight: 800, color: 'white', letterSpacing: '-.04em', lineHeight: 1.1, marginBottom: 20 }}>
             {sc.title ?? "Le pont aérien entre l'Afrique et le Canada."}
           </h2>
           <p style={{ fontSize: 17, color: 'rgba(255,255,255,.55)', lineHeight: 1.8, marginBottom: 40 }}>
@@ -424,7 +424,7 @@ function JSteps({ onBook, content }) {
           <div style={{ display: 'inline-flex', alignItems: 'center', background: 'rgba(0,180,216,.1)', color: '#00B4D8', border: '1px solid rgba(0,180,216,.25)', padding: '5px 16px', borderRadius: 99, fontSize: 12, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', marginBottom: 18 }}>
             {st.eyebrow ?? 'Comment ça marche'}
           </div>
-          <h2 style={{ fontFamily: "'Inter',system-ui,sans-serif", fontSize: 'clamp(38px,5.5vw,50px)', fontWeight: 800, color: '#111827', letterSpacing: '-.04em', margin: 0, lineHeight: 1.1 }}>
+          <h2 style={{ fontFamily: "'Bricolage Grotesque',system-ui,sans-serif", fontSize: 'clamp(38px,5.5vw,50px)', fontWeight: 800, color: '#111827', letterSpacing: '-.04em', margin: 0, lineHeight: 1.1 }}>
             {st.title ?? 'Simple comme '}<span style={{ color: '#00B4D8' }}>{st.titleHighlight ?? '4 étapes'}</span>
           </h2>
           <p style={{ fontSize: 18, color: '#6B7280', marginTop: 16, lineHeight: 1.65, maxWidth: 420, margin: '16px auto 0' }}>
@@ -820,6 +820,137 @@ function JHero({ onBook, onNav, content }) {
               Simulateur détaillé ↓
             </a>
           </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ─── Statement — phrase d'accroche editoriale + 3 metriques ─── */
+function JStatement({ content }) {
+  const stats = content.hero?.stats ?? [
+    { value: '12 000+', label: 'Colis livrés' },
+    { value: '14 jours', label: 'Transit moyen' },
+    { value: '98%', label: 'Taux de succès' },
+  ];
+  return (
+    <section id="jstatement" style={{ background: 'white', padding: 'clamp(72px,9vw,120px) 0' }}>
+      <style>{`
+        #jstatement .jst-inner { max-width: 820px; margin: 0 auto; }
+        #jstatement .jst-eyebrow { display: inline-flex; align-items: center; gap: 8px; background: rgba(0,180,216,.08); color: #00B4D8; border: 1px solid rgba(0,180,216,.22); border-radius: 99px; padding: 5px 16px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 32px; }
+        #jstatement .jst-quote { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: clamp(32px, 5vw, 60px); font-weight: 800; color: #0B1220; letter-spacing: -.04em; line-height: 1.08; margin: 0 0 64px; }
+        #jstatement .jst-quote em { font-style: normal; color: #00B4D8; }
+        #jstatement .jst-divider { border: none; border-top: 1px solid #F3F4F6; margin: 0 0 64px; }
+        #jstatement .jst-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
+        #jstatement .jst-stat-n { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: clamp(36px, 4vw, 56px); font-weight: 800; color: #0B1220; line-height: 1; margin-bottom: 8px; }
+        #jstatement .jst-stat-l { font-size: 14px; color: #6B7280; font-weight: 500; }
+        #jstatement .jst-stat-bar { width: 32px; height: 3px; background: #00B4D8; border-radius: 2px; margin-bottom: 14px; }
+        @media (max-width: 600px) {
+          #jstatement .jst-stats { grid-template-columns: 1fr 1fr; gap: 28px; }
+          #jstatement .jst-quote { margin-bottom: 48px; }
+        }
+      `}</style>
+      <div className="jc">
+        <div className="jst-inner">
+          <div data-reveal>
+            <div className="jst-eyebrow">
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#00B4D8', flexShrink: 0 }} />
+              Depuis 2021
+            </div>
+            <p className="jst-quote">
+              Chaque colis que vous envoyez<br />
+              connecte <em>une famille.</em>
+            </p>
+          </div>
+          <hr className="jst-divider" />
+          <div className="jst-stats">
+            {stats.map((s, i) => (
+              <div key={i} data-reveal data-delay={i + 1}>
+                <div className="jst-stat-bar" />
+                <div className="jst-stat-n">{s.value}</div>
+                <div className="jst-stat-l">{s.label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ─── Routes cards — grille de cartes par route active ─── */
+function JRoutes({ content }) {
+  const [liveRoutes, setLiveRoutes] = useState([]);
+
+  useEffect(() => {
+    fetch('/api/public/routes').then(r => r.json()).then(data => {
+      const active = Array.isArray(data) ? data : data.routes ?? [];
+      setLiveRoutes(active);
+    }).catch(() => {});
+  }, []);
+
+  const routesBg = {
+    'Douala': 'https://images.pexels.com/photos/3250358/pexels-photo-3250358.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'Lagos':  'https://images.pexels.com/photos/9802083/pexels-photo-9802083.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'default':'https://images.pexels.com/photos/2199293/pexels-photo-2199293.jpeg?auto=compress&cs=tinysrgb&w=800',
+  };
+
+  const cards = liveRoutes.length > 0 ? liveRoutes : [
+    { id: 'dflt1', origin: 'Douala', destination: 'Montréal', transitDays: 14, fees: null },
+  ];
+
+  return (
+    <section id="jroutes" style={{ background: '#0B1220', padding: 'clamp(72px,9vw,112px) 0' }}>
+      <style>{`
+        #jroutes .jr-head { margin-bottom: 48px; }
+        #jroutes .jr-eyebrow { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.08); color: rgba(255,255,255,.65); border: 1px solid rgba(255,255,255,.12); border-radius: 99px; padding: 5px 16px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 20px; }
+        #jroutes .jr-title { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: clamp(32px, 4.5vw, 52px); font-weight: 800; color: white; letter-spacing: -.04em; line-height: 1.1; margin: 0 0 14px; }
+        #jroutes .jr-sub { font-size: 16px; color: rgba(255,255,255,.45); line-height: 1.65; max-width: 480px; }
+        #jroutes .jr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+        #jroutes .jr-card { position: relative; border-radius: 20px; overflow: hidden; min-height: 340px; display: flex; flex-direction: column; justify-content: flex-end; cursor: default; transition: transform .28s ease; }
+        #jroutes .jr-card:hover { transform: translateY(-4px); }
+        #jroutes .jr-card-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; transition: transform .4s ease; }
+        #jroutes .jr-card:hover .jr-card-img { transform: scale(1.04); }
+        #jroutes .jr-card-ov { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(5,10,25,.92) 0%, rgba(5,10,25,.30) 60%, transparent 100%); }
+        #jroutes .jr-card-body { position: relative; z-index: 1; padding: 24px; }
+        #jroutes .jr-card-mode { display: inline-flex; align-items: center; gap: 5px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); border-radius: 99px; padding: 4px 12px; font-size: 11px; font-weight: 700; color: rgba(255,255,255,.75); letter-spacing: .04em; margin-bottom: 14px; backdrop-filter: blur(6px); }
+        #jroutes .jr-card-route { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 24px; font-weight: 800; color: white; line-height: 1.1; margin-bottom: 8px; }
+        #jroutes .jr-card-arrow { color: #00B4D8; margin: 0 6px; }
+        #jroutes .jr-card-meta { display: flex; gap: 16px; flex-wrap: wrap; }
+        #jroutes .jr-card-pill { background: rgba(0,180,216,.2); border: 1px solid rgba(0,180,216,.35); color: #67E8F9; border-radius: 8px; padding: 4px 12px; font-size: 12px; font-weight: 600; }
+        @media (max-width: 540px) { #jroutes .jr-grid { grid-template-columns: 1fr; } }
+      `}</style>
+      <div className="jc">
+        <div className="jr-head" data-reveal>
+          <div className="jr-eyebrow">
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#00B4D8', flexShrink: 0 }} />
+            Nos routes cargo
+          </div>
+          <h2 className="jr-title">Afrique → Canada,<br />on connaît le chemin.</h2>
+          <p className="jr-sub">Routes directes opérées avec nos partenaires aériens certifiés.</p>
+        </div>
+        <div className="jr-grid">
+          {cards.map((r, i) => {
+            const isSea = r.fees?.transportMode === 'sea';
+            const bg = routesBg[r.origin] ?? routesBg.default;
+            const transit = isSea ? `${r.transitDays ?? 45}–60 jours` : `max ${r.transitDays ?? 14} jours`;
+            return (
+              <div key={r.id} className="jr-card" data-reveal data-delay={i + 1}>
+                <img className="jr-card-img" src={bg} alt={r.origin} />
+                <div className="jr-card-ov" />
+                <div className="jr-card-body">
+                  <div className="jr-card-mode">{isSea ? '🚢 Maritime' : '✈️ Aérien'}</div>
+                  <div className="jr-card-route">
+                    {r.origin}<span className="jr-card-arrow">→</span>{r.destination}
+                  </div>
+                  <div className="jr-card-meta">
+                    <span className="jr-card-pill">⏱ {transit}</span>
+                    <span className="jr-card-pill">{r.currency ?? 'CAD'}</span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>
@@ -1334,7 +1465,7 @@ function JSplitPromo({ onBook }) {
           <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#00B4D8' }} />
           2 500+ clients actifs
         </div>
-        <h2 style={{ fontFamily: "'Inter',system-ui,sans-serif", fontSize: 'clamp(36px,4vw,58px)', fontWeight: 800, color: 'white', letterSpacing: '-.04em', lineHeight: 1.05, marginBottom: 20 }}>
+        <h2 style={{ fontFamily: "'Bricolage Grotesque',system-ui,sans-serif", fontSize: 'clamp(36px,4vw,58px)', fontWeight: 800, color: 'white', letterSpacing: '-.04em', lineHeight: 1.05, marginBottom: 20 }}>
           Le service d'envoi préféré de la <span style={{ color: '#00B4D8' }}>diaspora africaine.</span>
         </h2>
         <p style={{ fontSize: 17, color: 'rgba(255,255,255,.52)', lineHeight: 1.75, maxWidth: 400, marginBottom: 40 }}>
@@ -1445,13 +1576,16 @@ export default function LandingPage({ onNav }) {
         }
       `}</style>
       <SiteNav onNav={onNav} onBook={onBook} mode="landing" />
-      {sections.china_coming_soon && <ChinaComingSoon onBook={onBook} content={content.comingSoon} />}
       {sections.hero && <JHero onBook={onBook} onNav={onNav} content={content} />}
-      {sections.estimator      && <JEstimator onBook={onBook} content={content} />}
-      {sections.world_expansion && <WorldExpansion content={content.worldExpansion} />}
-      {sections.story_card && <JStoryCard onBook={onBook} onNav={onNav} content={content} />}
+      <JStatement content={content} />
+      <JRoutes content={content} />
       {sections.steps      && <JSteps onBook={onBook} content={content} />}
-      {sections.wide_photo && <JWidePhoto onBook={onBook} content={content} />}
+      {sections.story_card && <JStoryCard onBook={onBook} onNav={onNav} content={content} />}
+      <JServices onBook={onBook} content={content} />
+      {sections.estimator  && <JEstimator onBook={onBook} content={content} />}
+      {sections.china_coming_soon && <ChinaComingSoon onBook={onBook} content={content.comingSoon} />}
+      <JFAQ content={content} />
+      <JCTA onBook={onBook} content={content} />
       <SiteFooter content={content} />
       <JChatBot />
     </div>
