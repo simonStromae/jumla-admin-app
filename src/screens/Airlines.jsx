@@ -131,11 +131,10 @@ export default function AirlinesScreen() {
 
   return (
     <div className="page">
-      <div className="page-header">
+      <div className="page__head">
         <div>
-          <h1 className="page-title">{t.airlines.title}</h1>
-          {/* TODO: no exact key for subtitle "Gérez les transporteurs utilisés dans vos cargaisons" */}
-          <p className="page-sub">Gérez les transporteurs utilisés dans vos cargaisons</p>
+          <h1 className="page__title">{t.airlines.title}</h1>
+          <p className="page__sub">Gérez les transporteurs utilisés dans vos cargaisons</p>
         </div>
         <button className="btn btn--brand" onClick={() => setModal({})}>
           <I.Plus style={{ width: 14, height: 14 }} /> {t.airlines.new}

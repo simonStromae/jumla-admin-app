@@ -2125,25 +2125,26 @@ export default function FinanceScreen() {
   };
 
   return (
-    <div style={{ display: 'flex', minHeight: 'calc(100vh - 56px)', gap: 0, background: 'var(--bg)' }}>
+    <div style={{ display: 'flex', minHeight: 'calc(100vh - var(--topbar-h))', gap: 0 }}>
       {/* Left nav */}
-      <aside style={{ width: 248, flexShrink: 0, background: 'var(--white)', borderRight: '1px solid var(--border)', padding: '12px 10px', position: 'sticky', top: 56, height: 'calc(100vh - 56px)', overflowY: 'auto' }}>
-        <div className="sidebar__section">Finance</div>
-        {NAV_ITEMS.map(item => {
-          const isActive = activeTab === item.id;
-          const isReady  = ['dashboard', 'cashflow', 'posts', 'cargo', 'margin', 'finance', 'budget', 'payroll', 'routes', 'transport', 'hyp', 'scenarios'].includes(item.id);
-          const Ic = item.icon;
-          return (
-            <button key={item.id} onClick={() => setActiveTab(item.id)}
-              className={'sidebar__link' + (isActive ? ' is-active' : '')}
-              style={{ width: '100%', textAlign: 'left', border: 'none', marginBottom: 2,
-                color: !isReady && !isActive ? 'var(--ink-400)' : undefined }}>
-              <Ic />
-              <span style={{ flex: 1 }}>{item.label}</span>
-              {!isReady && <span style={{ fontSize: 9, fontWeight: 700, color: 'var(--ink-300)' }}>bientôt</span>}
-            </button>
-          );
-        })}
+      <aside style={{ width: 220, flexShrink: 0, background: 'var(--bg-soft)', border: '1px solid var(--border-soft)', borderRadius: 'var(--r-xl)', position: 'sticky', top: 'var(--topbar-h)', height: 'calc(100vh - var(--topbar-h))', overflowY: 'auto' }}>
+        <div className="fin-nav">
+          <div className="fin-nav__section">Finance</div>
+          {NAV_ITEMS.map(item => {
+            const isActive = activeTab === item.id;
+            const isReady  = ['dashboard', 'cashflow', 'posts', 'cargo', 'margin', 'finance', 'budget', 'payroll', 'routes', 'transport', 'hyp', 'scenarios'].includes(item.id);
+            const Ic = item.icon;
+            return (
+              <button key={item.id} onClick={() => setActiveTab(item.id)}
+                className={'fin-nav__link' + (isActive ? ' is-active' : '')}
+                style={!isReady && !isActive ? { opacity: 0.5 } : undefined}>
+                <Ic />
+                <span style={{ flex: 1 }}>{item.label}</span>
+                {!isReady && <span style={{ fontSize: 9, fontWeight: 700, color: 'var(--ink-300)' }}>bientôt</span>}
+              </button>
+            );
+          })}
+        </div>
       </aside>
 
       {/* Content */}
