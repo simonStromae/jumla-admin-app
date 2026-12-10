@@ -310,9 +310,6 @@ html, body { }
 /* Topbar */
 .topbar {
   height: var(--topbar-h);
-  background: var(--bg-page);
-  border-bottom: 1px solid var(--border-soft);
-  border-radius: var(--r-xl) var(--r-xl) 0 0;
   display: flex;
   align-items: center;
   padding: 0 24px;
@@ -1104,6 +1101,57 @@ html, body { }
 .txt-lg  { font-size: 16px; }
 .txt-amount { font-family: var(--ff-mono); font-weight: 600; font-feature-settings: 'tnum'; letter-spacing: -.005em; }
 .nowrap  { white-space: nowrap; }
+
+/* Quick utility helpers */
+.fw-600 { font-weight: 600; }
+.fw-700 { font-weight: 700; }
+.ink-400 { color: var(--ink-400); }
+.ink-800 { color: var(--ink-800); }
+.ink-900 { color: var(--ink-900); }
+.color-ok  { color: var(--ok-700); }
+.color-bad { color: var(--bad-600); }
+.mt-1 { margin-top: 2px; }
+
+/* KPI grid — 4-col responsive */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+@media (max-width: 1100px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px)  { .kpi-grid { grid-template-columns: 1fr; } }
+
+/* Card header / title */
+.card__header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.card__title {
+  font-size: 15px; font-weight: 700; color: var(--ink-900);
+}
+
+/* Table/list section label (colored sub-header) */
+.tbl-section-label {
+  padding: 10px 24px;
+  font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
+  border-bottom: 1px solid var(--border-soft);
+}
+.tbl-section-label--bad  { background: var(--bad-50);  color: var(--bad-700);  border-bottom-color: var(--bad-100); }
+.tbl-section-label--warn { background: var(--warn-50); color: var(--warn-700); border-bottom-color: var(--warn-100); }
+.tbl-section-label--ok   { background: var(--ok-50);   color: var(--ok-700);   border-bottom-color: var(--ok-100); }
+
+/* Generic flex list row */
+.tbl-row {
+  display: flex; align-items: center; gap: 16px;
+  padding: 14px 24px;
+}
+
+/* Empty state */
+.empty-state {
+  text-align: center; color: var(--ink-400);
+  font-size: 14px; font-weight: 500;
+}
 
 /* ============================================
    Monitoring cards

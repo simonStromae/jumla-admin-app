@@ -15,37 +15,11 @@ function ageDays(dateStr) {
 }
 
 function KpiCard({ label, value, warn, neutral }) {
-  const color = warn
-    ? 'var(--bad-500)'
-    : neutral
-    ? 'var(--ink-700)'
-    : 'var(--ok-600)';
-
-  const bg = warn
-    ? 'var(--bad-50, #fff5f5)'
-    : neutral
-    ? 'white'
-    : 'white';
-
+  const modifier = warn ? 'kpi--bad' : neutral ? '' : 'kpi--ok';
   return (
-    <div
-      style={{
-        flex: 1,
-        background: bg,
-        border: warn ? '1px solid var(--bad-200, #fecaca)' : '1px solid var(--border)',
-        borderRadius: 12,
-        padding: '20px 24px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 8,
-      }}
-    >
-      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-400)', textTransform: 'uppercase', letterSpacing: '.04em' }}>
-        {label}
-      </div>
-      <div style={{ fontSize: 28, fontWeight: 700, color, lineHeight: 1 }}>
-        {value}
-      </div>
+    <div className={`kpi ${modifier}`}>
+      <div className="kpi__label">{label}</div>
+      <div className={`kpi__value ${warn ? 'color-bad' : neutral ? '' : 'color-ok'}`}>{value}</div>
     </div>
   );
 }
@@ -53,17 +27,7 @@ function KpiCard({ label, value, warn, neutral }) {
 function StatusBadge({ status }) {
   const isPartial = status === 'partial';
   return (
-    <span style={{
-      display: 'inline-flex',
-      alignItems: 'center',
-      padding: '2px 10px',
-      borderRadius: 999,
-      fontSize: 11,
-      fontWeight: 700,
-      background: isPartial ? 'var(--warn-100, #fff7ed)' : 'var(--bad-100, #fef2f2)',
-      color: isPartial ? 'var(--warn-700, #c2410c)' : 'var(--bad-600, #dc2626)',
-      border: isPartial ? '1px solid var(--warn-300, #fdba74)' : '1px solid var(--bad-200, #fecaca)',
-    }}>
+    <span className={`badge ${isPartial ? 'badge--warn' : 'badge--bad'}`}>
       {isPartial ? 'Partiel' : 'En attente'}
     </span>
   );
@@ -92,35 +56,31 @@ export default function DashboardPage() {
   const unconfirmed = data?.unconfirmedBordereaux ?? [];
   const unpaid = data?.unpaidInvoices ?? [];
   const missingWeight = data?.missingWeightCount ?? 0;
-  // Sum in CAD — non-CAD invoices have remainingCAD from API
   const totalUnpaid = unpaid.reduce((sum, inv) => sum + (Number(inv.remainingCAD ?? inv.remaining ?? inv.invoiced ?? inv.amount) || 0), 0);
   const hasUrgences = unconfirmed.length > 0 || unpaid.length > 0;
 
   return (
     <div className="page">
-      {/* Header */}
-      <div style={{ marginBottom: 28, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: 'var(--ink-900)' }}>
-            Tableau de bord
-          </h1>
-          <div style={{ marginTop: 4, fontSize: 13, color: 'var(--ink-400)', textTransform: 'capitalize' }}>
-            {today}
-          </div>
+      <div className="page__head">
+        <div className="page__head-left">
+          <h1 className="page__title">Tableau de bord</h1>
+          <p className="page__sub" style={{ textTransform: 'capitalize' }}>{today}</p>
         </div>
       </div>
 
       {/* KPI Cards */}
-      <div style={{ display: 'flex', gap: 16, marginBottom: 32 }}>
+      <div className="kpi-grid" style={{ marginBottom: 32 }}>
         <KpiCard
           label="Bordereaux à confirmer"
           value={loading ? '…' : unconfirmed.length}
           warn={!loading && unconfirmed.length > 0}
+          neutral={loading || unconfirmed.length === 0}
         />
         <KpiCard
           label="Factures en attente"
           value={loading ? '…' : unpaid.length}
           warn={!loading && unpaid.length > 0}
+          neutral={loading || unpaid.length === 0}
         />
         <KpiCard
           label="Colis sans poids"
@@ -131,105 +91,46 @@ export default function DashboardPage() {
           label="Restant à encaisser"
           value={loading ? '…' : formatCAD(totalUnpaid)}
           warn={!loading && totalUnpaid > 0}
+          neutral={loading || totalUnpaid === 0}
         />
       </div>
 
       {/* Urgences Section */}
-      <div
-        style={{
-          background: 'white',
-          border: '1px solid var(--border)',
-          borderRadius: 12,
-          overflow: 'hidden',
-        }}
-      >
-        <div
-          style={{
-            padding: '16px 24px',
-            borderBottom: '1px solid var(--border)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-          }}
-        >
-          <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--ink-900)' }}>
-            ⚡ Actions requises aujourd'hui
-          </span>
+      <div className="card" style={{ overflow: 'hidden', padding: 0 }}>
+        <div className="card__header">
+          <span className="card__title">⚡ Actions requises aujourd'hui</span>
         </div>
 
         {loading && (
-          <div style={{ padding: 40, textAlign: 'center', color: 'var(--ink-400)', fontSize: 14 }}>
-            Chargement…
-          </div>
+          <div className="empty-state" style={{ padding: 40 }}>Chargement…</div>
         )}
 
         {!loading && !hasUrgences && (
-          <div
-            style={{
-              padding: 40,
-              textAlign: 'center',
-              color: 'var(--ok-600)',
-              fontSize: 15,
-              fontWeight: 500,
-            }}
-          >
+          <div className="empty-state color-ok" style={{ padding: 40 }}>
             Rien à traiter — tout est en ordre ✓
           </div>
         )}
 
         {!loading && unconfirmed.length > 0 && (
           <div>
-            <div
-              style={{
-                padding: '10px 24px',
-                background: 'var(--bad-50, #fff5f5)',
-                borderBottom: '1px solid var(--bad-100, #fee2e2)',
-                fontSize: 12,
-                fontWeight: 700,
-                color: 'var(--bad-600, #dc2626)',
-                textTransform: 'uppercase',
-                letterSpacing: '.05em',
-              }}
-            >
+            <div className="tbl-section-label tbl-section-label--bad">
               Bordereaux non confirmés par le client ({unconfirmed.length})
             </div>
             {unconfirmed.map((bl, i) => (
               <div
                 key={bl.id}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 16,
-                  padding: '14px 24px',
-                  borderBottom: i < unconfirmed.length - 1 ? '1px solid var(--border-soft, #f1f5f9)' : undefined,
-                }}
+                className="tbl-row"
+                style={{ borderBottom: i < unconfirmed.length - 1 ? '1px solid var(--border-soft)' : undefined }}
               >
                 <div style={{ flex: '0 0 120px' }}>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink-900)', fontFamily: 'var(--ff-mono)' }}>
-                    {bl.code}
-                  </div>
+                  <span className="mono fw-700 ink-900">{bl.code}</span>
                 </div>
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink-800)' }}>{bl.clientName}</div>
-                  <div style={{ fontSize: 12, color: 'var(--ink-400)', marginTop: 2 }}>{bl.trackingCode}</div>
+                  <div className="fw-600 ink-800">{bl.clientName}</div>
+                  <div className="txt-sm ink-400 mt-1">{bl.trackingCode}</div>
                 </div>
-                <div style={{ flex: '0 0 auto', fontSize: 12, color: 'var(--ink-400)' }}>
-                  {formatDate(bl.createdAt)}
-                </div>
-                <button
-                  onClick={() => onNav('/parcels/' + bl.parcelId)}
-                  style={{
-                    padding: '6px 14px',
-                    borderRadius: 8,
-                    border: '1px solid var(--border)',
-                    background: 'white',
-                    fontSize: 12,
-                    fontWeight: 600,
-                    color: 'var(--brand-500)',
-                    cursor: 'pointer',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
+                <div className="txt-sm ink-400">{formatDate(bl.createdAt)}</div>
+                <button className="btn btn--ghost btn--sm" onClick={() => onNav('/parcels/' + bl.parcelId)}>
                   Voir colis
                 </button>
               </div>
@@ -238,69 +139,37 @@ export default function DashboardPage() {
         )}
 
         {!loading && unpaid.length > 0 && (
-          <div>
-            <div
-              style={{
-                padding: '10px 24px',
-                background: 'var(--warn-50, #fffbeb)',
-                borderBottom: '1px solid var(--warn-100, #fef3c7)',
-                borderTop: unconfirmed.length > 0 ? '1px solid var(--border)' : undefined,
-                fontSize: 12,
-                fontWeight: 700,
-                color: 'var(--warn-700, #b45309)',
-                textTransform: 'uppercase',
-                letterSpacing: '.05em',
-              }}
-            >
+          <div style={{ borderTop: unconfirmed.length > 0 ? '1px solid var(--border)' : undefined }}>
+            <div className="tbl-section-label tbl-section-label--warn">
               Factures impayées ({unpaid.length})
             </div>
             {unpaid.map((inv, i) => (
               <div
                 key={inv.id}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 16,
-                  padding: '14px 24px',
-                  borderBottom: i < unpaid.length - 1 ? '1px solid var(--border-soft, #f1f5f9)' : undefined,
-                }}
+                className="tbl-row"
+                style={{ borderBottom: i < unpaid.length - 1 ? '1px solid var(--border-soft)' : undefined }}
               >
-                <div style={{ flex: '0 0 140px', fontFamily: 'var(--ff-mono)', fontSize: 13, fontWeight: 700, color: 'var(--ink-900)' }}>
-                  {inv.trackingCode}
+                <div style={{ flex: '0 0 140px' }}>
+                  <span className="mono fw-700 ink-900">{inv.trackingCode}</span>
                 </div>
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink-800)' }}>{inv.clientName}</div>
+                  <div className="fw-600 ink-800">{inv.clientName}</div>
                 </div>
                 <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--bad-600)' }}>
+                  <div className="fw-700 color-bad">
                     {formatCAD(inv.remaining ?? inv.invoiced ?? inv.amount)}
-                    <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--ink-400)', marginLeft: 4 }}>restant</span>
+                    <span className="txt-xs ink-400" style={{ marginLeft: 4 }}>restant</span>
                   </div>
-                  <div style={{ fontSize: 11, color: 'var(--ink-400)', marginTop: 2 }}>
+                  <div className="txt-xs ink-400 mt-1">
                     {(inv.allocated ?? 0) > 0
-                      ? <><span style={{ color: 'var(--ok-600)', fontWeight: 600 }}>{formatCAD(inv.allocated)} reçu</span> · {formatCAD(inv.invoiced ?? inv.amount)} facturé</>
+                      ? <><span className="color-ok fw-600">{formatCAD(inv.allocated)} reçu</span> · {formatCAD(inv.invoiced ?? inv.amount)} facturé</>
                       : <>{formatCAD(inv.invoiced ?? inv.amount)} facturé · rien reçu</>
                     }
                   </div>
                 </div>
                 <StatusBadge status={inv.status} />
-                <div style={{ fontSize: 12, color: 'var(--ink-400)', whiteSpace: 'nowrap' }}>
-                  {ageDays(inv.createdAt)}j
-                </div>
-                <button
-                  onClick={() => onNav('/parcels/' + inv.parcelId)}
-                  style={{
-                    padding: '6px 14px',
-                    borderRadius: 8,
-                    border: '1px solid var(--border)',
-                    background: 'white',
-                    fontSize: 12,
-                    fontWeight: 600,
-                    color: 'var(--brand-500)',
-                    cursor: 'pointer',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
+                <div className="txt-sm ink-400">{ageDays(inv.createdAt)}j</div>
+                <button className="btn btn--ghost btn--sm" onClick={() => onNav('/parcels/' + inv.parcelId)}>
                   Voir colis
                 </button>
               </div>
