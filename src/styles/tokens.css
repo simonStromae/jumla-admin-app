@@ -293,6 +293,15 @@ html, body { }
 }
 .sidebar__link.is-active .count { background: var(--brand-400); color: var(--white); }
 
+/* Finance sub-nav — light panel, not a second dark sidebar */
+.fin-nav { padding: 6px; }
+.fin-nav__section { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-300); padding: 10px 10px 4px; }
+.fin-nav__link { display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px 10px; border-radius: var(--r-sm); font-size: 13px; font-weight: 500; color: var(--ink-600); background: none; border: none; cursor: pointer; text-align: left; transition: background var(--t-fast), color var(--t-fast); }
+.fin-nav__link:hover { background: var(--brand-50); color: var(--ink-900); }
+.fin-nav__link.is-active { background: var(--brand-100); color: var(--brand-700); font-weight: 600; }
+.fin-nav__link svg { width: 15px; height: 15px; flex-shrink: 0; opacity: .65; }
+.fin-nav__link:hover svg, .fin-nav__link.is-active svg { opacity: 1; }
+
 .sidebar__footer {
   border-top: 1px solid rgba(255,255,255,.08);
   padding: 12px 14px;
