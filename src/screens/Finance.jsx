@@ -2127,7 +2127,7 @@ export default function FinanceScreen() {
   return (
     <div style={{ display: 'flex', minHeight: 'calc(100vh - var(--topbar-h))', gap: 0 }}>
       {/* Left nav */}
-      <aside style={{ width: 220, flexShrink: 0, background: 'var(--bg-soft)', borderRight: '1px solid var(--border-soft)', position: 'sticky', top: 'var(--topbar-h)', height: 'calc(100vh - var(--topbar-h))', overflowY: 'auto' }}>
+      <aside style={{ width: 220, flexShrink: 0, background: 'var(--bg-soft)', border: '1px solid var(--border-soft)', borderRadius: 'var(--r-xl)', position: 'sticky', top: 'var(--topbar-h)', height: 'calc(100vh - var(--topbar-h))', overflowY: 'auto' }}>
         <div className="fin-nav">
           <div className="fin-nav__section">Finance</div>
           {NAV_ITEMS.map(item => {
