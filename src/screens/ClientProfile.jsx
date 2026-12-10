@@ -20,118 +20,7 @@ function saveAddresses(list) {
   localStorage.setItem(ADDR_KEY, JSON.stringify(list));
 }
 
-const card = {
-  background: 'white',
-  border: '1px solid var(--border)',
-  borderRadius: 12,
-  boxShadow: '0 1px 1px rgba(15,23,42,.04)',
-  padding: 24,
-  marginBottom: 18,
-};
-
-const cardTitle = {
-  fontSize: 15,
-  fontWeight: 700,
-  color: 'var(--ink-900)',
-  marginBottom: 18,
-};
-
-const inputStyle = {
-  width: '100%',
-  height: 36,
-  padding: '0 11px',
-  background: 'white',
-  border: '1px solid var(--border)',
-  borderRadius: 8,
-  fontSize: 13,
-  color: 'var(--ink-800)',
-  boxSizing: 'border-box',
-};
-
-const inputReadOnly = {
-  ...inputStyle,
-  background: 'var(--bg-soft)',
-  color: 'var(--ink-400)',
-  cursor: 'not-allowed',
-};
-
-const label = {
-  display: 'block',
-  fontSize: 12,
-  fontWeight: 600,
-  color: 'var(--ink-700)',
-  marginBottom: 5,
-};
-
 const fieldStyle = { marginBottom: 14 };
-
-const btnBrand = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 7,
-  height: 34,
-  padding: '0 13px',
-  borderRadius: 8,
-  fontSize: 13,
-  fontWeight: 600,
-  cursor: 'pointer',
-  border: '1px solid transparent',
-  background: 'var(--brand-500)',
-  color: 'white',
-};
-
-const btnGhost = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 7,
-  height: 34,
-  padding: '0 13px',
-  borderRadius: 8,
-  fontSize: 13,
-  fontWeight: 600,
-  cursor: 'pointer',
-  border: '1px solid var(--border)',
-  background: 'transparent',
-  color: 'var(--ink-600)',
-};
-
-const btnDanger = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 7,
-  height: 34,
-  padding: '0 13px',
-  borderRadius: 8,
-  fontSize: 13,
-  fontWeight: 600,
-  cursor: 'pointer',
-  border: '1px solid var(--bad-200)',
-  background: 'transparent',
-  color: 'var(--bad-600)',
-};
-
-const alertOk = {
-  padding: '10px 14px',
-  borderRadius: 8,
-  marginBottom: 14,
-  fontSize: 13,
-  background: 'var(--ok-50)',
-  border: '1px solid var(--ok-100)',
-  color: 'var(--ok-700)',
-  display: 'flex',
-  alignItems: 'center',
-  gap: 8,
-};
-
-const alertBad = {
-  padding: '10px 14px',
-  borderRadius: 8,
-  marginBottom: 14,
-  fontSize: 13,
-  background: 'var(--bad-50)',
-  border: '1px solid var(--bad-100)',
-  color: 'var(--bad-700)',
-};
 
 export default function ClientProfile() {
   const t = useT();
@@ -311,16 +200,16 @@ export default function ClientProfile() {
       </div>
 
       {/* Card 1 — info */}
-      <div style={card}>
-        <div style={cardTitle}>{t('profile.info.title')}</div>
+      <div className="card">
+        <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)', marginBottom: 18 }}>{t('profile.info.title')}</div>
         {profileLoading ? (
           <div style={{ fontSize: 13, color: 'var(--ink-400)' }}>{t('loading')}</div>
         ) : (
           <form onSubmit={handleProfileSave}>
             <div style={fieldStyle}>
-              <label style={label}>{t('profile.info.name')}</label>
+              <label className="form__label">{t('profile.info.name')}</label>
               <input
-                style={inputStyle}
+                className="input"
                 type="text"
                 value={profile.name}
                 onChange={e => setProfile(p => ({ ...p, name: e.target.value }))}
@@ -329,9 +218,9 @@ export default function ClientProfile() {
               />
             </div>
             <div style={fieldStyle}>
-              <label style={label}>{t('profile.info.email')}</label>
+              <label className="form__label">{t('profile.info.email')}</label>
               <input
-                style={inputReadOnly}
+                className="input" style={{ background: 'var(--bg-soft)', color: 'var(--ink-400)', cursor: 'not-allowed' }}
                 type="email"
                 value={profile.email}
                 readOnly
@@ -340,16 +229,16 @@ export default function ClientProfile() {
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
               <div>
-                <label style={label}>{t('profile.info.phone')}</label>
+                <label className="form__label">{t('profile.info.phone')}</label>
                 <PhoneInput
                   value={profile.phone}
                   onChange={v => setProfile(p => ({ ...p, phone: v }))}
                 />
               </div>
               <div>
-                <label style={label}>{t('profile.info.city')}</label>
+                <label className="form__label">{t('profile.info.city')}</label>
                 <input
-                  style={inputStyle}
+                  className="input"
                   type="text"
                   value={profile.city}
                   onChange={e => setProfile(p => ({ ...p, city: e.target.value }))}
@@ -359,16 +248,16 @@ export default function ClientProfile() {
             </div>
 
             {profileMsg && profileMsg !== 'success' && (
-              <div style={alertBad}>{profileMsg.replace('error:', '')}</div>
+              <div className="alert alert--bad">{profileMsg.replace('error:', '')}</div>
             )}
             {profileMsg === 'success' && (
-              <div style={alertOk}>
+              <div className="alert alert--ok">
                 <I.Check style={{ width: 14, height: 14, flexShrink: 0 }} />
                 {t('profile.info.saved')}
               </div>
             )}
 
-            <button type="submit" style={btnBrand} disabled={profileSaving}>
+            <button type="submit" className="btn btn--brand" disabled={profileSaving}>
               {profileSaving ? t('profile.info.saving') : t('profile.info.save')}
             </button>
           </form>
@@ -377,8 +266,8 @@ export default function ClientProfile() {
 
       {/* Card 1b — Partner pricing (read-only, partners only) */}
       {clientType === 'partenaire' && partnerPricing && (
-        <div style={card}>
-          <div style={cardTitle}>Tarification partenaire</div>
+        <div className="card">
+          <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)', marginBottom: 18 }}>Tarification partenaire</div>
           {partnerPricing.rateCadPerKg == null ? (
             <div style={{ fontSize: 13, color: 'var(--ink-400)', padding: '8px 0' }}>
               Aucun tarif configuré. Contactez-nous pour le définir.
@@ -419,9 +308,9 @@ export default function ClientProfile() {
       )}
 
       {/* Card 2 — Addresses */}
-      <div style={card}>
+      <div className="card">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-          <div style={cardTitle}>{t('profile.addresses.title')}</div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)', marginBottom: 18 }}>{t('profile.addresses.title')}</div>
           <button
             type="button"
             style={{ ...btnGhost, height: 30, fontSize: 12 }}
@@ -482,44 +371,44 @@ export default function ClientProfile() {
               {t('profile.addresses.new')}
             </div>
             <div style={fieldStyle}>
-              <label style={label}>{t('profile.addresses.label')} <span style={{ fontWeight: 400, color: 'var(--ink-400)' }}>({t('profile.addresses.optional')})</span></label>
-              <input style={inputStyle} type="text" placeholder={t('profile.addresses.labelPlaceholder')}
+              <label className="form__label">{t('profile.addresses.label')} <span style={{ fontWeight: 400, color: 'var(--ink-400)' }}>({t('profile.addresses.optional')})</span></label>
+              <input className="input" type="text" placeholder={t('profile.addresses.labelPlaceholder')}
                 value={newAddr.label} onChange={e => setNewAddr(a => ({ ...a, label: e.target.value }))} />
             </div>
             <div style={fieldStyle}>
-              <label style={label}>{t('profile.addresses.address')}</label>
-              <input style={inputStyle} type="text" placeholder={t('profile.addresses.addressPlaceholder')}
+              <label className="form__label">{t('profile.addresses.address')}</label>
+              <input className="input" type="text" placeholder={t('profile.addresses.addressPlaceholder')}
                 value={newAddr.address} onChange={e => setNewAddr(a => ({ ...a, address: e.target.value }))} />
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 }}>
               <div>
-                <label style={label}>{t('profile.addresses.apt')} <span style={{ fontWeight: 400, color: 'var(--ink-400)' }}>({t('profile.addresses.optional')})</span></label>
-                <input style={inputStyle} type="text" placeholder={t('profile.addresses.aptPlaceholder')}
+                <label className="form__label">{t('profile.addresses.apt')} <span style={{ fontWeight: 400, color: 'var(--ink-400)' }}>({t('profile.addresses.optional')})</span></label>
+                <input className="input" type="text" placeholder={t('profile.addresses.aptPlaceholder')}
                   value={newAddr.apt} onChange={e => setNewAddr(a => ({ ...a, apt: e.target.value }))} />
               </div>
               <div>
-                <label style={label}>{t('profile.info.city')}</label>
-                <input style={inputStyle} type="text" placeholder={t('profile.info.cityPlaceholder')}
+                <label className="form__label">{t('profile.info.city')}</label>
+                <input className="input" type="text" placeholder={t('profile.info.cityPlaceholder')}
                   value={newAddr.city} onChange={e => setNewAddr(a => ({ ...a, city: e.target.value }))} />
               </div>
               <div>
-                <label style={label}>{t('profile.addresses.province')}</label>
-                <input style={inputStyle} type="text" placeholder="QC"
+                <label className="form__label">{t('profile.addresses.province')}</label>
+                <input className="input" type="text" placeholder="QC"
                   value={newAddr.province} onChange={e => setNewAddr(a => ({ ...a, province: e.target.value }))} />
               </div>
               <div>
-                <label style={label}>{t('profile.addresses.postal')}</label>
-                <input style={inputStyle} type="text" placeholder="H1A 1A1"
+                <label className="form__label">{t('profile.addresses.postal')}</label>
+                <input className="input" type="text" placeholder="H1A 1A1"
                   value={newAddr.postal} onChange={e => setNewAddr(a => ({ ...a, postal: e.target.value }))} />
               </div>
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" style={btnBrand} onClick={handleAddAddress}
+              <button type="button" className="btn btn--brand" onClick={handleAddAddress}
                 disabled={!newAddr.address.trim()}>
                 <I.Check style={{ width: 13, height: 13 }} />
                 {t('profile.addresses.addBtn')}
               </button>
-              <button type="button" style={btnGhost} onClick={() => {
+              <button type="button" className="btn btn--ghost" onClick={() => {
                 setShowAddrForm(false);
                 setNewAddr({ label: '', address: '', apt: '', city: '', province: '', postal: '' });
               }}>
@@ -531,9 +420,9 @@ export default function ClientProfile() {
       </div>
 
       {/* Card 3 — Recipients */}
-      <div style={card}>
+      <div className="card">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-          <div style={cardTitle}>{t('profile.recipients.title')}</div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)', marginBottom: 18 }}>{t('profile.recipients.title')}</div>
           <button
             type="button"
             style={{ ...btnGhost, height: 30, fontSize: 12 }}
@@ -581,35 +470,35 @@ export default function ClientProfile() {
           <div style={{ padding: 16, marginTop: 12, background: 'var(--bg-soft)', borderRadius: 10, border: '1px solid var(--border)' }}>
             <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink-800)', marginBottom: 12 }}>{t('profile.recipients.new')}</div>
             <div style={fieldStyle}>
-              <label style={label}>{t('profile.recipients.label')} <span style={{ fontWeight: 400, color: 'var(--ink-400)' }}>({t('profile.recipients.optional')})</span></label>
-              <input style={inputStyle} type="text" placeholder={t('profile.recipients.labelPlaceholder')}
+              <label className="form__label">{t('profile.recipients.label')} <span style={{ fontWeight: 400, color: 'var(--ink-400)' }}>({t('profile.recipients.optional')})</span></label>
+              <input className="input" type="text" placeholder={t('profile.recipients.labelPlaceholder')}
                 value={newRecip.label} onChange={e => setNewRecip(r => ({ ...r, label: e.target.value }))} />
             </div>
             <div style={fieldStyle}>
-              <label style={label}>{t('profile.recipients.name')}</label>
-              <input style={inputStyle} type="text" placeholder={t('profile.recipients.namePlaceholder')}
+              <label className="form__label">{t('profile.recipients.name')}</label>
+              <input className="input" type="text" placeholder={t('profile.recipients.namePlaceholder')}
                 value={newRecip.name} onChange={e => setNewRecip(r => ({ ...r, name: e.target.value }))} />
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 }}>
               <div>
-                <label style={label}>{t('profile.recipients.phone')}</label>
+                <label className="form__label">{t('profile.recipients.phone')}</label>
                 <PhoneInput
                   value={newRecip.phone}
                   onChange={v => setNewRecip(r => ({ ...r, phone: v }))}
                 />
               </div>
               <div>
-                <label style={label}>{t('profile.recipients.city')}</label>
-                <input style={inputStyle} type="text" placeholder={t('profile.recipients.cityPlaceholder')}
+                <label className="form__label">{t('profile.recipients.city')}</label>
+                <input className="input" type="text" placeholder={t('profile.recipients.cityPlaceholder')}
                   value={newRecip.city} onChange={e => setNewRecip(r => ({ ...r, city: e.target.value }))} />
               </div>
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" style={btnBrand} onClick={handleAddRecipient} disabled={!newRecip.name.trim()}>
+              <button type="button" className="btn btn--brand" onClick={handleAddRecipient} disabled={!newRecip.name.trim()}>
                 <I.Check style={{ width: 13, height: 13 }} />
                 {t('profile.recipients.addBtn')}
               </button>
-              <button type="button" style={btnGhost} onClick={() => {
+              <button type="button" className="btn btn--ghost" onClick={() => {
                 setShowRecipForm(false);
                 setNewRecip({ label: '', name: '', phone: '', city: '' });
               }}>
@@ -621,13 +510,13 @@ export default function ClientProfile() {
       </div>
 
       {/* Card 4 — Security */}
-      <div style={card}>
-        <div style={cardTitle}>{t('profile.security.title')}</div>
+      <div className="card">
+        <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)', marginBottom: 18 }}>{t('profile.security.title')}</div>
         <form onSubmit={handlePasswordChange}>
           <div style={fieldStyle}>
-            <label style={label}>{t('profile.security.current')}</label>
+            <label className="form__label">{t('profile.security.current')}</label>
             <input
-              style={inputStyle}
+              className="input"
               type="password"
               value={pw.currentPassword}
               onChange={e => setPw(p => ({ ...p, currentPassword: e.target.value }))}
@@ -636,9 +525,9 @@ export default function ClientProfile() {
             />
           </div>
           <div style={fieldStyle}>
-            <label style={label}>{t('profile.security.new')}</label>
+            <label className="form__label">{t('profile.security.new')}</label>
             <input
-              style={inputStyle}
+              className="input"
               type="password"
               value={pw.newPassword}
               onChange={e => setPw(p => ({ ...p, newPassword: e.target.value }))}
@@ -647,9 +536,9 @@ export default function ClientProfile() {
             />
           </div>
           <div style={{ ...fieldStyle, marginBottom: 18 }}>
-            <label style={label}>{t('profile.security.confirm')}</label>
+            <label className="form__label">{t('profile.security.confirm')}</label>
             <input
-              style={inputStyle}
+              className="input"
               type="password"
               value={pw.confirmPassword}
               onChange={e => setPw(p => ({ ...p, confirmPassword: e.target.value }))}
@@ -659,30 +548,30 @@ export default function ClientProfile() {
           </div>
 
           {pwMsg && pwMsg !== 'success' && (
-            <div style={alertBad}>{pwMsg.replace('error:', '')}</div>
+            <div className="alert alert--bad">{pwMsg.replace('error:', '')}</div>
           )}
           {pwMsg === 'success' && (
-            <div style={alertOk}>
+            <div className="alert alert--ok">
               <I.Check style={{ width: 14, height: 14, flexShrink: 0 }} />
               {t('profile.security.success')}
             </div>
           )}
 
-          <button type="submit" style={btnBrand} disabled={pwSaving}>
+          <button type="submit" className="btn btn--brand" disabled={pwSaving}>
             {pwSaving ? t('profile.security.updating') : t('profile.security.update')}
           </button>
         </form>
       </div>
 
       {/* Card 5 — Danger */}
-      <div style={card}>
-        <div style={cardTitle}>{t('profile.danger.title')}</div>
+      <div className="card">
+        <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)', marginBottom: 18 }}>{t('profile.danger.title')}</div>
         <div style={{ fontSize: 13, color: 'var(--ink-500)', marginBottom: 16 }}>
           {t('profile.danger.logoutHint')}
         </div>
         <button
           type="button"
-          style={btnDanger}
+          className="btn btn--ghost" style={{ color: 'var(--bad-600)', borderColor: 'var(--bad-200)' }}
           onClick={() => signOut({ callbackUrl: '/login' })}
         >
           <I.Logout style={{ width: 14, height: 14 }} />
@@ -702,7 +591,7 @@ export default function ClientProfile() {
             <div style={{ ...alertBad, marginBottom: 14 }}>{deleteErr}</div>
           )}
           {!deleteConfirm ? (
-            <button type="button" style={btnDanger} onClick={() => setDeleteConfirm(true)}>
+            <button type="button" className="btn btn--ghost" style={{ color: 'var(--bad-600)', borderColor: 'var(--bad-200)' }} onClick={() => setDeleteConfirm(true)}>
               <I.Trash style={{ width: 14, height: 14 }} />
               {/* TODO: add profile.danger.deleteBtn key — no exact admin-i18n match */}
               Supprimer mon compte
@@ -724,7 +613,7 @@ export default function ClientProfile() {
                   {/* TODO: add profile.danger.deleting key for "Suppression…" — no exact admin-i18n match */}
                   {deleting ? 'Suppression...' : adminT.common.confirm}
                 </button>
-                <button type="button" style={btnGhost} onClick={() => { setDeleteConfirm(false); setDeleteErr(''); }}>
+                <button type="button" className="btn btn--ghost" onClick={() => { setDeleteConfirm(false); setDeleteErr(''); }}>
                   {adminT.common.cancel}
                 </button>
               </div>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import I from '../components/Icons.jsx';
-import { RoutePill, Avatar, Modal, useCan } from '../components/Shell.jsx';
+import { RoutePill, Avatar, Modal, useCan, PageLoading } from '../components/Shell.jsx';
 import { useAdminT } from '../lib/useAdminT.js';
 import { useCurrency } from '../lib/useCurrency.js';
 
@@ -576,16 +576,7 @@ export default function CampaignDetailScreen({ id, onNav }) {
       .catch(() => setLoading(false));
   }, [id]);
 
-  if (loading) {
-    return (
-      <div className="page" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 320 }}>
-        <div style={{ textAlign: 'center', color: 'var(--ink-400)' }}>
-          <div style={{ fontSize: 28, marginBottom: 12 }}>⏳</div>
-          <div style={{ fontSize: 14 }}>{t.common.loading}</div>
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <PageLoading />;
 
   if (!campaign) {
     return (

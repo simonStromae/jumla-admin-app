@@ -77,7 +77,7 @@ function AgentsGridView({ agents, setEditing, onToggleStatus, onDelete }) {
               </div>
               <div style={{ display: 'flex', gap: 2 }}>
                 <button className="icon-btn" onClick={() => setEditing(a)}><I.Edit /></button>
-                <button className="icon-btn" style={{ color: 'var(--bad-500)' }} onClick={() => onDelete(a)} title={t.common.delete}><I.Trash /></button>
+                <button className="icon-btn icon-btn--danger" onClick={() => onDelete(a)} title={t.common.delete}><I.Trash /></button>
               </div>
             </div>
 
@@ -109,14 +109,13 @@ function AgentsGridView({ agents, setEditing, onToggleStatus, onDelete }) {
               <div style={{ marginTop: 10, display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
                 <button
                   className="btn btn--ghost btn--xs"
-                  style={suspended ? { color: 'var(--ok-700)' } : { color: 'var(--bad-600)' }}
+                  style={suspended ? undefined : { color: 'var(--bad-600)', borderColor: 'var(--bad-200)' }}
                   onClick={() => onToggleStatus(a)}>
                   {/* TODO: no translation keys for 'Réactiver'/'Suspendre' */}
                   {suspended ? 'Réactiver' : 'Suspendre'}
                 </button>
                 <button
-                  className="btn btn--ghost btn--xs"
-                  style={{ color: 'var(--bad-600)' }}
+                  className="btn btn--ghost btn--xs icon-btn--danger"
                   onClick={() => onDelete(a)}>
                   <I.Trash style={{ width: 11, height: 11 }} />{t.common.delete}
                 </button>
@@ -222,14 +221,13 @@ function AgentsListView({ agents, setEditing, onToggleStatus, onDelete, page, pa
                   <button className="icon-btn" onClick={() => setEditing(a)} title={t.common.edit}><I.Edit /></button>
                   <button
                     className="btn btn--ghost btn--xs"
-                    style={suspended ? { color: 'var(--ok-700)', fontSize: 11 } : { color: 'var(--bad-600)', fontSize: 11 }}
+                    style={suspended ? { fontSize: 11 } : { color: 'var(--bad-600)', borderColor: 'var(--bad-200)', fontSize: 11 }}
                     onClick={() => onToggleStatus(a)}>
                     {/* TODO: no translation keys for 'Réactiver'/'Suspendre' */}
                     {suspended ? 'Réactiver' : 'Suspendre'}
                   </button>
                   <button
-                    className="icon-btn"
-                    style={{ color: 'var(--bad-500)' }}
+                    className="icon-btn icon-btn--danger"
                     onClick={() => onDelete(a)}
                     title={t.common.delete}>
                     <I.Trash />
