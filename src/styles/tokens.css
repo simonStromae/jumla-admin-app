@@ -201,12 +201,13 @@ html, body { }
   align-self: start;
   border-radius: var(--r-xl);
   overflow: hidden;
-  transition: width var(--t-normal) var(--ease-out);
+  transition: width var(--t-normal) var(--ease-out), max-width var(--t-normal) var(--ease-out), box-shadow var(--t-normal) var(--ease-out);
   box-shadow: 0 8px 32px rgba(0, 0, 0, .3), 0 2px 8px rgba(0, 0, 0, .2);
+  min-width: 0;
 }
 
 @media (min-width: 900px) {
-  .app:not(.sidebar--open) .sidebar { width: 0; border: none; box-shadow: none; }
+  .app:not(.sidebar--open) .sidebar { width: 0; max-width: 0; border: none; box-shadow: none; }
 }
 @media (min-width: 600px) and (max-width: 899px) {
   .app, .app.sidebar--open { grid-template-columns: 0 1fr; }
@@ -1497,8 +1498,18 @@ html, body { }
 
 /* Alert banners */
 .alert { padding: 10px 14px; border-radius: var(--r-sm); margin-bottom: 14px; font-size: 13px; display: flex; align-items: center; gap: 8px; }
-.alert--ok  { background: var(--ok-50);  border: 1px solid var(--ok-100);  color: var(--ok-700);  }
-.alert--bad { background: var(--bad-50); border: 1px solid var(--bad-100); color: var(--bad-700); }
+.alert--ok   { background: var(--ok-50);   border: 1px solid var(--ok-100);   color: var(--ok-700);   }
+.alert--bad  { background: var(--bad-50);  border: 1px solid var(--bad-100);  color: var(--bad-700);  }
+.alert--info { background: var(--info-50); border: 1px solid var(--info-200); color: var(--info-700); }
+.alert--warn { background: var(--warn-50); border: 1px solid var(--warn-100); color: var(--warn-700); }
+
+/* Banner — same as alert, alias for compatibility */
+.banner { padding: 10px 14px; border-radius: var(--r-sm); font-size: 13px; display: flex; align-items: center; gap: 8px; }
+.banner--info  { background: var(--info-50);  border: 1px solid var(--info-200);  color: var(--info-700);  }
+.banner--ok    { background: var(--ok-50);    border: 1px solid var(--ok-100);    color: var(--ok-700);    }
+.banner--bad   { background: var(--bad-50);   border: 1px solid var(--bad-100);   color: var(--bad-700);   }
+.banner--warn  { background: var(--warn-50);  border: 1px solid var(--warn-100);  color: var(--warn-700);  }
+.banner--error { background: var(--bad-50);   border: 1px solid var(--bad-200);   color: var(--bad-700);   }
 
 /* Form label */
 .form__label { display: block; font-size: 12px; font-weight: 600; color: var(--ink-700); margin-bottom: 5px; }

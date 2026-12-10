@@ -108,9 +108,9 @@ function DashboardTab() {
 
       {/* Completeness alert */}
       {data.incompleteCampaigns > 0 && (
-        <div style={{ background: 'var(--info-50)', border: '1px solid var(--info-200)', borderRadius: 8, padding: '10px 14px', fontSize: 13, color: 'var(--info-700)', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="banner banner--info" style={{ marginBottom: 16 }}>
           <span style={{ fontWeight: 700 }}>⚠ {data.incompleteCampaigns} cargaison{data.incompleteCampaigns > 1 ? 's' : ''} sans coûts variables</span>
-          <span style={{ color: 'var(--info-600)' }}>— la marge affichée est provisoire.</span>
+          <span> — la marge affichée est provisoire.</span>
         </div>
       )}
 
@@ -132,7 +132,7 @@ function DashboardTab() {
           ].map(({ label, values, color }) => {
             const hasData = values.some(v => v > 0);
             return (
-              <div key={label} style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 10, padding: '14px 16px' }}>
+              <div key={label} className="card" style={{ padding: '14px 16px' }}>
                 <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink-500)', marginBottom: 10, textTransform: 'uppercase', letterSpacing: '.05em' }}>{label}</div>
                 {hasData ? (
                   <>
@@ -154,7 +154,7 @@ function DashboardTab() {
         </div>
       )}
 
-      <div style={{ background: 'var(--bg-soft)', border: '1px solid var(--border)', borderRadius: 10, padding: 16, fontSize: 13, color: 'var(--ink-500)' }}>
+      <div className="card card--soft" style={{ padding: 16, fontSize: 13, color: 'var(--ink-500)' }}>
         <strong style={{ color: 'var(--ink-700)' }}>Formule :</strong> CA facturé ({money(data.totalRevenueCad)}) − Coûts variables ({money(data.totalVariableCosts)}) = Marge brute ({money(data.grossMargin)}) − Charges fixes ({money(data.totalFixedCosts)}) = <strong style={{ color: netColor }}>Résultat net {money(data.netResult)}</strong>
       </div>
     </div>
@@ -2125,9 +2125,9 @@ export default function FinanceScreen() {
   };
 
   return (
-    <div style={{ display: 'flex', minHeight: 'calc(100vh - 56px)', gap: 0, background: 'var(--bg)' }}>
+    <div style={{ display: 'flex', minHeight: 'calc(100vh - var(--topbar-h))', gap: 0 }}>
       {/* Left nav */}
-      <aside style={{ width: 248, flexShrink: 0, background: 'var(--white)', borderRight: '1px solid var(--border)', padding: '12px 10px', position: 'sticky', top: 56, height: 'calc(100vh - 56px)', overflowY: 'auto' }}>
+      <aside style={{ width: 248, flexShrink: 0, background: 'var(--white)', borderRight: '1px solid var(--border-soft)', padding: '12px 10px', position: 'sticky', top: 'var(--topbar-h)', height: 'calc(100vh - var(--topbar-h))', overflowY: 'auto', flexShrink: 0 }}>
         <div className="sidebar__section">Finance</div>
         {NAV_ITEMS.map(item => {
           const isActive = activeTab === item.id;
