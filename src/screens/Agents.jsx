@@ -28,9 +28,9 @@ function countGranted(perms) {
 function StatusBadge({ status }) {
   const t = useAdminT();
   if (status === 'suspended') {
-    return <span className="badge" style={{ background: 'var(--bad-50)', color: 'var(--bad-700)', border: '1px solid var(--bad-200)' }}>{t.common.inactive}</span>;
+    return <span className="badge badge--bad">{t.common.inactive}</span>;
   }
-  return <span className="badge" style={{ background: 'var(--ok-50)', color: 'var(--ok-700)', border: '1px solid var(--ok-100)' }}>{t.common.active}</span>;
+  return <span className="badge badge--ok">{t.common.active}</span>;
 }
 
 function Mini({ label, v, unit }) {
@@ -96,12 +96,12 @@ function AgentsGridView({ agents, setEditing, onToggleStatus, onDelete }) {
                   return (
                     <span key={k} style={{
                       padding: '3px 8px', fontSize: 10.5, fontWeight: 600, borderRadius: 4,
-                      background: active ? 'var(--ok-50)' : 'var(--bg-soft)',
-                      color: active ? 'var(--ok-700)' : 'var(--ink-300)',
-                      border: '1px solid ' + (active ? 'var(--ok-100)' : 'var(--border-soft)'),
+                      background: active ? 'var(--brand-50)' : 'var(--bg-soft)',
+                      color: active ? 'var(--brand-700)' : 'var(--ink-300)',
+                      border: '1px solid ' + (active ? 'var(--brand-100)' : 'var(--border-soft)'),
                       textDecoration: active ? 'none' : 'line-through',
                     }}>
-                      {active ? '✓ ' : '✗ '}{permLabels[k]}
+                      {permLabels[k]}
                     </span>
                   );
                 })}

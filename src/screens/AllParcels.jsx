@@ -261,17 +261,17 @@ export default function AllParcelsScreen({ onNav, initialSearch = '' }) {
           <div className="kpi__label">Poids cumulé</div>
           <div className="kpi__value">{allParcels.filter(p => p.status !== 'ann').reduce((a, p) => a + p.actualKg, 0).toFixed(0)} <span style={{ fontSize: 14, color: 'var(--ink-400)' }}>kg</span></div>
         </div>
-        <div className="kpi hover-lift" style={{ background: 'var(--ok-50)', borderColor: 'var(--ok-100)' }}>
-          <div className="kpi__label" style={{ color: 'var(--ok-700)' }}>{t.paymentStatus.completed}</div>
-          <div className="kpi__value" style={{ color: 'var(--ok-700)' }}>{allParcels.filter(p => p.paid === 'paid' && p.status !== 'ann').length}</div>
+        <div className="kpi hover-lift">
+          <div className="kpi__label">{t.paymentStatus.completed}</div>
+          <div className="kpi__value" style={{ color: 'var(--ok-600)' }}>{allParcels.filter(p => p.paid === 'paid' && p.status !== 'ann').length}</div>
         </div>
-        <div className="kpi hover-lift" style={{ background: 'var(--warn-50)', borderColor: 'var(--warn-100)' }}>
-          <div className="kpi__label" style={{ color: 'var(--warn-700)' }}>En cours</div>
-          <div className="kpi__value" style={{ color: 'var(--warn-700)' }}>{allParcels.filter(p => (p.paid === 'pending' || p.paid === 'unpaid') && p.status !== 'ann').length}</div>
+        <div className="kpi hover-lift">
+          <div className="kpi__label">En cours</div>
+          <div className="kpi__value">{allParcels.filter(p => (p.paid === 'pending' || p.paid === 'unpaid') && p.status !== 'ann').length}</div>
         </div>
-        <div className="kpi hover-lift" style={{ background: 'var(--warn-50)', borderColor: 'var(--warn-100)' }}>
-          <div className="kpi__label" style={{ color: 'var(--warn-700)' }}>Surpoids</div>
-          <div className="kpi__value" style={{ color: 'var(--warn-700)' }}>{allParcels.filter(p => p.overrun).length}</div>
+        <div className="kpi hover-lift">
+          <div className="kpi__label">Surpoids</div>
+          <div className="kpi__value" style={{ color: 'var(--bad-600)' }}>{allParcels.filter(p => p.overrun).length}</div>
         </div>
       </div>
 

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import I from '../components/Icons.jsx';
-import { Bi, Avatar, Modal, Progress, Skel, useCan } from '../components/Shell.jsx';
+import { Bi, Avatar, Modal, Progress, Skel, useCan, PageLoading } from '../components/Shell.jsx';
 import { useAdminT } from '../lib/useAdminT.js';
 import { useCurrency } from '../lib/useCurrency.js';
 
@@ -320,7 +320,7 @@ function RecordPaymentModal({ preselectedClient, preselectedPaymentId, onClose, 
               </div>
             </div>
           ) : !balance ? (
-            <div style={{ padding: 24, textAlign: 'center', color: 'var(--ink-400)', fontSize: 13 }}>{t.common.loading}</div>
+            <PageLoading />
           ) : unpaid.length === 0 ? (
             <div style={{
               flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 8,
@@ -900,9 +900,7 @@ function InvoicePreviewModal({ parcelId, onClose }) {
 
   return (
     <Modal title={adjMode ? 'Facture — Supplément' : 'Facture'} onClose={onClose} width={780}>
-      {loading && (
-        <div style={{ padding: 40, textAlign: 'center', color: 'var(--ink-400)' }}>{t.common.loading}</div>
-      )}
+      {loading && <PageLoading />}
       {error && (
         <div style={{ padding: 40, textAlign: 'center', color: 'var(--bad-600)' }}>{error}</div>
       )}
@@ -1158,7 +1156,7 @@ function InvoiceSettleModal({ invoice, onClose, onSave }) {
       }
     >
       {!balance ? (
-        <div style={{ padding: '32px 0', textAlign: 'center', color: 'var(--ink-400)', fontSize: 13 }}>{t.common.loading}</div>
+        <PageLoading />
       ) : lines.length === 0 ? (
         <div style={{ padding: '32px 0', textAlign: 'center', color: 'var(--ok-600)', fontSize: 14, fontWeight: 600 }}>{/* TODO: i18n — no translation key */}✓ Toutes les lignes sont réglées</div>
       ) : (
@@ -1443,8 +1441,7 @@ function InvoicesTab({ onReload, onNav }) {
                         {cancellingId === p.id ? (
                           <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
                             <span style={{ fontSize: 11, color: 'var(--bad-600)', whiteSpace: 'nowrap' }}>Annuler ?</span>
-                            <button className="btn btn--xs" disabled={cancelling}
-                              style={{ background: 'var(--bad-600)', color: 'white', border: 'none', borderRadius: 5, padding: '3px 8px', cursor: 'pointer', fontSize: 12 }}
+                            <button className="btn btn--danger btn--xs" disabled={cancelling}
                               onClick={() => cancelPayment(p.id)}>
                               Oui
                             </button>
@@ -1594,15 +1591,15 @@ export default function PaymentsScreen({ onNav }) {
           <div className="kpi__value">{fmt(facture, 'CAD')}</div>
           <div className="kpi__delta">{activePayments.length} facture{activePayments.length !== 1 ? 's' : ''} actives</div>
         </div>
-        <div className="kpi hover-lift" style={{ background: 'var(--ok-50)', borderColor: 'var(--ok-100)' }}>
-          <div className="kpi__label" style={{ color: 'var(--ok-700)' }}>Total encaissé</div>
-          <div className="kpi__value" style={{ color: 'var(--ok-700)' }}>{fmt(percu, 'CAD')}</div>
+        <div className="kpi hover-lift">
+          <div className="kpi__label">Total encaissé</div>
+          <div className="kpi__value" style={{ color: 'var(--ok-600)' }}>{fmt(percu, 'CAD')}</div>
           <Progress pct={taux} />
         </div>
-        <div className="kpi hover-lift" style={{ background: 'var(--warn-50)', borderColor: 'var(--warn-100)' }}>
-          <div className="kpi__label" style={{ color: 'var(--warn-700)' }}>Restant à encaisser</div>
-          <div className="kpi__value" style={{ color: 'var(--warn-700)' }}>{fmt(impayes, 'CAD')}</div>
-          <div className="kpi__delta" style={{ color: 'var(--warn-600)' }}>
+        <div className="kpi hover-lift">
+          <div className="kpi__label">Restant à encaisser</div>
+          <div className="kpi__value" style={{ color: impayes > 0 ? 'var(--bad-600)' : 'var(--ok-600)' }}>{fmt(impayes, 'CAD')}</div>
+          <div className="kpi__delta">
             {nbImpayes} facture{nbImpayes !== 1 ? 's' : ''} en attente
           </div>
         </div>

@@ -437,8 +437,7 @@ function PostsTab() {
           </div>
         </div>
         {dataMode === 'real' && (
-          <button onClick={() => setShowAdd(true)}
-            style={{ background: 'var(--ok-500)', color: '#fff', border: 'none', borderRadius: 8, padding: '9px 16px', fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+          <button className="btn btn--brand" onClick={() => setShowAdd(true)}>
             + Ajouter un poste
           </button>
         )}
