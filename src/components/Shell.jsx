@@ -157,6 +157,7 @@ export function Sidebar({ route, onNav }) {
     { id: 'analytics', label: t.nav.analytics,  icon: I.Activity, route: '/admin/analytics',                                    perm: 'analytics' },
     { id: 'parcels',   label: t.nav.parcels,    icon: I.Box,    route: '/admin/parcels',                                        perm: 'parcels' },
     { id: 'livraison',    label: t.nav.livraison,    icon: I.Truck,    route: '/admin/livraison',    perm: 'parcels' },
+    { id: 'purolator',   label: 'Purolator',        icon: I.Truck,    route: '/admin/purolator',    perm: 'parcels' },
     { id: 'partenaires', label: t.nav.partenaires, icon: I.Building, route: '/admin/partenaires', perm: 'parcels' },
     { id: 'verify',      label: t.nav.verify,      icon: I.Check,    route: '/admin/verify',      badge: stats.verifyPending || null, perm: 'campaigns' },
     { id: 'clients',   label: t.nav.clients,    icon: I.Users,  route: '/admin/clients',   count: stats.clients || null,        perm: null },
