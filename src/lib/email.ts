@@ -116,3 +116,35 @@ export async function sendPasswordResetEmail(email: string, name: string, resetU
     `,
   });
 }
+
+export async function sendUpgradeDecisionEmail(
+  email: string,
+  name: string,
+  typeLabel: string,
+  approved: boolean,
+  adminNote?: string | null,
+) {
+  if (!process.env.RESEND_API_KEY) return;
+  const resend = new Resend(process.env.RESEND_API_KEY);
+  const subject = approved
+    ? `Votre demande de compte ${typeLabel} a ete approuvee`
+    : `Votre demande de compte ${typeLabel} a ete refusee`;
+  await resend.emails.send({
+    from: process.env.RESEND_FROM_EMAIL ?? 'Jumla Shipping <onboarding@resend.dev>',
+    to: email,
+    subject,
+    html: `
+      <div style="font-family:sans-serif;max-width:480px;margin:0 auto">
+        ${HEADER}
+        <div style="background:#fff;padding:32px;border:1px solid #e5e7eb;border-top:none;border-radius:0 0 12px 12px">
+          <p style="margin:0 0 8px;font-size:16px;color:#111">Bonjour <strong>${name}</strong>,</p>
+          ${approved
+            ? `<p style="margin:0 0 24px;font-size:14px;color:#6b7280">Bonne nouvelle ! Votre demande de compte <strong>${typeLabel}</strong> a ete approuvee. Vous pouvez des maintenant profiter de toutes les fonctionnalites associees.</p>`
+            : `<p style="margin:0 0 16px;font-size:14px;color:#6b7280">Votre demande de compte <strong>${typeLabel}</strong> n'a pas pu etre approuvee pour le moment.${adminNote ? ` Motif : ${adminNote}` : ''}</p>`
+          }
+          ${FOOTER_TEXT}
+        </div>
+      </div>
+    `,
+  });
+}
