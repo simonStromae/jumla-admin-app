@@ -67,9 +67,17 @@ export default function MessagingScreen({ onNav, campaignId }) {
     ]).then(([ps, status, ls, cs]) => {
       setParcels(Array.isArray(ps) ? ps : []);
       setApiStatus(status);
-      setLogs(Array.isArray(ls) ? ls : []);
+      const loadedLogs = Array.isArray(ls) ? ls : [];
+      setLogs(loadedLogs);
       setCampaigns(Array.isArray(cs) ? cs : []);
       setLoading(false);
+      // Auto-refresh si des messages sont encore en transit
+      if (loadedLogs.some(l => ['queued','accepted','sending'].includes(l.status) && l.twilioSid)) {
+        fetch('/api/messaging/refresh', { method: 'POST' })
+          .then(r => r.json())
+          .then(() => fetchLogs(50).then(refreshed => setLogs(Array.isArray(refreshed) ? refreshed : [])))
+          .catch(() => {});
+      }
     }).catch(() => setLoading(false));
   }, [fetchLogs]);
 
@@ -533,18 +541,17 @@ export default function MessagingScreen({ onNav, campaignId }) {
                 </thead>
                 <tbody>
                   {logs.map(log => {
-                    const parcel = parcels.find(p => p.id === log.parcelId);
                     return (
                       <tr key={log.id}>
                         <td className="mono" style={{ fontSize: 11.5, whiteSpace: 'nowrap' }}>
                           {new Date(log.sentAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
                         </td>
                         <td style={{ fontSize: 12.5 }}>
-                          <div style={{ fontWeight: 600 }}>{parcel?.senderName ?? log.toPhone}</div>
+                          <div style={{ fontWeight: 600 }}>{log.senderName ?? log.toPhone}</div>
                           <div className="mono" style={{ fontSize: 11, color: 'var(--ink-400)' }}>{log.toPhone}</div>
                         </td>
                         <td className="mono" style={{ fontSize: 12, color: 'var(--brand-700)' }}>
-                          {parcel?.trackingCode ?? '—'}
+                          {log.trackingCode ?? '—'}
                         </td>
                         <td>
                           {(() => {
