@@ -11,6 +11,7 @@ type ServiceStatus = {
   status: 'ok' | 'warn' | 'error' | 'unconfigured';
   detail?: string;
   latencyMs?: number;
+  extra?: Record<string, any>;
 };
 
 async function checkDb(): Promise<ServiceStatus> {
@@ -32,13 +33,28 @@ async function checkMigrations(): Promise<ServiceStatus> {
       SELECT migration_name FROM _prisma_migrations WHERE rolled_back_at IS NOT NULL LIMIT 5
     `;
     if (rolled.length > 0) {
-      return { id: 'migrations', label: 'Migrations Prisma', status: 'error', detail: `${rolled.length} migration(s) annulee(s)` };
+      return {
+        id: 'migrations', label: 'Migrations Prisma', status: 'error',
+        detail: `${rolled.length} migration(s) annulee(s)`,
+        extra: { rolledBack: rolled.map((r: any) => r.migration_name) },
+      };
     }
     if (failed.length > 0) {
-      return { id: 'migrations', label: 'Migrations Prisma', status: 'warn', detail: `${failed.length} migration(s) echouee(s)` };
+      return {
+        id: 'migrations', label: 'Migrations Prisma', status: 'warn',
+        detail: `${failed.length} migration(s) echouee(s)`,
+        extra: { failed: failed.map((r: any) => r.migration_name) },
+      };
     }
     const total: any[] = await prisma.$queryRaw`SELECT COUNT(*) as n FROM _prisma_migrations WHERE finished_at IS NOT NULL`;
-    return { id: 'migrations', label: 'Migrations Prisma', status: 'ok', detail: `${total[0]?.n ?? '?'} migrations appliquees` };
+    const recent: any[] = await prisma.$queryRaw`
+      SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NOT NULL ORDER BY finished_at DESC LIMIT 3
+    `;
+    return {
+      id: 'migrations', label: 'Migrations Prisma', status: 'ok',
+      detail: `${total[0]?.n ?? '?'} migrations appliquees`,
+      extra: { recent: recent.map((r: any) => r.migration_name) },
+    };
   } catch (e: any) {
     return { id: 'migrations', label: 'Migrations Prisma', status: 'warn', detail: 'Table _prisma_migrations inaccessible' };
   }
@@ -106,27 +122,29 @@ function formatLastRun(value: string | undefined): string {
 
 async function checkCronReminders(): Promise<ServiceStatus> {
   const secret = process.env.CRON_SECRET;
+  const extra = { schedule: '0 9 * * * (9h UTC / 4h Toronto)', path: '/api/cron/payment-reminders' };
   if (!secret) {
-    return { id: 'cron_reminders', label: 'Cron relances paiement', status: 'warn', detail: 'CRON_SECRET absent' };
+    return { id: 'cron_reminders', label: 'Cron relances paiement', status: 'warn', detail: 'CRON_SECRET absent', extra };
   }
   try {
     const row = await prisma.setting.findFirst({ where: { key: 'cron_payment_reminders_last_run' } });
-    return { id: 'cron_reminders', label: 'Cron relances paiement', status: 'ok', detail: formatLastRun(row?.value) };
+    return { id: 'cron_reminders', label: 'Cron relances paiement', status: 'ok', detail: formatLastRun(row?.value), extra };
   } catch {
-    return { id: 'cron_reminders', label: 'Cron relances paiement', status: 'ok', detail: 'Secret configure (aucun run enregistre)' };
+    return { id: 'cron_reminders', label: 'Cron relances paiement', status: 'ok', detail: 'Secret configure (aucun run enregistre)', extra };
   }
 }
 
 async function checkCronReengage(): Promise<ServiceStatus> {
   const secret = process.env.CRON_SECRET;
+  const extra = { schedule: '0 10 * * * (10h UTC / 5h Toronto)', path: '/api/cron/reengage' };
   if (!secret) {
-    return { id: 'cron_reengage', label: 'Cron re-engagement clients', status: 'warn', detail: 'CRON_SECRET absent' };
+    return { id: 'cron_reengage', label: 'Cron re-engagement clients', status: 'warn', detail: 'CRON_SECRET absent', extra };
   }
   try {
     const row = await prisma.setting.findFirst({ where: { key: 'cron_reengage_last_run' } });
-    return { id: 'cron_reengage', label: 'Cron re-engagement clients', status: 'ok', detail: formatLastRun(row?.value) };
+    return { id: 'cron_reengage', label: 'Cron re-engagement clients', status: 'ok', detail: formatLastRun(row?.value), extra };
   } catch {
-    return { id: 'cron_reengage', label: 'Cron re-engagement clients', status: 'ok', detail: 'Secret configure (aucun run enregistre)' };
+    return { id: 'cron_reengage', label: 'Cron re-engagement clients', status: 'ok', detail: 'Secret configure (aucun run enregistre)', extra };
   }
 }
 
