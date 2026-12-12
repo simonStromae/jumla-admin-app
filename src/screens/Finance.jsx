@@ -1325,7 +1325,7 @@ function BudgetTab() {
             {scenarios.map(sc => {
               const mColor = sc.margin === null ? 'var(--ink-400)' : sc.margin >= 20 ? 'var(--ok-600)' : sc.margin >= 0 ? 'var(--info-600)' : 'var(--bad-500)';
               return (
-                <div key={sc.pctChange} style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 12, padding: 20, borderTop: sc.pctChange === 0 ? '3px solid var(--info-400)' : sc.pctChange === 10 ? '3px solid var(--ok-400)' : '3px solid var(--bad-400)' }}>
+                <div key={sc.pctChange} style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 12, padding: 20, borderTop: sc.pctChange === 0 ? '3px solid var(--info-400)' : sc.pctChange === 10 ? '3px solid var(--ok-400)' : '3px solid var(--ok-500)' }}>
                   <div style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '.08em', color: 'var(--ink-400)', marginBottom: 10 }}>
                     {sc.pctChange === 0 ? 'Volume actuel' : `+${sc.pctChange} % volume`}
                   </div>

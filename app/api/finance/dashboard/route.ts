@@ -66,8 +66,8 @@ export async function GET() {
 
   for (const c of campaigns) {
     const paidRevenue = c.parcels.reduce((sum, p) =>
-      sum + (p.payment?.status === 'paid' ? (p.payment.amount ?? 0) : 0), 0);
-    const revenueCad = c.financeRevenueCad ?? paidRevenue / 100;
+      sum + ((p.payment?.status === 'paid' || p.payment?.status === 'completed') ? (p.payment.amount ?? 0) : 0), 0);
+    const revenueCad = c.financeRevenueCad ?? paidRevenue;
     const varCosts = c.cargoVariableCosts.reduce((sum, vc) => sum + vc.amountCad, 0);
 
     totalRevenueCad   += revenueCad;
