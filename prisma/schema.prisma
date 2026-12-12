@@ -54,6 +54,7 @@ model User {
   partnerAllowAutonomous   Boolean  @default(true)
   partnerCheckCredit       Boolean  @default(true)
   createdAt                DateTime @default(now())
+  lastLoginAt              DateTime?
 
   parcels               Parcel[]        @relation("ClientParcels")
   driverParcels         Parcel[]        @relation("DriverParcels")
