@@ -26,9 +26,10 @@ export default function LogsScreen({ onNav }) {
 
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [cat, setCat]    = useState('');
+  const [cat, setCat]       = useState('');
+  const [kindFilter, setKindFilter] = useState('');
   const [search, setSearch] = useState('');
-  const [page, setPage]  = useState(0);
+  const [page, setPage]     = useState(0);
   const PER_PAGE = 10;
 
   useEffect(() => {
@@ -70,16 +71,18 @@ export default function LogsScreen({ onNav }) {
 
   const filtered = logs.filter(l => {
     const matchCat    = !cat || l.cat === cat;
+    const matchKind   = !kindFilter || l.kind === kindFilter;
     const q           = search.toLowerCase();
     const matchSearch = !q || l.action.toLowerCase().includes(q) || l.user.toLowerCase().includes(q) || l.obj.toLowerCase().includes(q);
-    return matchCat && matchSearch;
+    return matchCat && matchKind && matchSearch;
   });
 
   const totalPages = Math.ceil(filtered.length / PER_PAGE);
   const visible    = filtered.slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE);
 
-  const changeSearch = v => { setSearch(v); setPage(0); };
-  const changeCat    = v => { setCat(v);    setPage(0); };
+  const changeSearch   = v => { setSearch(v);    setPage(0); };
+  const changeCat      = v => { setCat(v);       setPage(0); setKindFilter(''); };
+  const toggleAlerts   = () => { setKindFilter(k => k === 'warn' ? '' : 'warn'); setCat(''); setPage(0); };
 
   if (loading) return <PageLoading />;
 
@@ -100,13 +103,27 @@ export default function LogsScreen({ onNav }) {
           { label: "Aujourd'hui",   v: logs.filter(l => new Date(l.ts).toISOString().slice(0, 10) === today).length, tile: 'brand' },
           { label: 'Cette semaine', v: logs.filter(l => new Date(l.ts) >= weekStart).length, tile: 'ok' },
           { label: 'Acteurs',       v: [...new Set(logs.map(l => l.user))].length, tile: '' },
-          { label: 'Alertes',       v: logs.filter(l => l.kind === 'warn').length, tile: logs.filter(l => l.kind === 'warn').length > 0 ? 'bad' : '' },
         ].map((k, i) => (
           <div key={i} className={`kpi ${k.tile ? 'kpi--' + k.tile : ''} hover-lift`} style={{ padding: '14px 18px' }}>
             <div className="kpi__label">{k.label}</div>
             <div className="kpi__value">{k.v}</div>
           </div>
         ))}
+        {(() => {
+          const alertCount = logs.filter(l => l.kind === 'warn').length;
+          const active = kindFilter === 'warn';
+          return (
+            <div
+              className={`kpi kpi--${alertCount > 0 ? 'bad' : ''} hover-lift`}
+              onClick={toggleAlerts}
+              style={{ padding: '14px 18px', cursor: 'pointer', outline: active ? '2px solid var(--bad-600)' : 'none', outlineOffset: 2 }}
+              title={active ? 'Cliquer pour retirer le filtre' : 'Cliquer pour filtrer les alertes'}
+            >
+              <div className="kpi__label">Alertes {active ? '✕' : ''}</div>
+              <div className="kpi__value">{alertCount}</div>
+            </div>
+          );
+        })()}
       </div>
 
       <div className="card">
