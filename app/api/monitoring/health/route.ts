@@ -27,7 +27,7 @@ async function checkDb(): Promise<ServiceStatus> {
 async function checkMigrations(): Promise<ServiceStatus> {
   try {
     const failed: any[] = await prisma.$queryRaw`
-      SELECT migration_name FROM _prisma_migrations WHERE applied_steps_count = 0 AND finished_at IS NOT NULL LIMIT 5
+      SELECT migration_name FROM _prisma_migrations WHERE applied_steps_count = 0 AND finished_at IS NOT NULL AND logs IS NOT NULL LIMIT 5
     `;
     const rolled: any[] = await prisma.$queryRaw`
       SELECT migration_name FROM _prisma_migrations WHERE rolled_back_at IS NOT NULL LIMIT 5
