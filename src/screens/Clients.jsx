@@ -646,6 +646,22 @@ function CommercialCategoryRow({ clientId, routeId, routeLabel, rates, onRatesSa
   const [saving,  setSaving]  = useState(false);
   const [saved,   setSaved]   = useState(false);
 
+  // Sync editing state when rates prop changes (e.g. after a save updates the parent)
+  useEffect(() => {
+    const map = Object.fromEntries((rates ?? []).map(r => [r.category, r]));
+    const m = {};
+    COMMERCIAL_CATEGORIES.forEach(c => {
+      const r = map[c.key];
+      m[c.key] = {
+        rateType:  r?.rateType  ?? 'per_kg',
+        rateValue: r?.rateValue != null ? String(r.rateValue) : '',
+      };
+    });
+    setEditing(m);
+    // Auto-open after first successful save (rates went from empty to non-empty)
+    setOpen(prev => prev || !!(rates && rates.length > 0));
+  }, [rates]);
+
   const hasData = rates && rates.length > 0;
   const configuredCount = Object.values(rateMap).length;
 

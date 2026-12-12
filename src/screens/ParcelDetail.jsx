@@ -1225,6 +1225,7 @@ function WeightModal({ parcel, onClose, onSaved }) {
         items: validItems,
         addons,
         routeId: parcel.campaign?.route?.id ?? undefined,
+        clientId: parcel.client?.id ?? undefined,
         marginPct: Number(marginPct) || 0,
       }),
     })

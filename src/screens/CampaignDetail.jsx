@@ -438,7 +438,7 @@ function ParcelQuickPanel({ parcel: initial, routeCurrency = 'CAD', routeId, onC
                     const calc = await fetch('/api/pricing/calculate', {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ routeId, weightKg: Number(editWeight), marginPct: Number(editMarginPct) || 0 }),
+                      body: JSON.stringify({ routeId, clientId: parcel.client?.id || undefined, weightKg: Number(editWeight), marginPct: Number(editMarginPct) || 0 }),
                     });
                     const calcData = await calc.json();
                     if (calcData.prixClient) { newPrice = calcData.prixClient; setPricingResult(calcData); }
