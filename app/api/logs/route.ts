@@ -8,7 +8,7 @@ export async function GET() {
   const { error } = await requireAdmin();
   if (error) return error;
 
-  const [payments, trackingEvents, campaigns, parcels] = await Promise.all([
+  const [payments, trackingEvents, campaigns, parcels, loginLogs, upgradeRequests] = await Promise.all([
     prisma.payment.findMany({
       take: 20, orderBy: { createdAt: 'desc' },
       include: {
@@ -34,6 +34,17 @@ export async function GET() {
         campaign: { select: { code: true } },
       },
     }),
+    (prisma as any).$queryRawUnsafe(
+      `SELECT id, email, ip, success, "createdAt" FROM login_logs ORDER BY "createdAt" DESC LIMIT 15`,
+    ).catch(() => []),
+    (prisma as any).$queryRawUnsafe(
+      `SELECT r.id, r."requestedType", r.status, r."adminNote", r."companyName", r."createdAt",
+              u.name AS "userName"
+       FROM client_upgrade_requests r
+       JOIN users u ON u.id = r."userId"
+       WHERE r.status IN ('approved', 'refused')
+       ORDER BY r."createdAt" DESC LIMIT 10`,
+    ).catch(() => []),
   ]);
 
   const logs = [
@@ -50,9 +61,9 @@ export async function GET() {
       id:     'track-' + e.id,
       ts:     e.createdAt,
       user:   e.createdBy?.name ?? 'Système',
-      action: 'Statut modifié',
-      obj:    `${e.parcel?.trackingCode ?? '—'} → ${e.status}${e.location ? ' · ' + e.location : ''}`,
-      kind:   'info',
+      action: `Statut: ${e.status}`,
+      obj:    `${e.parcel?.trackingCode ?? '—'}${e.location ? ' · ' + e.location : ''}`,
+      kind:   'info' as const,
       cat:    'parcel',
     })),
     ...campaigns.map(c => ({
@@ -61,7 +72,7 @@ export async function GET() {
       user:   c.createdBy?.name ?? 'Système',
       action: 'Cargaison créée',
       obj:    c.code,
-      kind:   'ok',
+      kind:   'ok' as const,
       cat:    'campaign',
     })),
     ...parcels.map(p => ({
@@ -70,12 +81,30 @@ export async function GET() {
       user:   p.client?.name ?? '—',
       action: 'Colis créé',
       obj:    `${p.trackingCode} · ${p.campaign?.code ?? '—'}`,
-      kind:   'info',
+      kind:   'info' as const,
       cat:    'parcel',
+    })),
+    ...(loginLogs as any[]).map((l: any) => ({
+      id:     'login-' + l.id,
+      ts:     l.createdAt,
+      user:   l.email ?? 'Inconnu',
+      action: l.success ? 'Connexion réussie' : 'Échec de connexion',
+      obj:    l.ip ?? '—',
+      kind:   l.success ? ('ok' as const) : ('warn' as const),
+      cat:    'security',
+    })),
+    ...(upgradeRequests as any[]).map((r: any) => ({
+      id:     'upgrade-' + r.id,
+      ts:     r.createdAt,
+      user:   r.userName ?? 'Système',
+      action: r.status === 'approved' ? 'Upgrade approuvé' : 'Upgrade refusé',
+      obj:    `${r.companyName ?? r.userName} → ${r.requestedType}${r.adminNote ? ' · ' + r.adminNote : ''}`,
+      kind:   r.status === 'approved' ? ('ok' as const) : ('neutral' as const),
+      cat:    'admin',
     })),
   ]
     .sort((a, b) => new Date(b.ts).getTime() - new Date(a.ts).getTime())
-    .slice(0, 50);
+    .slice(0, 75);
 
   return NextResponse.json(logs);
 }
