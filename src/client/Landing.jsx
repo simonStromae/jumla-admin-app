@@ -647,15 +647,17 @@ function JHero({ onBook, onNav, content }) {
         #jhero .jh-sub { font-size: 18px; color: rgba(255,255,255,.60); line-height: 1.65; max-width: 480px; margin: 0 0 48px; }
 
         /* ── Horizontal form bar ── */
-        #jhero .jh-bar { background: white; border-radius: 20px; box-shadow: 0 24px 80px rgba(0,0,0,.35); overflow: hidden; width: 100%; max-width: 860px; }
-        #jhero .jh-tabs { display: flex; border-bottom: 1px solid #F3F4F6; padding: 0 24px; }
-        #jhero .jh-tab { flex-shrink: 0; display: flex; align-items: center; gap: 6px; padding: 12px 0; font-size: 13px; font-weight: 600; color: #9CA3AF; border: none; background: none; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; margin-right: 24px; white-space: nowrap; font-family: inherit; transition: color .15s, border-color .15s; }
-        #jhero .jh-tab:hover { color: #374151; }
-        #jhero .jh-tab.active { color: #00B4D8; border-bottom-color: #00B4D8; }
+        #jhero .jh-card-wrap { width: 100%; max-width: 860px; }
+        #jhero .jh-tabs { display: flex; gap: 4px; padding: 0 2px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+        #jhero .jh-tabs::-webkit-scrollbar { display: none; }
+        #jhero .jh-tab { flex-shrink: 0; display: flex; align-items: center; gap: 6px; padding: 10px 18px; font-size: 13px; font-weight: 600; color: rgba(255,255,255,.60); border: none; background: rgba(255,255,255,.12); backdrop-filter: blur(4px); cursor: pointer; border-radius: 10px 10px 0 0; white-space: nowrap; font-family: inherit; transition: background .15s, color .15s; }
+        #jhero .jh-tab:hover { background: rgba(255,255,255,.20); color: white; }
+        #jhero .jh-tab.active { background: white; color: #111827; }
+        #jhero .jh-bar { background: white; border-radius: 20px; box-shadow: 0 24px 80px rgba(0,0,0,.35); overflow: hidden; width: 100%; }
 
         #jhero .jh-fields-row { display: flex; align-items: center; padding: 20px 20px 20px; gap: 0; }
         #jhero .jh-field { display: flex; flex-direction: column; gap: 4px; flex: 1; padding: 0 16px; }
-        #jhero .jh-field:first-child { padding-left: 8px; }
+        #jhero .jh-field:first-child { padding-left: 20px; }
         #jhero .jh-sep { width: 1px; height: 40px; background: #F3F4F6; flex-shrink: 0; }
         #jhero .jh-route-row { display: flex; align-items: center; gap: 6px; }
         #jhero .jh-city { font-weight: 700; font-size: 15px; color: #111827; white-space: nowrap; }
@@ -689,12 +691,18 @@ function JHero({ onBook, onNav, content }) {
         }
 
         @media (max-width: 860px) {
-          #jhero .jh-bar { border-radius: 16px; }
+          #jhero .jh-body { padding: 80px 16px 60px; }
+          #jhero .jh-bar { border-radius: 0 16px 16px 16px; }
+          #jhero .jh-tabs { padding: 0; gap: 3px; }
+          #jhero .jh-tab { padding: 9px 14px; font-size: 12px; }
           #jhero .jh-fields-row { flex-direction: column; align-items: stretch; gap: 16px; padding: 20px; }
           #jhero .jh-sep { display: none; }
           #jhero .jh-field { padding: 0; border-bottom: 1px solid #F3F4F6; padding-bottom: 14px; }
           #jhero .jh-field:last-of-type { border-bottom: none; }
           #jhero .jh-cta-row { padding: 10px 20px 20px; }
+          #jhero .jh-add-row { padding: 10px 16px 0; }
+          #jhero .jh-cta-row { padding: 10px 16px 20px; }
+          #jhero .jh-item-row { padding: 10px 16px; flex-wrap: wrap; gap: 10px; }
         }
         @media (max-width: 540px) {
           #jhero .jh-h1 { font-size: 36px; }
@@ -727,7 +735,7 @@ function JHero({ onBook, onNav, content }) {
         <p className="jh-sub">{h.subtitle}</p>
 
         {/* ── Horizontal form bar ── */}
-        <div className="jh-bar">
+        <div className="jh-card-wrap">
           <div className="jh-tabs">
             {tabs.map((t, i) => (
               <button
@@ -740,19 +748,8 @@ function JHero({ onBook, onNav, content }) {
               </button>
             ))}
           </div>
-
+          <div className="jh-bar">
           <div className="jh-fields-row">
-            {/* Route */}
-            <div className="jh-field">
-              <div className="jh-flabel">Trajet</div>
-              <div className="jh-route-row">
-                <span className="jh-city">{route?.origin ?? 'Douala'}</span>
-                <span className="jh-arrow">→</span>
-                <span className="jh-city">{route?.destination ?? 'Montréal'}</span>
-              </div>
-            </div>
-
-            <div className="jh-sep" />
 
             {/* Article 1 — Poids */}
             <div className="jh-field">
@@ -845,7 +842,8 @@ function JHero({ onBook, onNav, content }) {
               {estimate !== null && !isSea ? 'Réserver →' : 'Estimer →'}
             </button>
           </div>
-        </div>
+          </div>{/* /jh-bar */}
+        </div>{/* /jh-card-wrap */}
 
         <p className="jh-hint">
           Estimation indicative ·{' '}
