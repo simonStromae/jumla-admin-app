@@ -243,7 +243,7 @@ export default function CampaignVerifyPanel({ parcels, campaign, onExit, onSaveP
                     {[
                       // TODO: no exact translation keys for 'Expéditeur' / 'Destinataire'
                       { label: 'Expéditeur / Sender', name: p.senderName, phone: p.senderPhone, city: '' },
-                      { label: 'Destinataire / Recipient', name: p.recipName, phone: p.senderPhone, city: p.recipCity },
+                      { label: 'Destinataire / Recipient', name: p.recipName, phone: p.recipPhone, city: p.recipCity },
                     ].map((side, i) => (
                       <div key={i} style={{
                         padding: '12px 16px',

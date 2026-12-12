@@ -89,8 +89,9 @@ function mapParcel(p) {
     code:        p.trackingCode,
     senderName:  p.client?.name  ?? '—',
     senderPhone: p.client?.phone ?? '',
-    recipName:   p.client?.name  ?? '—',
-    recipCity:   p.client?.city  ?? '—',
+    recipName:   p.recipName    ?? p.client?.name  ?? '—',
+    recipPhone:  p.recipPhone   ?? '',
+    recipCity:   p.recipCity    ?? p.client?.city  ?? '—',
     actualKg:    p.weightKg      ?? 0,
     rows,
   };
@@ -214,7 +215,7 @@ export default function CampaignVerifyPage({ params }) {
       await fetch(`/api/campaigns/${params.id}`, {
         method:  'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ status: 'ard' }),
+        body:    JSON.stringify({ status: 'pdl' }),
       });
       onNav('/admin/campaigns/' + params.id);
     } catch {
