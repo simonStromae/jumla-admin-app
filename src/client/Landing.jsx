@@ -666,8 +666,9 @@ function JHero({ onBook, onNav, content }) {
         }
         #jhero .jh-estimate { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 16px; font-weight: 800; color: #0B1220; white-space: nowrap; }
         #jhero .jh-est-sub { font-size: 10px; color: #9CA3AF; }
-        #jhero .jh-cta { flex-shrink: 0; margin-left: 16px; background: linear-gradient(135deg, #00B4D8, #1B4FD8); color: white; border: none; border-radius: 14px; padding: 16px 28px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; transition: opacity .15s, transform .15s; white-space: nowrap; }
+        #jhero .jh-cta { width: 100%; background: linear-gradient(135deg, #00B4D8, #1B4FD8); color: white; border: none; border-radius: 14px; padding: 17px 28px; font-size: 16px; font-weight: 700; cursor: pointer; font-family: inherit; transition: opacity .15s, transform .15s; }
         #jhero .jh-cta:hover { opacity: .92; transform: translateY(-1px); }
+        #jhero .jh-cta-row { padding: 12px 20px 20px; }
 
         #jhero .jh-hint { margin-top: 16px; font-size: 12px; color: rgba(255,255,255,.45); }
         #jhero .jh-hint a { color: rgba(255,255,255,.65); text-decoration: underline; cursor: pointer; }
@@ -680,7 +681,7 @@ function JHero({ onBook, onNav, content }) {
         #jhero .jh-item-num-badge { font-size: 10px; font-weight: 700; color: #9CA3AF; background: #F3F4F6; border-radius: 10px; padding: 2px 7px; display: inline-block; }
         #jhero .jh-item-rm { background: none; border: none; cursor: pointer; color: #D1D5DB; font-size: 18px; padding: 4px 6px; line-height: 1; border-radius: 6px; transition: color .15s; flex-shrink: 0; margin-left: 12px; }
         #jhero .jh-item-rm:hover { color: #EF4444; }
-        #jhero .jh-add-row { padding: 10px 20px 16px; }
+        #jhero .jh-add-row { padding: 10px 20px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
         #jhero .jh-add-btn { display: inline-flex; align-items: center; gap: 6px; background: none; border: none; cursor: pointer; font-size: 13px; font-weight: 600; color: #00B4D8; font-family: inherit; padding: 4px 0; transition: opacity .15s; }
         #jhero .jh-add-btn:hover { opacity: .75; }
         @media (max-width: 860px) {
@@ -693,7 +694,7 @@ function JHero({ onBook, onNav, content }) {
           #jhero .jh-sep { display: none; }
           #jhero .jh-field { padding: 0; border-bottom: 1px solid #F3F4F6; padding-bottom: 14px; }
           #jhero .jh-field:last-of-type { border-bottom: none; }
-          #jhero .jh-cta { margin-left: 0; width: 100%; }
+          #jhero .jh-cta-row { padding: 10px 20px 20px; }
         }
         @media (max-width: 540px) {
           #jhero .jh-h1 { font-size: 36px; }
@@ -779,23 +780,6 @@ function JHero({ onBook, onNav, content }) {
               </select>
             </div>
 
-            {estimate !== null && !isSea && (
-              <>
-                <div className="jh-sep" />
-                <div className="jh-field" style={{ flex: '0 0 auto' }}>
-                  <div className="jh-flabel">Estimation totale</div>
-                  <div className="jh-estimate">{estimate} <span style={{ fontSize: 11, fontWeight: 600, color: '#6B7280' }}>{currency}</span></div>
-                  <div className="jh-est-sub">{transit} · {items.length} article{items.length > 1 ? 's' : ''}</div>
-                </div>
-              </>
-            )}
-
-            <button className="jh-cta" onClick={() => {
-              try { sessionStorage.setItem('sim_data', JSON.stringify({ lines: items.map((it, idx) => ({ id: idx + 1, cat: it.cat, weight: it.weight })), routeId: route?.id })); } catch {}
-              onBook();
-            }}>
-              {estimate !== null && !isSea ? 'Réserver →' : 'Estimer →'}
-            </button>
           </div>
 
           {/* Extra articles (article 2+) — même colonnes que l'article 1 */}
@@ -838,10 +822,27 @@ function JHero({ onBook, onNav, content }) {
             </div>
           )}
 
-          {/* Add article button */}
+          {/* Add article + estimation inline */}
           <div className="jh-add-row">
             <button className="jh-add-btn" onClick={addItem}>
               <span style={{ fontSize: 16, lineHeight: 1 }}>+</span> Ajouter un article
+            </button>
+            {estimate !== null && !isSea && (
+              <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                <div className="jh-flabel">Estimation totale</div>
+                <div className="jh-estimate">{estimate} <span style={{ fontSize: 11, fontWeight: 600, color: '#6B7280' }}>{currency}</span></div>
+                <div className="jh-est-sub">{transit} · {items.length} article{items.length > 1 ? 's' : ''}</div>
+              </div>
+            )}
+          </div>
+
+          {/* CTA pleine largeur */}
+          <div className="jh-cta-row">
+            <button className="jh-cta" onClick={() => {
+              try { sessionStorage.setItem('sim_data', JSON.stringify({ lines: items.map((it, idx) => ({ id: idx + 1, cat: it.cat, weight: it.weight })), routeId: route?.id })); } catch {}
+              onBook();
+            }}>
+              {estimate !== null && !isSea ? 'Réserver →' : 'Estimer →'}
             </button>
           </div>
         </div>
