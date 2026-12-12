@@ -21,7 +21,8 @@ function saveAddresses(list) {
 }
 
 const fieldStyle = { marginBottom: 14 };
-const btnGhost = { padding: '7px 14px', borderRadius: 8, border: '1px solid var(--border)', fontWeight: 600, fontSize: 12.5, cursor: 'pointer', background: 'transparent', color: 'var(--ink-600)' };
+const alertBad = { padding: '10px 14px', borderRadius: 8, background: 'var(--bad-50)', border: '1px solid var(--bad-100)', color: 'var(--bad-700)', fontSize: 13 };
+const btnDanger = { padding: '7px 14px', borderRadius: 8, border: '1px solid var(--bad-200)', fontWeight: 600, fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 };
 
 const UPGRADE_TYPE_LABELS = {
   commercial: 'Commercial',
@@ -237,13 +238,13 @@ export default function ClientProfile() {
   };
 
   return (
-    <div style={{ maxWidth: 640, margin: '0 auto' }}>
+    <div style={{ maxWidth: 640, margin: '0 auto', padding: '0 0 40px' }}>
       <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--ink-900)', marginBottom: 24 }}>
         {t('profile.title')}
       </div>
 
       {/* Card 1 — info */}
-      <div className="card">
+      <div className="card" style={{ padding: 24, marginBottom: 16 }}>
         <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)', marginBottom: 18 }}>{t('profile.info.title')}</div>
         {profileLoading ? (
           <div style={{ fontSize: 13, color: 'var(--ink-400)' }}>{t('loading')}</div>
@@ -309,7 +310,7 @@ export default function ClientProfile() {
 
       {/* Card 1b — Upgrade request (standard clients only) */}
       {clientType !== 'partenaire' && clientType !== 'commercial' && upgradeRequest !== undefined && (
-        <div className="card">
+        <div className="card" style={{ padding: 24, marginBottom: 16 }}>
           <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)', marginBottom: 14 }}>
             Compte professionnel
           </div>
@@ -332,7 +333,7 @@ export default function ClientProfile() {
           {upgradeRequest === null && showUpgradeForm && (
             <form onSubmit={handleUpgradeSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink-500)', display: 'block', marginBottom: 6 }}>Type de compte souhaité</label>
+                <label className="form__label">Type de compte souhaite</label>
                 <div style={{ display: 'flex', gap: 10 }}>
                   {[['commercial','Commercial'],['partenaire','Partenaire / Groupeur']].map(([k, l]) => (
                     <button key={k} type="button" onClick={() => setUpgradeType(k)} style={{
@@ -346,26 +347,27 @@ export default function ClientProfile() {
                 </div>
               </div>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink-500)', display: 'block', marginBottom: 5 }}>
+                <label className="form__label">
                   Raison sociale <span style={{ fontWeight: 400, color: 'var(--ink-400)' }}>(optionnel)</span>
                 </label>
                 <input
+                  className="input"
                   value={upgradeCompany}
                   onChange={e => setUpgradeCompany(e.target.value)}
                   placeholder="Ex : SARL Logistique Douala"
-                  style={{ width: '100%', padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 10, fontSize: 14, boxSizing: 'border-box', outline: 'none' }}
                 />
               </div>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink-500)', display: 'block', marginBottom: 5 }}>
+                <label className="form__label">
                   Adresse de facturation <span style={{ fontWeight: 400, color: 'var(--ink-400)' }}>(optionnel)</span>
                 </label>
                 <textarea
+                  className="textarea"
                   value={upgradeBilling}
                   onChange={e => setUpgradeBilling(e.target.value)}
                   placeholder="Ex : BP 1234, Douala, Cameroun"
-                  rows={2}
-                  style={{ width: '100%', padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 10, fontSize: 14, resize: 'none', boxSizing: 'border-box', outline: 'none' }}
+                  rows={3}
+                  style={{ minHeight: 'unset', resize: 'none' }}
                 />
               </div>
               {upgradeMsg && (
@@ -374,11 +376,11 @@ export default function ClientProfile() {
                 </div>
               )}
               <div style={{ display: 'flex', gap: 10 }}>
-                <button type="button" onClick={() => setShowUpgradeForm(false)} style={{ padding: '10px 16px', borderRadius: 10, border: '1px solid var(--border)', background: 'white', color: 'var(--ink-600)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
+                <button type="button" onClick={() => setShowUpgradeForm(false)} className="btn btn--ghost">
                   Annuler
                 </button>
                 <button type="submit" disabled={upgradeSaving} className="btn btn--brand" style={{ flex: 1 }}>
-                  {upgradeSaving ? 'Envoi…' : 'Envoyer la demande'}
+                  {upgradeSaving ? 'Envoi...' : 'Envoyer la demande'}
                 </button>
               </div>
             </form>
@@ -441,7 +443,7 @@ export default function ClientProfile() {
 
       {/* Card 1c — Partner pricing (read-only, partners only) */}
       {clientType === 'partenaire' && partnerPricing && (
-        <div className="card">
+        <div className="card" style={{ padding: 24, marginBottom: 16 }}>
           <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)', marginBottom: 18 }}>Tarification partenaire</div>
           {partnerPricing.rateCadPerKg == null ? (
             <div style={{ fontSize: 13, color: 'var(--ink-400)', padding: '8px 0' }}>
@@ -483,12 +485,12 @@ export default function ClientProfile() {
       )}
 
       {/* Card 2 — Addresses */}
-      <div className="card">
+      <div className="card" style={{ padding: 24, marginBottom: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-          <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)', marginBottom: 18 }}>{t('profile.addresses.title')}</div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{t('profile.addresses.title')}</div>
           <button
             type="button"
-            style={{ ...btnGhost, height: 30, fontSize: 12 }}
+            className="btn btn--ghost btn--sm"
             onClick={() => setShowAddrForm(v => !v)}
           >
             <I.Plus style={{ width: 12, height: 12 }} />
@@ -595,12 +597,12 @@ export default function ClientProfile() {
       </div>
 
       {/* Card 3 — Recipients */}
-      <div className="card">
+      <div className="card" style={{ padding: 24, marginBottom: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-          <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)', marginBottom: 18 }}>{t('profile.recipients.title')}</div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)' }}>{t('profile.recipients.title')}</div>
           <button
             type="button"
-            style={{ ...btnGhost, height: 30, fontSize: 12 }}
+            className="btn btn--ghost btn--sm"
             onClick={() => setShowRecipForm(v => !v)}
           >
             <I.Plus style={{ width: 12, height: 12 }} />
@@ -685,7 +687,7 @@ export default function ClientProfile() {
       </div>
 
       {/* Card 4 — Security */}
-      <div className="card">
+      <div className="card" style={{ padding: 24, marginBottom: 16 }}>
         <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)', marginBottom: 18 }}>{t('profile.security.title')}</div>
         <form onSubmit={handlePasswordChange}>
           <div style={fieldStyle}>
@@ -739,7 +741,7 @@ export default function ClientProfile() {
       </div>
 
       {/* Card 5 — Danger */}
-      <div className="card">
+      <div className="card" style={{ padding: 24 }}>
         <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)', marginBottom: 18 }}>{t('profile.danger.title')}</div>
         <div style={{ fontSize: 13, color: 'var(--ink-500)', marginBottom: 16 }}>
           {t('profile.danger.logoutHint')}
