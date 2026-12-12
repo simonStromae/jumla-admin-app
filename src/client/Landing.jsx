@@ -647,28 +647,25 @@ function JHero({ onBook, onNav, content }) {
         #jhero .jh-sub { font-size: 18px; color: rgba(255,255,255,.60); line-height: 1.65; max-width: 480px; margin: 0 0 48px; }
 
         /* ── Horizontal form bar ── */
-        #jhero .jh-card-wrap { width: 100%; max-width: 860px; }
-        #jhero .jh-tabs { display: flex; gap: 4px; padding: 0 2px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+        #jhero .jh-card-wrap { width: 100%; max-width: 900px; }
+        #jhero .jh-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 4px; margin: 0; overflow-x: auto; scrollbar-width: none; }
         #jhero .jh-tabs::-webkit-scrollbar { display: none; }
-        #jhero .jh-tab { flex-shrink: 0; display: flex; align-items: center; gap: 6px; padding: 10px 18px; font-size: 13px; font-weight: 600; color: rgba(255,255,255,.60); border: none; background: rgba(255,255,255,.12); backdrop-filter: blur(4px); cursor: pointer; border-radius: 10px 10px 0 0; white-space: nowrap; font-family: inherit; transition: background .15s, color .15s; }
+        #jhero .jh-tab { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 18px; font-size: 13px; font-weight: 600; color: rgba(255,255,255,.60); border: none; background: rgba(255,255,255,.12); backdrop-filter: blur(4px); cursor: pointer; border-radius: 10px 10px 0 0; white-space: nowrap; font-family: inherit; transition: background .15s, color .15s; }
         #jhero .jh-tab:hover { background: rgba(255,255,255,.20); color: white; }
         #jhero .jh-tab.active { background: white; color: #111827; }
-        #jhero .jh-bar { background: white; border-radius: 20px; box-shadow: 0 24px 80px rgba(0,0,0,.35); overflow: hidden; width: 100%; }
+        #jhero .jh-bar { background: white; border-radius: 0 0 10px 10px; box-shadow: 0 24px 80px rgba(0,0,0,.35); overflow: hidden; width: 100%; }
 
-        #jhero .jh-fields-row { display: flex; align-items: center; padding: 20px 20px 20px; gap: 0; }
         #jhero .jh-field { display: flex; flex-direction: column; gap: 4px; flex: 1; padding: 0 16px; }
-        #jhero .jh-field:first-child { padding-left: 20px; }
         #jhero .jh-sep { width: 1px; height: 40px; background: #F3F4F6; flex-shrink: 0; }
-        #jhero .jh-route-row { display: flex; align-items: center; gap: 6px; }
-        #jhero .jh-city { font-weight: 700; font-size: 15px; color: #111827; white-space: nowrap; }
-        #jhero .jh-arrow { color: #00B4D8; font-weight: 700; font-size: 13px; }
         #jhero input[type="number"].jh-input, #jhero select.jh-input {
           border: none; background: transparent; font-size: 15px; font-weight: 600; color: #111827;
           font-family: inherit; outline: none; width: 100%; padding: 2px 0; cursor: pointer;
         }
         #jhero .jh-estimate { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 16px; font-weight: 800; color: #0B1220; white-space: nowrap; }
         #jhero .jh-est-sub { font-size: 10px; color: #9CA3AF; }
-        #jhero .jh-cta { width: 100%; background: linear-gradient(135deg, #00B4D8, #1B4FD8); color: white; border: none; border-radius: 14px; padding: 17px 28px; font-size: 16px; font-weight: 700; cursor: pointer; font-family: inherit; transition: opacity .15s, transform .15s; }
+        #jhero .jh-estimate-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 20px 0; gap: 12px; }
+        #jhero .jh-estimate-val { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 20px; font-weight: 800; color: #0B1220; }
+        #jhero .jh-cta { width: 100%; background: linear-gradient(135deg, #00B4D8, #1B4FD8); color: white; border: none; border-radius: 10px; padding: 17px 28px; font-size: 16px; font-weight: 700; cursor: pointer; font-family: inherit; transition: opacity .15s, transform .15s; }
         #jhero .jh-cta:hover { opacity: .92; transform: translateY(-1px); }
         #jhero .jh-cta-row { padding: 12px 20px 20px; }
 
@@ -677,7 +674,7 @@ function JHero({ onBook, onNav, content }) {
 
         /* ── Extra articles ── */
         #jhero .jh-flabel { font-size: 10px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #9CA3AF; text-align: left; }
-        #jhero .jh-items { border-top: 1px solid #F3F4F6; }
+        #jhero .jh-items { padding-top: 12px; }
         #jhero .jh-item-row { display: flex; align-items: center; gap: 0; padding: 10px 20px; border-bottom: 1px solid #F3F4F6; }
         #jhero .jh-item-row:last-child { border-bottom: none; }
         #jhero .jh-item-num-badge { font-size: 10px; font-weight: 700; color: #9CA3AF; background: #F3F4F6; border-radius: 10px; padding: 2px 7px; display: inline-block; }
@@ -692,13 +689,12 @@ function JHero({ onBook, onNav, content }) {
 
         @media (max-width: 860px) {
           #jhero .jh-body { padding: 80px 16px 60px; }
-          #jhero .jh-bar { border-radius: 0 16px 16px 16px; }
-          #jhero .jh-tabs { padding: 0; gap: 3px; }
+          #jhero .jh-bar { border-radius: 0 0 10px 10px; }
+          #jhero .jh-tabs { gap: 3px; }
           #jhero .jh-tab { padding: 9px 14px; font-size: 12px; }
-          #jhero .jh-fields-row { flex-direction: column; align-items: stretch; gap: 16px; padding: 20px; }
           #jhero .jh-sep { display: none; }
-          #jhero .jh-field { padding: 0; border-bottom: 1px solid #F3F4F6; padding-bottom: 14px; }
-          #jhero .jh-field:last-of-type { border-bottom: none; }
+          #jhero .jh-item-row { flex-wrap: wrap; gap: 10px; padding: 10px 16px; }
+          #jhero .jh-field { padding: 0 8px; }
           #jhero .jh-cta-row { padding: 10px 20px 20px; }
           #jhero .jh-add-row { padding: 10px 16px 0; }
           #jhero .jh-cta-row { padding: 10px 16px 20px; }
@@ -749,89 +745,61 @@ function JHero({ onBook, onNav, content }) {
             ))}
           </div>
           <div className="jh-bar">
-          <div className="jh-fields-row">
+          {/* Tous les articles dans la même structure */}
+          <div className="jh-items">
+            {items.map((it, i) => (
+              <div key={it.id} className="jh-item-row" style={{ borderTop: i === 0 ? 'none' : undefined }}>
+                <div className="jh-field" style={{ paddingLeft: 20, flex: '0 0 auto', minWidth: 60 }}>
+                  <div className="jh-flabel">Article</div>
+                  <span className="jh-item-num-badge">{i + 1}</span>
+                </div>
 
-            {/* Article 1 — Poids */}
-            <div className="jh-field">
-              <label className="jh-flabel" htmlFor="jh-weight-0">Article 1 — Poids (kg)</label>
-              <input
-                id="jh-weight-0"
-                type="number"
-                className="jh-input"
-                min="0.5"
-                step="0.5"
-                value={items[0].weight}
-                onChange={e => updateItem(items[0].id, 'weight', e.target.value)}
-              />
-            </div>
+                <div className="jh-sep" />
 
-            <div className="jh-sep" />
+                <div className="jh-field">
+                  <label className="jh-flabel">Poids (kg)</label>
+                  <input
+                    type="number" className="jh-input" min="0.5" step="0.5"
+                    value={it.weight} onChange={e => updateItem(it.id, 'weight', e.target.value)}
+                  />
+                </div>
 
-            {/* Article 1 — Catégorie */}
-            <div className="jh-field">
-              <label className="jh-flabel" htmlFor="jh-cat-0">Catégorie</label>
-              <select id="jh-cat-0" className="jh-input" value={items[0].cat} onChange={e => updateItem(items[0].id, 'cat', e.target.value)}>
-                {ITEM_CATEGORIES.map(c => (
-                  <option key={c.id} value={c.id}>{c.icon} {c.label}</option>
-                ))}
-              </select>
-            </div>
+                <div className="jh-sep" />
 
+                <div className="jh-field">
+                  <label className="jh-flabel">Catégorie</label>
+                  <select className="jh-input" value={it.cat} onChange={e => updateItem(it.id, 'cat', e.target.value)}>
+                    {ITEM_CATEGORIES.map(c => (
+                      <option key={c.id} value={c.id}>{c.icon} {c.label}</option>
+                    ))}
+                  </select>
+                </div>
+
+                {i > 0
+                  ? <button className="jh-item-rm" onClick={() => removeItem(it.id)} title="Supprimer cet article">×</button>
+                  : <div style={{ width: 36, flexShrink: 0 }} />
+                }
+              </div>
+            ))}
           </div>
 
-          {/* Extra articles (article 2+) — même colonnes que l'article 1 */}
-          {items.length > 1 && (
-            <div className="jh-items">
-              {items.slice(1).map((it, i) => (
-                <div key={it.id} className="jh-item-row">
-                  {/* Colonne numéro — même flex que colonne Trajet */}
-                  <div className="jh-field" style={{ paddingLeft: 8 }}>
-                    <div className="jh-flabel">Article</div>
-                    <span className="jh-item-num-badge">{i + 2}</span>
-                  </div>
-
-                  <div className="jh-sep" />
-
-                  {/* Poids — même colonne que article 1 */}
-                  <div className="jh-field">
-                    <label className="jh-flabel">Poids (kg)</label>
-                    <input
-                      type="number" className="jh-input" min="0.5" step="0.5"
-                      value={it.weight} onChange={e => updateItem(it.id, 'weight', e.target.value)}
-                    />
-                  </div>
-
-                  <div className="jh-sep" />
-
-                  {/* Catégorie — même colonne que article 1 */}
-                  <div className="jh-field">
-                    <label className="jh-flabel">Catégorie</label>
-                    <select className="jh-input" value={it.cat} onChange={e => updateItem(it.id, 'cat', e.target.value)}>
-                      {ITEM_CATEGORIES.map(c => (
-                        <option key={c.id} value={c.id}>{c.icon} {c.label}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <button className="jh-item-rm" onClick={() => removeItem(it.id)} title="Supprimer cet article">×</button>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Add article + estimation inline */}
+          {/* Bouton ajouter */}
           <div className="jh-add-row">
             <button className="jh-add-btn" onClick={addItem}>
               <span style={{ fontSize: 16, lineHeight: 1 }}>+</span> Ajouter un article
             </button>
-            {estimate !== null && !isSea && (
-              <div style={{ textAlign: 'right', flexShrink: 0 }}>
+          </div>
+
+          {/* Estimation toujours visible */}
+          {estimate !== null && !isSea && (
+            <div className="jh-estimate-row">
+              <div>
                 <div className="jh-flabel">Estimation totale</div>
-                <div className="jh-estimate">{estimate} <span style={{ fontSize: 11, fontWeight: 600, color: '#6B7280' }}>{currency}</span></div>
                 <div className="jh-est-sub">{transit} · {items.length} article{items.length > 1 ? 's' : ''}</div>
               </div>
-            )}
-          </div>
+              <div className="jh-estimate-val">{estimate} <span style={{ fontSize: 13, fontWeight: 600, color: '#6B7280' }}>{currency}</span></div>
+            </div>
+          )}
 
           {/* CTA pleine largeur */}
           <div className="jh-cta-row">
