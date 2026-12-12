@@ -599,12 +599,12 @@ function JChatBot() {
 }
 
 /* ─── Hero — split : photo + texte gauche / carte simulation flottante droite ─── */
+let _heroItemId = 0;
 function JHero({ onBook, onNav, content }) {
   const h = content.hero;
   const [liveRoutes, setLiveRoutes] = useState([]);
   const [activeIdx, setActiveIdx]   = useState(0);
-  const [weight, setWeight]         = useState(10);
-  const [cat, setCat]               = useState('standard');
+  const [items, setItems] = useState([{ id: ++_heroItemId, weight: 10, cat: 'standard' }]);
 
   useEffect(() => {
     fetch('/api/public/routes').then(r => r.json()).then(data => {
@@ -613,13 +613,16 @@ function JHero({ onBook, onNav, content }) {
     }).catch(() => {});
   }, []);
 
+  const updateItem = (id, field, val) => setItems(prev => prev.map(it => it.id === id ? { ...it, [field]: val } : it));
+  const addItem    = () => setItems(prev => [...prev, { id: ++_heroItemId, weight: 1, cat: 'standard' }]);
+  const removeItem = (id) => setItems(prev => prev.filter(it => it.id !== id));
+
   const route    = liveRoutes[activeIdx] ?? null;
   const isSea    = route?.fees?.transportMode === 'sea';
   const fees     = route ? routeFeesToCalcFees(route.fees) : DEFAULT_FEES;
   const currency = route?.currency ?? 'CAD';
-  const kg       = Math.max(0.5, parseFloat(weight) || 0);
-  const simItems = [{ cat, kg }];
-  const simResult = !isSea && kg > 0 ? calcPrice(simItems, fees, {}, 'expedition', null) : null;
+  const simItems = items.map(it => ({ cat: it.cat, kg: Math.max(0.5, parseFloat(it.weight) || 0) }));
+  const simResult = !isSea ? calcPrice(simItems, fees, {}, 'expedition', null) : null;
   const estimate  = simResult ? Math.round(simResult.prixClient) : null;
   const transit   = route
     ? (isSea ? `${route.transitDays ?? 45}–60 jours` : `max ${route.transitDays ?? 14} jrs`)
@@ -669,6 +672,21 @@ function JHero({ onBook, onNav, content }) {
 
         #jhero .jh-hint { margin-top: 16px; font-size: 12px; color: rgba(255,255,255,.45); }
         #jhero .jh-hint a { color: rgba(255,255,255,.65); text-decoration: underline; cursor: pointer; }
+
+        /* ── Extra articles ── */
+        #jhero .jh-items { border-top: 1px solid #F3F4F6; padding: 0 20px; }
+        #jhero .jh-item-row { display: flex; align-items: center; gap: 0; padding: 10px 0; border-bottom: 1px solid #F3F4F6; }
+        #jhero .jh-item-row:last-child { border-bottom: none; }
+        #jhero .jh-item-num { width: 22px; height: 22px; border-radius: 50%; background: #F3F4F6; font-size: 10px; font-weight: 700; color: #6B7280; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-right: 10px; }
+        #jhero .jh-item-field { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+        #jhero .jh-item-rm { background: none; border: none; cursor: pointer; color: #D1D5DB; font-size: 16px; padding: 4px 6px; line-height: 1; border-radius: 6px; transition: color .15s; flex-shrink: 0; }
+        #jhero .jh-item-rm:hover { color: #EF4444; }
+        #jhero .jh-add-row { padding: 10px 20px 16px; }
+        #jhero .jh-add-btn { display: inline-flex; align-items: center; gap: 6px; background: none; border: none; cursor: pointer; font-size: 13px; font-weight: 600; color: #00B4D8; font-family: inherit; padding: 4px 0; transition: opacity .15s; }
+        #jhero .jh-add-btn:hover { opacity: .75; }
+        @media (max-width: 860px) {
+          #jhero .jh-item-row { flex-wrap: wrap; gap: 10px; }
+        }
 
         @media (max-width: 860px) {
           #jhero .jh-bar { border-radius: 16px; }
@@ -736,26 +754,26 @@ function JHero({ onBook, onNav, content }) {
 
             <div className="jh-sep" />
 
-            {/* Weight */}
+            {/* Article 1 — Poids */}
             <div className="jh-field">
-              <label className="jh-flabel" htmlFor="jh-weight">Poids (kg)</label>
+              <label className="jh-flabel" htmlFor="jh-weight-0">Article 1 — Poids (kg)</label>
               <input
-                id="jh-weight"
+                id="jh-weight-0"
                 type="number"
                 className="jh-input"
                 min="0.5"
                 step="0.5"
-                value={weight}
-                onChange={e => setWeight(e.target.value)}
+                value={items[0].weight}
+                onChange={e => updateItem(items[0].id, 'weight', e.target.value)}
               />
             </div>
 
             <div className="jh-sep" />
 
-            {/* Category */}
+            {/* Article 1 — Catégorie */}
             <div className="jh-field">
-              <label className="jh-flabel" htmlFor="jh-cat">Catégorie</label>
-              <select id="jh-cat" className="jh-input" value={cat} onChange={e => setCat(e.target.value)}>
+              <label className="jh-flabel" htmlFor="jh-cat-0">Catégorie</label>
+              <select id="jh-cat-0" className="jh-input" value={items[0].cat} onChange={e => updateItem(items[0].id, 'cat', e.target.value)}>
                 {ITEM_CATEGORIES.map(c => (
                   <option key={c.id} value={c.id}>{c.icon} {c.label}</option>
                 ))}
@@ -766,18 +784,54 @@ function JHero({ onBook, onNav, content }) {
               <>
                 <div className="jh-sep" />
                 <div className="jh-field" style={{ flex: '0 0 auto' }}>
-                  <div className="jh-flabel">Estimation</div>
+                  <div className="jh-flabel">Estimation totale</div>
                   <div className="jh-estimate">{estimate} <span style={{ fontSize: 11, fontWeight: 600, color: '#6B7280' }}>{currency}</span></div>
-                  <div className="jh-est-sub">{transit}</div>
+                  <div className="jh-est-sub">{transit} · {items.length} article{items.length > 1 ? 's' : ''}</div>
                 </div>
               </>
             )}
 
             <button className="jh-cta" onClick={() => {
-              try { sessionStorage.setItem('sim_data', JSON.stringify({ lines: [{ id: 1, cat, weight }], routeId: route?.id })); } catch {}
+              try { sessionStorage.setItem('sim_data', JSON.stringify({ lines: items.map((it, idx) => ({ id: idx + 1, cat: it.cat, weight: it.weight })), routeId: route?.id })); } catch {}
               onBook();
             }}>
               {estimate !== null && !isSea ? 'Réserver →' : 'Estimer →'}
+            </button>
+          </div>
+
+          {/* Extra articles (article 2+) */}
+          {items.length > 1 && (
+            <div className="jh-items">
+              {items.slice(1).map((it, i) => (
+                <div key={it.id} className="jh-item-row">
+                  <div className="jh-item-num">{i + 2}</div>
+                  <div className="jh-item-field" style={{ marginRight: 12 }}>
+                    <div className="jh-flabel">Poids (kg)</div>
+                    <input
+                      type="number" className="jh-input" min="0.5" step="0.5"
+                      value={it.weight} onChange={e => updateItem(it.id, 'weight', e.target.value)}
+                      style={{ fontSize: 14 }}
+                    />
+                  </div>
+                  <div className="jh-sep" style={{ marginRight: 12 }} />
+                  <div className="jh-item-field">
+                    <div className="jh-flabel">Catégorie</div>
+                    <select className="jh-input" value={it.cat} onChange={e => updateItem(it.id, 'cat', e.target.value)} style={{ fontSize: 14 }}>
+                      {ITEM_CATEGORIES.map(c => (
+                        <option key={c.id} value={c.id}>{c.icon} {c.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <button className="jh-item-rm" onClick={() => removeItem(it.id)} title="Supprimer">×</button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Add article button */}
+          <div className="jh-add-row">
+            <button className="jh-add-btn" onClick={addItem}>
+              <span style={{ fontSize: 16, lineHeight: 1 }}>+</span> Ajouter un article
             </button>
           </div>
         </div>
