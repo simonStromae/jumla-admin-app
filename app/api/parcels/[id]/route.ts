@@ -54,6 +54,10 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       notifyTarget: true,
       notifyPhone: true,
       notifyEmail: true,
+      driverId: true,
+      recipName: true,
+      recipCity: true,
+      recipAddress: true,
       campaign: { select: { status: true, route: { select: { fees: true, destination: true } } } },
       client: { select: { name: true, email: true, phone: true } },
     },
@@ -237,6 +241,39 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
         url:   `/client/colis/${params.id}`,
         tag:   `parcel-status-${params.id}`,
       }).catch(() => {});
+    }
+  }
+
+  // Notify driver when newly assigned
+  const newDriverId = driverId !== undefined ? (driverId || null) : undefined;
+  const driverChanged = newDriverId !== undefined && newDriverId !== null && newDriverId !== existing?.driverId;
+  if (driverChanged) {
+    const driver = await prisma.user.findUnique({
+      where: { id: newDriverId as string },
+      select: { id: true, name: true, phone: true },
+    });
+    if (driver) {
+      const driverFirstName = (driver.name ?? 'Livreur').split(' ')[0];
+      const trackCode = existing?.trackingCode ?? params.id;
+      const driverVars = {
+        first_name:   driverFirstName,
+        parcel_code:  trackCode,
+        recip_name:   existing?.recipName   ?? 'Non renseigné',
+        recip_city:   existing?.recipCity   ?? '',
+        recip_address: existing?.recipAddress ?? '',
+      };
+      if (driver.phone) {
+        renderWaTemplate('auto_driver_assigned', driverVars)
+          .then(msg => sendWhatsappNotification(driver.phone!, msg, params.id, 'auto_driver_assigned', driverVars))
+          .catch(() => {});
+      }
+      createNotification(
+        driver.id,
+        'driver_assigned',
+        `Nouveau colis — ${trackCode}`,
+        `Un colis vous a été assigné : ${trackCode}${existing?.recipCity ? ' — ' + existing.recipCity : ''}.`,
+        params.id,
+      ).catch(() => {});
     }
   }
 

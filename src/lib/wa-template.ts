@@ -275,6 +275,21 @@ Passe ci nécessaire : {payment_password}
 ⚠️ Sans paiement reçu, l'expédition ne pourra pas être complétée.`,
   },
 
+  auto_driver_assigned: {
+    label:   'Nouveau colis assigné (livreur)',
+    trigger: "Déclenché quand un admin assigne un colis à un livreur",
+    vars:    ['{first_name}', '{parcel_code}', '{recip_name}', '{recip_city}', '{recip_address}'],
+    body:
+`Bonjour {first_name} 👋
+
+Nouveau colis à livrer : *{parcel_code}*
+
+📦 Destinataire : {recip_name}
+📍 Adresse : {recip_address}, {recip_city}
+
+Connectez-vous à l'appli Jumla Livreur pour prendre en charge ce colis.`,
+  },
+
   agent_whatsapp_ready: {
     label:   'Message agent — Colis prêt',
     trigger: "Pré-rempli dans le bouton WhatsApp de la fiche colis (page agent) — l'agent peut le modifier avant d'envoyer",
