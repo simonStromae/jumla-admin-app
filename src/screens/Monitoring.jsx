@@ -19,13 +19,43 @@ const SERVICE_ICONS = {
   cron_reengage:  I.Refresh,
 };
 
-function ServiceCard({ service }) {
+const FIX_HINTS = {
+  cron_reminders: {
+    warn: 'Ajouter CRON_SECRET dans les variables d\'environnement Vercel (Parametes > Environment Variables). Ce secret securise les appels aux routes /api/cron/*.',
+  },
+  cron_reengage: {
+    warn: 'Ajouter CRON_SECRET dans les variables d\'environnement Vercel. Meme secret que pour cron_reminders.',
+  },
+  resend: {
+    unconfigured: 'Ajouter RESEND_API_KEY dans les variables d\'environnement Vercel pour activer les notifications email.',
+    error: 'Verifier la validite de la cle RESEND_API_KEY dans les variables d\'environnement Vercel.',
+  },
+  twilio: {
+    unconfigured: 'Configurer les cles Twilio dans Admin > Parametres > Notifications WhatsApp.',
+    error: 'Verifier les cles Twilio dans Admin > Parametres > Notifications WhatsApp.',
+  },
+  authnet: {
+    unconfigured: 'Configurer les identifiants Authorize.Net dans Admin > Parametres > Paiements.',
+    error: 'Verifier les identifiants Authorize.Net dans Admin > Parametres > Paiements.',
+  },
+  migrations: {
+    error: 'Une migration a ete annulee. Verifier les logs Vercel et relancer prisma migrate deploy si necessaire.',
+    warn: 'Une migration n\'a pas pu s\'appliquer. Verifier les logs de deploiement Vercel.',
+  },
+};
+
+function ServiceCard({ service, onSelect }) {
   const cfg = STATUS_CONFIG[service.status] ?? STATUS_CONFIG.error;
   const StatusIcon = cfg.icon;
   const SvcIcon = SERVICE_ICONS[service.id] ?? I.Activity;
 
   return (
-    <div className="monitoring-card" data-status={service.status}>
+    <button
+      className="monitoring-card monitoring-card--clickable"
+      data-status={service.status}
+      onClick={() => onSelect(service)}
+      type="button"
+    >
       <div className="monitoring-card__top">
         <div className="monitoring-card__svc-icon">
           <SvcIcon width={16} height={16} />
@@ -53,6 +83,136 @@ function ServiceCard({ service }) {
       {service.detail && (
         <div className="monitoring-card__detail">{service.detail}</div>
       )}
+
+      <div className="monitoring-card__hint">Voir le detail &rsaquo;</div>
+    </button>
+  );
+}
+
+function DetailRow({ label, value, mono }) {
+  return (
+    <div className="monitoring-detail-row">
+      <span className="monitoring-detail-row__label">{label}</span>
+      <span className={`monitoring-detail-row__value${mono ? ' monitoring-detail-row__value--mono' : ''}`}>{value}</span>
+    </div>
+  );
+}
+
+function ServiceDrawer({ service, onClose }) {
+  const cfg = STATUS_CONFIG[service.status] ?? STATUS_CONFIG.error;
+  const StatusIcon = cfg.icon;
+  const SvcIcon = SERVICE_ICONS[service.id] ?? I.Activity;
+  const hint = FIX_HINTS[service.id]?.[service.status];
+
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return (
+    <div className="drawer-backdrop" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="drawer monitoring-drawer">
+        <div className="drawer__head">
+          <div className="monitoring-drawer__icon" data-status={service.status}>
+            <SvcIcon width={18} height={18} />
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--ink-900)' }}>{service.label}</div>
+            <div style={{ marginTop: 4 }}>
+              <span className="monitoring-card__status-badge" data-status={service.status} style={{ display: 'inline-flex' }}>
+                <StatusIcon width={10} height={10} />
+                {cfg.label}
+              </span>
+            </div>
+          </div>
+          <button className="btn btn--ghost btn--icon" onClick={onClose} type="button" style={{ flexShrink: 0 }}>
+            <I.Cross width={16} height={16} />
+          </button>
+        </div>
+
+        <div className="drawer__body" style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
+
+          <div className="monitoring-detail-section">
+            <div className="monitoring-detail-section__title">Metriques</div>
+            {service.latencyMs != null && (
+              <DetailRow label="Latence" value={`${service.latencyMs} ms`} />
+            )}
+            {service.detail && (
+              <DetailRow label="Statut" value={service.detail} />
+            )}
+            {!service.latencyMs && !service.detail && (
+              <div style={{ fontSize: 13, color: 'var(--ink-400)' }}>Aucune metrique disponible.</div>
+            )}
+          </div>
+
+          {service.extra && (
+            <div className="monitoring-detail-section">
+              <div className="monitoring-detail-section__title">Informations</div>
+
+              {service.extra.schedule && (
+                <DetailRow label="Planification" value={service.extra.schedule} mono />
+              )}
+              {service.extra.path && (
+                <DetailRow label="Route" value={service.extra.path} mono />
+              )}
+
+              {service.extra.recent && service.extra.recent.length > 0 && (
+                <div>
+                  <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--ink-400)', textTransform: 'uppercase', letterSpacing: '.5px', marginBottom: 6 }}>
+                    Dernieres migrations appliquees
+                  </div>
+                  {service.extra.recent.map((name) => (
+                    <div key={name} className="monitoring-migration-row">
+                      <I.Check width={12} height={12} style={{ color: 'var(--ok-500)', flexShrink: 0 }} />
+                      <span>{name}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {service.extra.failed && service.extra.failed.length > 0 && (
+                <div>
+                  <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--warn-600)', textTransform: 'uppercase', letterSpacing: '.5px', marginBottom: 6 }}>
+                    Migrations echouees
+                  </div>
+                  {service.extra.failed.map((name) => (
+                    <div key={name} className="monitoring-migration-row monitoring-migration-row--warn">
+                      <I.Alert width={12} height={12} style={{ flexShrink: 0 }} />
+                      <span>{name}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {service.extra.rolledBack && service.extra.rolledBack.length > 0 && (
+                <div>
+                  <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--bad-600)', textTransform: 'uppercase', letterSpacing: '.5px', marginBottom: 6 }}>
+                    Migrations annulees
+                  </div>
+                  {service.extra.rolledBack.map((name) => (
+                    <div key={name} className="monitoring-migration-row monitoring-migration-row--error">
+                      <I.Cross width={12} height={12} style={{ flexShrink: 0 }} />
+                      <span>{name}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {hint && (
+            <div className="monitoring-fix-hint">
+              <div className="monitoring-fix-hint__title">
+                <I.Alert width={13} height={13} />
+                Comment corriger
+              </div>
+              <div className="monitoring-fix-hint__body">{hint}</div>
+            </div>
+          )}
+
+        </div>
+      </div>
     </div>
   );
 }
@@ -153,6 +313,7 @@ export default function MonitoringScreen() {
   const [data, setData]       = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState(null);
+  const [selected, setSelected] = useState(null);
 
   const refresh = useCallback(() => {
     setLoading(true);
@@ -194,12 +355,18 @@ export default function MonitoringScreen() {
         <>
           <OverallBanner overall={data.overall} checkedAt={data.checkedAt} onRefresh={refresh} loading={loading} />
           <div className="monitoring-grid">
-            {(data.services ?? []).map(s => <ServiceCard key={s.id} service={s} />)}
+            {(data.services ?? []).map(s => (
+              <ServiceCard key={s.id} service={s} onSelect={setSelected} />
+            ))}
           </div>
         </>
       )}
 
       <ErrorLogSection />
+
+      {selected && (
+        <ServiceDrawer service={selected} onClose={() => setSelected(null)} />
+      )}
     </div>
   );
 }
