@@ -609,7 +609,15 @@ function JHero({ onBook, onNav, content }) {
   useEffect(() => {
     fetch('/api/public/routes').then(r => r.json()).then(data => {
       const active = Array.isArray(data) ? data : data.routes ?? [];
-      setLiveRoutes(active);
+      const sorted = active.slice().sort((a, b) => {
+        const aLabel = (a.label ?? `${a.origin} -> ${a.destination}`).toLowerCase();
+        const bLabel = (b.label ?? `${b.origin} -> ${b.destination}`).toLowerCase();
+        const aDouala = aLabel.startsWith('douala') ? 0 : 1;
+        const bDouala = bLabel.startsWith('douala') ? 0 : 1;
+        if (aDouala !== bDouala) return aDouala - bDouala;
+        return aLabel.localeCompare(bLabel);
+      });
+      setLiveRoutes(sorted);
     }).catch(() => {});
   }, []);
 
@@ -648,9 +656,9 @@ function JHero({ onBook, onNav, content }) {
 
         /* ── Horizontal form bar ── */
         #jhero .jh-card-wrap { width: 100%; max-width: 900px; }
-        #jhero .jh-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 4px; margin: 0; overflow-x: auto; scrollbar-width: none; }
+        #jhero .jh-tabs { display: flex; flex-wrap: nowrap; gap: 4px; margin: 0; overflow-x: auto; scrollbar-width: none; }
         #jhero .jh-tabs::-webkit-scrollbar { display: none; }
-        #jhero .jh-tab { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 18px; font-size: 13px; font-weight: 600; color: rgba(255,255,255,.60); border: none; background: rgba(255,255,255,.12); backdrop-filter: blur(4px); cursor: pointer; border-radius: 10px 10px 0 0; white-space: nowrap; font-family: inherit; transition: background .15s, color .15s; }
+        #jhero .jh-tab { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 18px; font-size: 13px; font-weight: 600; color: rgba(255,255,255,.60); border: none; background: rgba(255,255,255,.12); backdrop-filter: blur(4px); cursor: pointer; border-radius: 10px 10px 0 0; white-space: nowrap; font-family: inherit; transition: background .15s, color .15s; flex-shrink: 0; }
         #jhero .jh-tab:hover { background: rgba(255,255,255,.20); color: white; }
         #jhero .jh-tab.active { background: white; color: #111827; }
         #jhero .jh-bar { background: white; border-radius: 0 0 10px 10px; box-shadow: 0 24px 80px rgba(0,0,0,.35); overflow: hidden; width: 100%; }
@@ -813,12 +821,7 @@ function JHero({ onBook, onNav, content }) {
           </div>{/* /jh-bar */}
         </div>{/* /jh-card-wrap */}
 
-        <p className="jh-hint">
-          Estimation indicative ·{' '}
-          <a onClick={() => document.getElementById('jest')?.scrollIntoView({ behavior: 'smooth' })}>
-            Simulateur détaillé ↓
-          </a>
-        </p>
+        <p className="jh-hint">Estimation indicative</p>
       </div>
     </section>
   );
