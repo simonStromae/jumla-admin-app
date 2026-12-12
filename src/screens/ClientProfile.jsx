@@ -21,6 +21,7 @@ function saveAddresses(list) {
 }
 
 const fieldStyle = { marginBottom: 14 };
+const btnGhost = { padding: '7px 14px', borderRadius: 8, border: '1px solid var(--border)', fontWeight: 600, fontSize: 12.5, cursor: 'pointer', background: 'transparent', color: 'var(--ink-600)' };
 
 export default function ClientProfile() {
   const t = useT();
