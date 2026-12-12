@@ -10,11 +10,22 @@ function get(obj, path) {
   return val !== undefined ? val : path;
 }
 
-function detectLocale() {
+function getSavedLocale() {
   try {
     const m = document.cookie.match(/(?:^|;\s*)locale=([^;]+)/);
     const saved = m?.[1];
     if (saved === 'fr' || saved === 'en') return saved;
+  } catch {}
+  return null;
+}
+
+async function detectLocale() {
+  const saved = getSavedLocale();
+  if (saved) return saved;
+  try {
+    const res = await fetch('/api/geo-locale');
+    const data = await res.json();
+    if (data.locale === 'fr' || data.locale === 'en') return data.locale;
   } catch {}
   try {
     return (navigator.language || 'fr').startsWith('fr') ? 'fr' : 'en';
@@ -32,8 +43,7 @@ export function LocaleProvider({ children }) {
   const [locale, setLocale_] = useState('fr');
 
   useEffect(() => {
-    const detected = detectLocale();
-    setLocale_(detected);
+    detectLocale().then((detected) => setLocale_(detected));
   }, []);
 
   const setLocale = useCallback((loc) => {
