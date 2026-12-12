@@ -130,7 +130,7 @@ export function Sidebar({ route, onNav }) {
   const { data: session } = useSession();
   const { logoIconUrl, logoIconSize } = useCompanyAssets();
   const t = useAdminT();
-  const [stats, setStats] = useState({ campaigns: 0, clients: 0, verifyPending: 0, unpaidPayments: 0, upgradeRequestsPending: 0 });
+  const [stats, setStats] = useState({ campaigns: 0, clients: 0, verifyPending: 0, unpaidPayments: 0, upgradeRequestsPending: 0, reclamationsPending: 0 });
 
   useEffect(() => {
     fetch('/api/stats/sidebar').then(r => r.json()).then(setStats).catch(() => {});
@@ -160,8 +160,9 @@ export function Sidebar({ route, onNav }) {
     { id: 'partenaires', label: t.nav.partenaires, icon: I.Building, route: '/admin/partenaires', perm: 'parcels' },
     { id: 'verify',      label: t.nav.verify,      icon: I.Check,    route: '/admin/verify',      badge: stats.verifyPending || null, perm: 'campaigns' },
     { id: 'clients',   label: t.nav.clients,    icon: I.Users,  route: '/admin/clients',   count: stats.clients || null,        perm: null },
-    { id: 'demandes',  label: t.nav.demandes,   icon: I.Check,  route: '/admin/demandes',  badge: stats.upgradeRequestsPending || null, perm: null },
-    { id: 'payments',  label: t.nav.payments,   icon: I.Wallet, route: '/admin/payments',  badge: stats.unpaidPayments || null, perm: 'payments' },
+    { id: 'demandes',      label: t.nav.demandes,      icon: I.Check,    route: '/admin/demandes',      badge: stats.upgradeRequestsPending || null, perm: null },
+    { id: 'reclamations', label: t.nav.reclamations,  icon: I.Alert,    route: '/admin/reclamations',  badge: stats.reclamationsPending || null, perm: null },
+    { id: 'payments',     label: t.nav.payments,      icon: I.Wallet,   route: '/admin/payments',      badge: stats.unpaidPayments || null, perm: 'payments' },
     { id: 'costs',     label: t.nav.costs,      icon: I.Coins,    route: '/admin/costs',                                          perm: 'costs' },
     { id: 'finance',   label: 'Finance',        icon: I.Activity, route: '/admin/finance',                                        perm: null, adminOnly: true },
     { id: 'airlines',  label: t.nav.airlines,   icon: I.Plane,    route: '/admin/airlines',                                       perm: 'campaigns' },

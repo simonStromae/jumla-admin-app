@@ -1171,6 +1171,95 @@ function SectionAutoNotif() {
   );
 }
 
+/* ── Notifications Reclamations ──────────────────────────── */
+function SectionReclamationNotif() {
+  const [email, setEmail]       = useState('');
+  const [phone, setPhone]       = useState('');
+  const [loading, setLoading]   = useState(true);
+  const [saving, setSaving]     = useState(false);
+  const [saved, setSaved]       = useState(false);
+
+  useEffect(() => {
+    setLoading(true);
+    fetch('/api/settings')
+      .then(r => r.json())
+      .then(d => {
+        setEmail(d.reclamation_notify_email ?? '');
+        setPhone(d.reclamation_notify_whatsapp ?? '');
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
+  const handleSave = async () => {
+    setSaving(true);
+    setSaved(false);
+    await fetch('/api/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        reclamation_notify_email:     email.trim(),
+        reclamation_notify_whatsapp:  phone.trim(),
+      }),
+    }).catch(() => {});
+    setSaving(false);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
+  };
+
+  return (
+    <SettingsCard title="Notifications de reclamations" sub="Recevez une alerte par e-mail et WhatsApp a chaque nouvelle reclamation client.">
+      {loading ? (
+        <div style={{ height: 60, display: 'flex', alignItems: 'center', color: 'var(--ink-400)', fontSize: 13 }}>Chargement...</div>
+      ) : (
+        <>
+          <div style={{ display: 'grid', gap: 16, marginBottom: 16 }}>
+            <div>
+              <label style={{ display: 'block', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em', color: 'var(--ink-400)', marginBottom: 6 }}>
+                Adresse e-mail de reception
+              </label>
+              <input
+                type="email"
+                className="input"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                placeholder="admin@jumla-shipping.com"
+                style={{ width: '100%', boxSizing: 'border-box' }}
+              />
+              <div style={{ fontSize: 12, color: 'var(--ink-400)', marginTop: 4 }}>
+                Si vide, utilise la valeur de la variable d'environnement RECLAMATION_EMAIL.
+              </div>
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em', color: 'var(--ink-400)', marginBottom: 6 }}>
+                Numero WhatsApp de reception
+              </label>
+              <input
+                type="tel"
+                className="input"
+                value={phone}
+                onChange={e => setPhone(e.target.value)}
+                placeholder="+1 514 000 0000"
+                style={{ width: '100%', boxSizing: 'border-box' }}
+              />
+              <div style={{ fontSize: 12, color: 'var(--ink-400)', marginTop: 4 }}>
+                Format international, ex. +15140000000. Necessite l'API WhatsApp configuree.
+              </div>
+            </div>
+          </div>
+          <button
+            onClick={handleSave}
+            disabled={saving}
+            className="btn btn--brand btn--sm"
+          >
+            {saving ? 'Enregistrement...' : saved ? 'Enregistre !' : 'Enregistrer'}
+          </button>
+        </>
+      )}
+    </SettingsCard>
+  );
+}
+
 /* ── Paramètres cargaisons ───────────────────────────────── */
 function SectionCampaigns() {
   const t = useAdminT();
@@ -2541,7 +2630,7 @@ export default function SettingsScreen({ onNav }) {
           )}
           {section === 'devises'   && <SectionDevises routes={routes} />}
           {section === 'whatsapp'  && <><SectionWhatsapp /><SectionPushSetup /><SectionWaTemplates /></>}
-          {section === 'auto'      && <><SectionPaymentReminders /><SectionAutoNotif /></>}
+          {section === 'auto'      && <><SectionPaymentReminders /><SectionAutoNotif /><SectionReclamationNotif /></>}
           {section === 'campaigns' && <SectionCampaigns />}
           {section === 'codes'     && <SectionCodes />}
           {section === 'payment'   && <SectionPaymentGateway />}
