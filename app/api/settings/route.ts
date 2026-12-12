@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/src/lib/prisma';
 import { requireAdmin, requireOnlyAdmin } from '@/src/lib/api-auth';
+import { writeAudit } from '@/src/lib/audit';
 
 export async function GET() {
   const { error } = await requireAdmin();
@@ -14,7 +15,7 @@ export async function GET() {
 }
 
 export async function PUT(req: NextRequest) {
-  const { error } = await requireOnlyAdmin();
+  const { error, session } = await requireOnlyAdmin();
   if (error) return error;
 
   const body = await req.json() as Record<string, string>;
@@ -27,5 +28,13 @@ export async function PUT(req: NextRequest) {
       })
     )
   );
+  writeAudit({
+    actorId:    session?.user?.id,
+    actorName:  session?.user?.name,
+    actorRole:  (session?.user as any)?.role,
+    action:     'settings.update',
+    meta:       { keys: Object.keys(body) },
+    ip:         req.headers.get('x-forwarded-for') ?? undefined,
+  });
   return NextResponse.json({ ok: true });
 }

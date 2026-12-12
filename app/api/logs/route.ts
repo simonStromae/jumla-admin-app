@@ -8,7 +8,7 @@ export async function GET() {
   const { error } = await requireAdmin();
   if (error) return error;
 
-  const [payments, trackingEvents, campaigns, parcels, loginLogs, upgradeRequests] = await Promise.all([
+  const [payments, trackingEvents, campaigns, parcels, loginLogs, upgradeRequests, auditLogs] = await Promise.all([
     prisma.payment.findMany({
       take: 20, orderBy: { createdAt: 'desc' },
       include: {
@@ -44,6 +44,10 @@ export async function GET() {
        JOIN users u ON u.id = r."userId"
        WHERE r.status IN ('approved', 'refused')
        ORDER BY r."createdAt" DESC LIMIT 10`,
+    ).catch(() => []),
+    (prisma as any).$queryRawUnsafe(
+      `SELECT id, "actorName", "actorRole", action, "targetType", "targetId", "targetName", meta, "createdAt"
+       FROM audit_logs ORDER BY "createdAt" DESC LIMIT 25`,
     ).catch(() => []),
   ]);
 
@@ -102,9 +106,43 @@ export async function GET() {
       kind:   r.status === 'approved' ? ('ok' as const) : ('neutral' as const),
       cat:    'admin',
     })),
+    ...(auditLogs as any[]).map((a: any) => {
+      const ACTION_LABELS: Record<string, string> = {
+        'settings.update':   'Paramètres modifiés',
+        'upgrade.approved':  'Upgrade approuvé',
+        'upgrade.refused':   'Upgrade refusé',
+        'reclamation.status':'Réclamation mise à jour',
+      };
+      const ACTION_CATS: Record<string, string> = {
+        'settings.update':   'settings',
+        'upgrade.approved':  'admin',
+        'upgrade.refused':   'admin',
+        'reclamation.status':'admin',
+      };
+      const ACTION_KINDS: Record<string, string> = {
+        'settings.update':   'info',
+        'upgrade.approved':  'ok',
+        'upgrade.refused':   'neutral',
+        'reclamation.status':'info',
+      };
+      let meta: Record<string, unknown> = {};
+      try { meta = JSON.parse(a.meta ?? '{}'); } catch {}
+      const obj = a.targetName
+        ? `${a.targetName}${meta.to ? ' → ' + meta.to : ''}${meta.keys ? ' · ' + (meta.keys as string[]).join(', ') : ''}`
+        : (a.targetType ?? '—');
+      return {
+        id:   'audit-' + a.id,
+        ts:   a.createdAt,
+        user: a.actorName ?? (a.actorRole ?? 'Admin'),
+        action: ACTION_LABELS[a.action] ?? a.action,
+        obj,
+        kind: (ACTION_KINDS[a.action] ?? 'info') as 'ok' | 'warn' | 'info' | 'neutral',
+        cat:  ACTION_CATS[a.action] ?? 'admin',
+      };
+    }),
   ]
     .sort((a, b) => new Date(b.ts).getTime() - new Date(a.ts).getTime())
-    .slice(0, 75);
+    .slice(0, 100);
 
   return NextResponse.json(logs);
 }

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/src/lib/prisma';
 import { requireAdmin } from '@/src/lib/api-auth';
 import { sendWhatsappNotification } from '@/src/lib/twilio';
+import { writeAudit } from '@/src/lib/audit';
 import { Resend } from 'resend';
 
 const TYPE_LABELS: Record<string, string> = {
@@ -42,7 +43,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
-  const { error } = await requireAdmin();
+  const { error, session } = await requireAdmin();
   if (error) return error;
 
   const body = await req.json().catch(() => null);
@@ -121,5 +122,16 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     }
   }
 
+  writeAudit({
+    actorId:    session?.user?.id,
+    actorName:  session?.user?.name,
+    actorRole:  (session?.user as any)?.role,
+    action:     'reclamation.status',
+    targetType: 'reclamation',
+    targetId:   params.id,
+    targetName: rec.clientName,
+    meta:       { from: rec.status, to: newStatus, adminNote: adminNote ?? null },
+    ip:         req.headers.get('x-forwarded-for') ?? undefined,
+  });
   return NextResponse.json({ ok: true });
 }

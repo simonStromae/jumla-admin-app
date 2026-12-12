@@ -3,10 +3,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/src/lib/prisma';
 import { requireAdmin } from '@/src/lib/api-auth';
 import { sendWhatsappNotification } from '@/src/lib/twilio';
+import { writeAudit } from '@/src/lib/audit';
 import { sendUpgradeDecisionEmail } from '@/src/lib/email';
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
-  const { error } = await requireAdmin();
+  const { error, session } = await requireAdmin();
   if (error) return error;
 
   const { decision, adminNote } = await req.json() as { decision: 'approved' | 'rejected'; adminNote?: string };
@@ -74,5 +75,16 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     await sendUpgradeDecisionEmail(user.email, user.name, typeLabel, approved, adminNote).catch(() => {});
   }
 
+  writeAudit({
+    actorId:    session?.user?.id,
+    actorName:  session?.user?.name,
+    actorRole:  (session?.user as any)?.role,
+    action:     decision === 'approved' ? 'upgrade.approved' : 'upgrade.refused',
+    targetType: 'upgrade_request',
+    targetId:   params.id,
+    targetName: user?.name ?? request.userId,
+    meta:       { requestedType: request.requestedType, adminNote: adminNote ?? null },
+    ip:         req.headers.get('x-forwarded-for') ?? undefined,
+  });
   return NextResponse.json({ ok: true });
 }
