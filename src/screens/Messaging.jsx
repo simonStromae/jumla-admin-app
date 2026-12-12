@@ -36,6 +36,7 @@ export default function MessagingScreen({ onNav, campaignId }) {
   const [search,          setSearch]          = useState('');
   const [apiStatus,       setApiStatus]       = useState(null); // {configured, fromNumber}
   const [logs,            setLogs]            = useState([]);
+  const [logLimit,        setLogLimit]        = useState(50);
   const [sending,         setSending]         = useState(false);
   const [sendResult,      setSendResult]      = useState(null);
   const [refreshing,      setRefreshing]      = useState(false);
@@ -53,11 +54,15 @@ export default function MessagingScreen({ onNav, campaignId }) {
 
   useEffect(() => { loadWaTemplates(); }, [loadWaTemplates]);
 
+  const fetchLogs = useCallback((limit) => {
+    return fetch(`/api/messaging/logs?limit=${limit}`).then(r => r.json());
+  }, []);
+
   const loadData = useCallback(() => {
     Promise.all([
       fetch('/api/parcels').then(r => r.json()),
       fetch('/api/messaging/status').then(r => r.json()),
-      fetch('/api/messaging/logs').then(r => r.json()),
+      fetchLogs(50),
       fetch('/api/campaigns').then(r => r.json()),
     ]).then(([ps, status, ls, cs]) => {
       setParcels(Array.isArray(ps) ? ps : []);
@@ -66,7 +71,7 @@ export default function MessagingScreen({ onNav, campaignId }) {
       setCampaigns(Array.isArray(cs) ? cs : []);
       setLoading(false);
     }).catch(() => setLoading(false));
-  }, []);
+  }, [fetchLogs]);
 
   useEffect(() => { loadData(); }, [loadData]);
 
@@ -148,7 +153,7 @@ export default function MessagingScreen({ onNav, campaignId }) {
       setSendResult(data);
       setSelected([]);
       // Refresh logs
-      fetch('/api/messaging/logs').then(r => r.json()).then(ls => setLogs(Array.isArray(ls) ? ls : []));
+      fetchLogs(logLimit).then(ls => setLogs(Array.isArray(ls) ? ls : []));
     } catch {
       setSendResult({ error: t.common.networkError });
     } finally {
@@ -179,7 +184,7 @@ export default function MessagingScreen({ onNav, campaignId }) {
       const data = await res.json();
       setRefreshResult(data);
       // Reload logs after refresh
-      fetch('/api/messaging/logs').then(r => r.json()).then(ls => setLogs(Array.isArray(ls) ? ls : []));
+      fetchLogs(logLimit).then(ls => setLogs(Array.isArray(ls) ? ls : []));
     } catch {
       setRefreshResult({ error: t.common.networkError });
     } finally {
@@ -198,7 +203,7 @@ export default function MessagingScreen({ onNav, campaignId }) {
       });
       const data = await res.json();
       setSendResult(data);
-      fetch('/api/messaging/logs').then(r => r.json()).then(ls => setLogs(Array.isArray(ls) ? ls : []));
+      fetchLogs(logLimit).then(ls => setLogs(Array.isArray(ls) ? ls : []));
     } catch {}
     finally { setSending(false); }
   }
@@ -565,6 +570,20 @@ export default function MessagingScreen({ onNav, campaignId }) {
                   })}
                 </tbody>
               </table>
+              </div>
+            )}
+            {logs.length >= logLimit && (
+              <div style={{ padding: '10px 16px', borderTop: '1px solid var(--border)', textAlign: 'center' }}>
+                <button
+                  className="btn btn--ghost btn--sm"
+                  onClick={() => {
+                    const next = logLimit + 50;
+                    setLogLimit(next);
+                    fetchLogs(next).then(ls => setLogs(Array.isArray(ls) ? ls : []));
+                  }}
+                >
+                  Voir plus
+                </button>
               </div>
             )}
           </div>
