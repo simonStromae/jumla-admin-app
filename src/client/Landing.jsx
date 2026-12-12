@@ -657,7 +657,6 @@ function JHero({ onBook, onNav, content }) {
         #jhero .jh-field { display: flex; flex-direction: column; gap: 4px; flex: 1; padding: 0 16px; }
         #jhero .jh-field:first-child { padding-left: 8px; }
         #jhero .jh-sep { width: 1px; height: 40px; background: #F3F4F6; flex-shrink: 0; }
-        #jhero .jh-flabel { font-size: 10px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #9CA3AF; }
         #jhero .jh-route-row { display: flex; align-items: center; gap: 6px; }
         #jhero .jh-city { font-weight: 700; font-size: 15px; color: #111827; white-space: nowrap; }
         #jhero .jh-arrow { color: #00B4D8; font-weight: 700; font-size: 13px; }
@@ -674,12 +673,12 @@ function JHero({ onBook, onNav, content }) {
         #jhero .jh-hint a { color: rgba(255,255,255,.65); text-decoration: underline; cursor: pointer; }
 
         /* ── Extra articles ── */
-        #jhero .jh-items { border-top: 1px solid #F3F4F6; padding: 0 20px; }
-        #jhero .jh-item-row { display: flex; align-items: center; gap: 0; padding: 10px 0; border-bottom: 1px solid #F3F4F6; }
+        #jhero .jh-flabel { font-size: 10px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #9CA3AF; text-align: left; }
+        #jhero .jh-items { border-top: 1px solid #F3F4F6; }
+        #jhero .jh-item-row { display: flex; align-items: center; gap: 0; padding: 10px 20px; border-bottom: 1px solid #F3F4F6; }
         #jhero .jh-item-row:last-child { border-bottom: none; }
-        #jhero .jh-item-num { width: 22px; height: 22px; border-radius: 50%; background: #F3F4F6; font-size: 10px; font-weight: 700; color: #6B7280; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-right: 10px; }
-        #jhero .jh-item-field { display: flex; flex-direction: column; gap: 2px; flex: 1; }
-        #jhero .jh-item-rm { background: none; border: none; cursor: pointer; color: #D1D5DB; font-size: 16px; padding: 4px 6px; line-height: 1; border-radius: 6px; transition: color .15s; flex-shrink: 0; }
+        #jhero .jh-item-num-badge { font-size: 10px; font-weight: 700; color: #9CA3AF; background: #F3F4F6; border-radius: 10px; padding: 2px 7px; display: inline-block; }
+        #jhero .jh-item-rm { background: none; border: none; cursor: pointer; color: #D1D5DB; font-size: 18px; padding: 4px 6px; line-height: 1; border-radius: 6px; transition: color .15s; flex-shrink: 0; margin-left: 12px; }
         #jhero .jh-item-rm:hover { color: #EF4444; }
         #jhero .jh-add-row { padding: 10px 20px 16px; }
         #jhero .jh-add-btn { display: inline-flex; align-items: center; gap: 6px; background: none; border: none; cursor: pointer; font-size: 13px; font-weight: 600; color: #00B4D8; font-family: inherit; padding: 4px 0; transition: opacity .15s; }
@@ -799,30 +798,41 @@ function JHero({ onBook, onNav, content }) {
             </button>
           </div>
 
-          {/* Extra articles (article 2+) */}
+          {/* Extra articles (article 2+) — même colonnes que l'article 1 */}
           {items.length > 1 && (
             <div className="jh-items">
               {items.slice(1).map((it, i) => (
                 <div key={it.id} className="jh-item-row">
-                  <div className="jh-item-num">{i + 2}</div>
-                  <div className="jh-item-field" style={{ marginRight: 12 }}>
-                    <div className="jh-flabel">Poids (kg)</div>
+                  {/* Colonne numéro — même flex que colonne Trajet */}
+                  <div className="jh-field" style={{ paddingLeft: 8 }}>
+                    <div className="jh-flabel">Article</div>
+                    <span className="jh-item-num-badge">{i + 2}</span>
+                  </div>
+
+                  <div className="jh-sep" />
+
+                  {/* Poids — même colonne que article 1 */}
+                  <div className="jh-field">
+                    <label className="jh-flabel">Poids (kg)</label>
                     <input
                       type="number" className="jh-input" min="0.5" step="0.5"
                       value={it.weight} onChange={e => updateItem(it.id, 'weight', e.target.value)}
-                      style={{ fontSize: 14 }}
                     />
                   </div>
-                  <div className="jh-sep" style={{ marginRight: 12 }} />
-                  <div className="jh-item-field">
-                    <div className="jh-flabel">Catégorie</div>
-                    <select className="jh-input" value={it.cat} onChange={e => updateItem(it.id, 'cat', e.target.value)} style={{ fontSize: 14 }}>
+
+                  <div className="jh-sep" />
+
+                  {/* Catégorie — même colonne que article 1 */}
+                  <div className="jh-field">
+                    <label className="jh-flabel">Catégorie</label>
+                    <select className="jh-input" value={it.cat} onChange={e => updateItem(it.id, 'cat', e.target.value)}>
                       {ITEM_CATEGORIES.map(c => (
                         <option key={c.id} value={c.id}>{c.icon} {c.label}</option>
                       ))}
                     </select>
                   </div>
-                  <button className="jh-item-rm" onClick={() => removeItem(it.id)} title="Supprimer">×</button>
+
+                  <button className="jh-item-rm" onClick={() => removeItem(it.id)} title="Supprimer cet article">×</button>
                 </div>
               ))}
             </div>
