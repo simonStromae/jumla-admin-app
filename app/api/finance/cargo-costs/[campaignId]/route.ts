@@ -28,8 +28,8 @@ export async function GET(_req: NextRequest, { params }: { params: { campaignId:
 
   // Compute CA: manual override first, then sum of paid payments
   const paidRevenue = campaign.parcels.reduce((sum, p) =>
-    sum + (p.payment?.status === 'paid' ? (p.payment.amount ?? 0) : 0), 0);
-  const revenueCad = campaign.financeRevenueCad ?? paidRevenue / 100; // payments stored in cents
+    sum + ((p.payment?.status === 'paid' || p.payment?.status === 'completed') ? (p.payment.amount ?? 0) : 0), 0);
+  const revenueCad = campaign.financeRevenueCad ?? paidRevenue;
 
   // Compute weight: manual override first, then sum of leg weights
   const legWeight = campaign.legs.reduce((sum, l) => sum + (l.weightKg ?? 0), 0);

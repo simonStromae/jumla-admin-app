@@ -58,8 +58,8 @@ export async function GET(req: NextRequest) {
 
   for (const c of campaigns) {
     const paidRevenue = c.parcels.reduce((sum, p) =>
-      sum + (p.payment?.status === 'paid' ? (p.payment.amount ?? 0) : 0), 0);
-    totalRevenue += c.financeRevenueCad ?? paidRevenue / 100;
+      sum + ((p.payment?.status === 'paid' || p.payment?.status === 'completed') ? (p.payment.amount ?? 0) : 0), 0);
+    totalRevenue += c.financeRevenueCad ?? paidRevenue;
     campaignCount++;
 
     for (const vc of c.cargoVariableCosts) {

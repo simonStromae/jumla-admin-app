@@ -86,8 +86,8 @@ async function buildFY(fy: number): Promise<FYResult> {
     const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 
     const paidRevenue = c.parcels.reduce((sum, p) =>
-      sum + (p.payment?.status === 'paid' ? (p.payment.amount ?? 0) : 0), 0);
-    const rev = c.financeRevenueCad ?? paidRevenue / 100;
+      sum + ((p.payment?.status === 'paid' || p.payment?.status === 'completed') ? (p.payment.amount ?? 0) : 0), 0);
+    const rev = c.financeRevenueCad ?? paidRevenue;
     const varCosts = c.cargoVariableCosts.reduce((sum, vc) => sum + vc.amountCad, 0);
 
     if (monthMap[monthKey]) {

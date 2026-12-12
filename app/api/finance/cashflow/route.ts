@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/src/lib/prisma';
-import { requireAdmin } from '@/src/lib/api-auth';
+import { requireOnlyAdmin } from '@/src/lib/api-auth';
 
 function monthStr(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
@@ -14,7 +14,7 @@ function addMonths(date: Date, n: number): Date {
 }
 
 export async function GET() {
-  const { error } = await requireAdmin();
+  const { error } = await requireOnlyAdmin();
   if (error) return error;
 
   const now = new Date();
@@ -99,13 +99,13 @@ export async function GET() {
 
   for (const c of campaigns) {
     const paidRevenue = c.parcels.reduce((sum, p) =>
-      sum + (p.payment?.status === 'paid' ? (p.payment.amount ?? 0) : 0), 0);
+      sum + ((p.payment?.status === 'paid' || p.payment?.status === 'completed') ? (p.payment.amount ?? 0) : 0), 0);
     const pendingRevenue = c.parcels.reduce((sum, p) =>
       sum + (p.payment?.status === 'pending' ? (p.payment.amount ?? 0) : 0), 0);
-    const revenueCad = c.financeRevenueCad ?? (paidRevenue + pendingRevenue) / 100;
+    const revenueCad = c.financeRevenueCad ?? (paidRevenue + pendingRevenue);
     const varCosts = c.cargoVariableCosts.reduce((sum, vc) => sum + vc.amountCad, 0);
 
-    const refDate = c.arrivalDate ?? c.departureDate;
+    const refDate = c.departureDate ?? c.arrivalDate;
     if (!refDate) continue;
     const m = monthStr(refDate);
     if (!(m in revByMonth)) continue;

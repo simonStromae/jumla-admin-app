@@ -81,8 +81,8 @@ export async function GET(req: NextRequest) {
     const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 
     const paidRevenue = c.parcels.reduce((sum, p) =>
-      sum + (p.payment?.status === 'paid' ? (p.payment.amount ?? 0) : 0), 0);
-    const rev = c.financeRevenueCad ?? paidRevenue / 100;
+      sum + ((p.payment?.status === 'paid' || p.payment?.status === 'completed') ? (p.payment.amount ?? 0) : 0), 0);
+    const rev = c.financeRevenueCad ?? paidRevenue;
 
     for (const vc of c.cargoVariableCosts) {
       if (!byPost[vc.postId]) byPost[vc.postId] = {};
