@@ -13,7 +13,7 @@ export default function LogsScreen({ onNav }) {
     { id: 'campaign', label: t.nav.campaigns },
     { id: 'client',   label: t.nav.clients },
     { id: 'settings', label: t.nav.settings },
-    { id: 'security', label: 'Sécurité' }, // TODO: no translation key for security
+    { id: 'security', label: 'Sécurité' },
     { id: 'admin',    label: t.nav.administration },
   ];
 
@@ -21,7 +21,7 @@ export default function LogsScreen({ onNav }) {
     ok:      { label: t.common.success, cls: 'badge--ok'      },
     info:    { label: t.common.info,    cls: 'badge--info'    },
     warn:    { label: t.common.warning, cls: 'badge--warn'    },
-    neutral: { label: 'Système',        cls: 'badge--neutral' }, // TODO: no translation key for système/system
+    neutral: { label: 'Système',        cls: 'badge--neutral' },
   };
 
   const [logs, setLogs] = useState([]);
@@ -39,6 +39,34 @@ export default function LogsScreen({ onNav }) {
   }, []);
 
   const today = new Date().toISOString().slice(0, 10);
+  const weekStart = (() => {
+    const d = new Date();
+    d.setDate(d.getDate() - d.getDay() + (d.getDay() === 0 ? -6 : 1));
+    d.setHours(0, 0, 0, 0);
+    return d;
+  })();
+
+  const exportCsv = () => {
+    const rows = [
+      ['Date', 'Heure', 'Acteur', 'Action', 'Détails', 'Catégorie'],
+      ...filtered.map(l => {
+        const dt = new Date(l.ts);
+        return [
+          dt.toISOString().slice(0, 10),
+          dt.toTimeString().slice(0, 5),
+          l.user,
+          l.action,
+          l.obj,
+          l.cat,
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`);
+      }),
+    ];
+    const csv = rows.map(r => r.join(',')).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = `journal-${today}.csv`;
+    a.click();
+  };
 
   const filtered = logs.filter(l => {
     const matchCat    = !cat || l.cat === cat;
@@ -61,18 +89,18 @@ export default function LogsScreen({ onNav }) {
         <div>
           <div className="page__title"><Bi fr="Journal d'activité" en="Activity Log" /></div>
           {/* TODO: no translation key for this subtitle */}
-          <div className="page__sub">Historique de toutes les actions réalisées par les agents de la plateforme</div>
+          <div className="page__sub">Historique des actions, connexions et décisions admin sur la plateforme</div>
         </div>
-        <button className="btn btn--ghost btn--sm"><I.Download />{t.common.export} CSV</button>
+        <button className="btn btn--ghost btn--sm" onClick={exportCsv}><I.Download />{t.common.export} CSV</button>
       </div>
 
       {/* KPIs */}
       <div className="stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 20 }}>
         {[
-          { label: "Aujourd'hui",   v: logs.filter(l => new Date(l.ts).toISOString().slice(0, 10) === today).length, tile: 'brand' }, // TODO: no translation key
-          { label: 'Cette semaine', v: logs.length, tile: 'ok' }, // TODO: no translation key
-          { label: 'Agents actifs', v: [...new Set(logs.map(l => l.user))].length, tile: '' }, // TODO: no translation key
-          { label: 'Alertes',       v: logs.filter(l => l.kind === 'warn').length, tile: logs.filter(l => l.kind === 'warn').length > 0 ? 'bad' : '' }, // TODO: no translation key
+          { label: "Aujourd'hui",   v: logs.filter(l => new Date(l.ts).toISOString().slice(0, 10) === today).length, tile: 'brand' },
+          { label: 'Cette semaine', v: logs.filter(l => new Date(l.ts) >= weekStart).length, tile: 'ok' },
+          { label: 'Acteurs',       v: [...new Set(logs.map(l => l.user))].length, tile: '' },
+          { label: 'Alertes',       v: logs.filter(l => l.kind === 'warn').length, tile: logs.filter(l => l.kind === 'warn').length > 0 ? 'bad' : '' },
         ].map((k, i) => (
           <div key={i} className={`kpi ${k.tile ? 'kpi--' + k.tile : ''} hover-lift`} style={{ padding: '14px 18px' }}>
             <div className="kpi__label">{k.label}</div>
@@ -158,7 +186,6 @@ export default function LogsScreen({ onNav }) {
         {/* Pagination */}
         {totalPages > 1 && (
           <div style={{ padding: '12px 18px', borderTop: '1px solid var(--border-soft)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12.5 }}>
-            {/* TODO: no translation key for results count */}
             <span style={{ color: 'var(--ink-400)' }}>{filtered.length} résultat{filtered.length !== 1 ? 's' : ''}</span>
             <div style={{ display: 'flex', gap: 6 }}>
               <button className="btn btn--ghost btn--sm" disabled={page === 0} onClick={() => setPage(p => p - 1)}>← {t.common.previous}</button>
