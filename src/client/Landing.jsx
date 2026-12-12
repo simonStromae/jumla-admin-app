@@ -76,6 +76,7 @@ const DEFAULT_CONTENT_FR = {
     estimator: { eyebrow: 'Simulateur de prix', title: 'Combien coûte mon envoi ?', subtitle: 'Calculez en quelques secondes. Sans inscription, sans engagement.' },
     faq:       { eyebrow: 'FAQ', title: 'Questions fréquentes', subtitle: 'Une autre question ? WhatsApp nous répond en moins d\'une heure.' },
     steps:     { eyebrow: 'Comment ça marche', title: 'Simple comme ', titleHighlight: '4 étapes', subtitle: "De Douala à Montréal — on s'occupe de tout, vous suivez en temps réel.", button: 'Créer une nouvelle expédition →' },
+    routes:    { eyebrow: 'Nos routes cargo', title: "Afrique → Canada,\non connaît le chemin.", subtitle: 'Routes directes opérées avec nos partenaires aériens certifiés.' },
   },
   storyCard: {
     badge:       'Notre histoire',
@@ -177,6 +178,7 @@ const DEFAULT_CONTENT_EN = {
     estimator: { eyebrow: 'Price simulator', title: 'How much does my shipment cost?', subtitle: 'Calculate in seconds. No registration, no commitment.' },
     faq:       { eyebrow: 'FAQ', title: 'Frequently asked questions', subtitle: 'Another question? WhatsApp us — we reply in under an hour.' },
     steps:     { eyebrow: 'How it works', title: 'Simple in ', titleHighlight: '4 steps', subtitle: 'From Douala to Montréal — we handle everything, you track in real time.', button: 'Create a new shipment →' },
+    routes:    { eyebrow: 'Our cargo routes', title: 'Africa → Canada,\nwe know the way.', subtitle: 'Direct routes operated with our certified airline partners.' },
   },
   storyCard: {
     badge:       'Our story',
@@ -231,6 +233,7 @@ function merge(base, override) {
       estimator: mergeObj(base.sectionTitles.estimator, override.sectionTitles.estimator),
       faq:       mergeObj(base.sectionTitles.faq,       override.sectionTitles.faq),
       steps:     mergeObj(base.sectionTitles.steps,     override.sectionTitles.steps),
+      routes:    mergeObj(base.sectionTitles.routes,    override.sectionTitles.routes),
     } : base.sectionTitles,
     comingSoon:     mergeObj(base.comingSoon, override.comingSoon),
     worldExpansion: override.worldExpansion
@@ -681,7 +684,10 @@ function JHero({ onBook, onNav, content }) {
         }
       `}</style>
 
-      <img className="jh-bg" src={IMGS.airport} alt="" />
+      {h.bgVideo
+        ? <video className="jh-bg" src={h.bgVideo} autoPlay muted loop playsInline />
+        : <img className="jh-bg" src={h.bgImage || IMGS.airport} alt="" />
+      }
       <div className="jh-ov" />
 
       <div className="jc jh-body">
@@ -883,14 +889,22 @@ function JRoutes({ content }) {
         @media (max-width: 540px) { #jroutes .jr-grid { grid-template-columns: 1fr; } }
       `}</style>
       <div className="jc">
-        <div className="jr-head" data-reveal>
-          <div className="jr-eyebrow">
-            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#00B4D8', flexShrink: 0 }} />
-            Nos routes cargo
-          </div>
-          <h2 className="jr-title">Afrique → Canada,<br />on connaît le chemin.</h2>
-          <p className="jr-sub">Routes directes opérées avec nos partenaires aériens certifiés.</p>
-        </div>
+        {(() => {
+          const st = content?.sectionTitles?.routes ?? {};
+          const eyebrow = st.eyebrow || 'Nos routes cargo';
+          const title   = st.title   || "Afrique → Canada,\non connaît le chemin.";
+          const subtitle = st.subtitle || 'Routes directes opérées avec nos partenaires aériens certifiés.';
+          return (
+            <div className="jr-head" data-reveal>
+              <div className="jr-eyebrow">
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#00B4D8', flexShrink: 0 }} />
+                {eyebrow}
+              </div>
+              <h2 className="jr-title">{title.split('\n').map((line, i) => i === 0 ? <span key={i}>{line}<br /></span> : line)}</h2>
+              <p className="jr-sub">{subtitle}</p>
+            </div>
+          );
+        })()}
         <div className="jr-grid">
           {cards.map((r, i) => {
             const isSea = r.fees?.transportMode === 'sea';

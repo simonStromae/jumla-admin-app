@@ -30,6 +30,8 @@ const DEFAULTS = {
       line2:    'livré de Douala',
       line3:    'à Montréal',
       subtitle: 'Réservez en ligne, déposez vos colis à Douala — votre destinataire les reçoit à Montréal en 14 jours. Suivi en temps réel et notification WhatsApp à chaque étape.',
+      bgImage:  '',
+      bgVideo:  '',
       stats: [
         { value: '14 jours', label: 'Transit moyen' },
         { value: '12 000+',  label: 'Colis livrés' },
@@ -80,6 +82,7 @@ const DEFAULTS = {
     sectionTitles: {
       estimator: { eyebrow: 'Simulateur de prix', title: 'Combien coûte mon envoi ?', subtitle: 'Calculez en quelques secondes. Sans inscription, sans engagement.' },
       steps:     { eyebrow: 'Comment ça marche', title: 'Simple comme ', titleHighlight: '4 étapes', subtitle: "De Douala à Montréal — on s'occupe de tout, vous suivez en temps réel.", button: 'Créer une nouvelle expédition →' },
+      routes:    { eyebrow: 'Nos routes cargo', title: "Afrique → Canada,\non connaît le chemin.", subtitle: 'Routes directes opérées avec nos partenaires aériens certifiés.' },
     },
     footer: {
       description: "Spécialiste du fret aérien international entre l'Afrique et le Canada depuis 2021. Suivi, sécurité et transparence à chaque étape.",
@@ -102,6 +105,8 @@ const DEFAULTS = {
       line2:    'shipped from Douala',
       line3:    'to Montréal',
       subtitle: 'Book online, drop off your parcels in Douala — your recipient receives them in Montréal within 14 days. Real-time tracking and WhatsApp notification at every step.',
+      bgImage:  '',
+      bgVideo:  '',
       stats: [
         { value: '14 days',  label: 'Average transit' },
         { value: '12,000+',  label: 'Parcels delivered' },
@@ -152,6 +157,7 @@ const DEFAULTS = {
     sectionTitles: {
       estimator: { eyebrow: 'Price simulator', title: 'How much does my shipment cost?', subtitle: 'Calculate in seconds. No registration, no commitment.' },
       steps:     { eyebrow: 'How it works', title: 'Simple in ', titleHighlight: '4 steps', subtitle: 'From Douala to Montréal — we handle everything, you track in real time.', button: 'Create a new shipment →' },
+      routes:    { eyebrow: 'Our cargo routes', title: 'Africa → Canada,\nwe know the way.', subtitle: 'Direct routes operated with our certified airline partners.' },
     },
     footer: {
       description: 'International air freight specialist between Africa and Canada since 2021. Tracking, security and transparency at every step.',
@@ -290,6 +296,7 @@ export default function LandingEditor() {
     { id: 'chine',     label: '🇨🇳 Chine',        icon: I.Plane },
     { id: 'expansion', label: '🌍 Expansion', icon: I.Globe },
     { id: 'hero',      label: 'Héro',             icon: I.Plane },
+    { id: 'routes',    label: 'Routes cargo',     icon: I.Map },
     { id: 'story',     label: 'Notre histoire',   icon: I.Globe },
     { id: 'steps',     label: '4 étapes',         icon: I.ArrowRight },
     { id: 'widephoto', label: 'Section photo',    icon: I.Map },
@@ -569,6 +576,52 @@ export default function LandingEditor() {
               ))}
             </div>
           </EditorCard>
+
+          <EditorCard title="Visuel de fond" icon={I.Map}>
+            <div style={{ fontSize: 12, color: 'var(--ink-500)', marginBottom: 14 }}>
+              Par défaut, une photo d'aéroport est utilisée. Une vidéo prend le dessus sur l'image si les deux sont renseignées.
+            </div>
+            <Field label="URL de l'image de fond" hint="laisser vide pour la photo par défaut">
+              <input className="input" placeholder="https://..." value={c.hero.bgImage || ''} onChange={e => set('hero.bgImage', e.target.value)} />
+            </Field>
+            {c.hero.bgImage && (
+              <div style={{ borderRadius: 8, overflow: 'hidden', height: 120, marginTop: 8 }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={c.hero.bgImage} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              </div>
+            )}
+            <Field label="URL de la vidéo de fond" hint="MP4 direct (Cloudinary, S3, Vimeo direct link...)">
+              <input className="input" placeholder="https://...mp4" value={c.hero.bgVideo || ''} onChange={e => set('hero.bgVideo', e.target.value)} />
+            </Field>
+            {c.hero.bgVideo && (
+              <div style={{ fontSize: 12, color: 'var(--ok-700)', marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span>✓</span> Vidéo configurée — elle remplacera l'image de fond.
+              </div>
+            )}
+          </EditorCard>
+        </>
+      )}
+
+      {/* ── Routes cargo ── */}
+      {tab === 'routes' && (
+        <>
+          <InfoBanner>
+            Section "Nos routes cargo" sur fond sombre. Les cartes de routes viennent de la base de données (non éditables ici). Modifiez l'accroche, le titre et le sous-titre de la section.
+          </InfoBanner>
+          <EditorCard title="En-tête de la section" icon={I.Map}>
+            <Field label="Accroche (eyebrow)" hint="petit badge au-dessus du titre">
+              <input className="input" value={c.sectionTitles?.routes?.eyebrow ?? ''} onChange={e => set('sectionTitles.routes.eyebrow', e.target.value)} />
+            </Field>
+            <Field label="Titre">
+              <textarea className="input" rows={2} value={c.sectionTitles?.routes?.title ?? ''} onChange={e => set('sectionTitles.routes.title', e.target.value)} style={{ resize: 'vertical' }} />
+            </Field>
+            <Field label="Sous-titre">
+              <textarea className="input" rows={2} value={c.sectionTitles?.routes?.subtitle ?? ''} onChange={e => set('sectionTitles.routes.subtitle', e.target.value)} style={{ resize: 'vertical' }} />
+            </Field>
+          </EditorCard>
+          <div style={{ padding: '12px 16px', background: 'var(--bg-soft)', border: '1px solid var(--border)', borderRadius: 10, fontSize: 12, color: 'var(--ink-500)' }}>
+            Pour ajouter ou modifier les routes cargo (Douala, Lagos…), rendez-vous dans <strong>Admin → Routes</strong>.
+          </div>
         </>
       )}
 
