@@ -70,6 +70,7 @@ model User {
   partnerContacts           PartnerContact[]
   partnerRouteRates         PartnerRouteRate[]
   commercialCategoryRates   CommercialCategoryRate[]
+  reclamations              Reclamation[]
 
   @@map("users")
 }
@@ -233,6 +234,7 @@ model Parcel {
   payment        Payment?
   trackingEvents TrackingEvent[]
   notifications  Notification[]
+  reclamations   Reclamation[]
 
   @@map("parcels")
 }
@@ -506,4 +508,24 @@ model PartnerContact {
 
   @@index([partnerId])
   @@map("partner_contacts")
+}
+
+model Reclamation {
+  id           String   @id @default(cuid())
+  clientId     String
+  client       User     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  parcelId     String?
+  parcel       Parcel?  @relation(fields: [parcelId], references: [id], onDelete: SetNull)
+  trackingCode String?
+  type         String   // retard | endommage | perdu | autre
+  message      String
+  status       String   @default("ouverte") // ouverte | en_cours | resolue | rejetee
+  adminNote    String?
+  resolvedAt   DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([clientId])
+  @@index([status])
+  @@map("reclamations")
 }
