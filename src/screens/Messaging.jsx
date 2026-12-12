@@ -5,26 +5,29 @@ import { Bi, Avatar } from '../components/Shell.jsx';
 import { useAdminT } from '../lib/useAdminT.js';
 import { useCurrency } from '../lib/useCurrency.js';
 
-const VARIABLES = ['{first_name}', '{amount}', '{weight}', '{parcel_code}', '{arrival_date}', '{warehouse_address}', '{agent_phone}'];
+const VARIABLES = ['{first_name}', '{amount}', '{weight}', '{parcel_code}', '{arrival_date}', '{destination_city}', '{warehouse_address}', '{agent_phone}'];
 
-function makeTemplateDefaults(currency) {
+function makeTemplateDefaults() {
   return [
-    { id: 'arrival',   l: "Avis d'arrivée",    body: `Bonjour {first_name} 👋\n\nVotre colis ({parcel_code}) est arrivé à Montréal.\n\n📦 Poids : {weight} kg\n💰 Montant dû : {amount} ${currency}\n\n📍 Retrait : {warehouse_address}\n📞 Contact : {agent_phone}\n\nMerci,\nJumla Shipping` },
-    { id: 'reminder',  l: 'Relance paiement',  body: `Bonjour {first_name},\n\nNous n'avons pas encore reçu votre paiement pour le colis {parcel_code} — montant dû : {amount} ${currency}.\n\nMerci de régulariser votre situation au plus vite.\n\nJumla Shipping` },
-    { id: 'delivery',  l: 'Livraison',         body: `Bonjour {first_name},\n\nVotre colis {parcel_code} a été livré. Merci de votre confiance !\n\nJumla Shipping` },
-    { id: 'invoice',   l: 'Facture',           body: `Bonjour {first_name},\n\nVoici le récapitulatif de votre colis {parcel_code} :\n• Poids : {weight} kg\n• Montant : {amount} ${currency}\n\nJumla Shipping` },
-    { id: 'broadcast', l: 'Annonce cargaison', body: `Bonjour {first_name} 👋\n\nNouvelle cargaison disponible — départ prévu le {arrival_date}.\n\nRéservez votre place dès maintenant.\n\nJumla Shipping` },
+    { id: 'arrival',              l: "Avis d'arrivée",               body: `Bonjour {first_name} 👋\n\nVotre colis ({parcel_code}) est arrivé à {destination_city}.\n\n📦 Poids : {weight} kg\n💰 Montant dû : {amount} CAD\n\n📍 Retrait : {warehouse_address}\n📞 Contact : {agent_phone}\n\nMerci,\nJumla Shipping` },
+    { id: 'reminder',             l: 'Relance paiement',             body: `Bonjour {first_name},\n\nNous n'avons pas encore reçu votre paiement pour le colis {parcel_code} — montant dû : {amount} CAD.\n\nMerci de régulariser votre situation au plus vite.\n\nJumla Shipping` },
+    { id: 'payment_link',         l: 'Lien de paiement Interac',     body: `Bonjour {first_name} 👋\n\nVoici votre lien de paiement pour le colis *{parcel_code}* — montant dû : *{amount} CAD*\n\n💳 Effectuez un virement Interac à :\n*{payment_email}*\n(Inscrivez *{parcel_code}* dans le message)\n\n🔗 Instructions détaillées :\n{payment_url}\n\nJumla Shipping` },
+    { id: 'delivery',             l: 'Livraison confirmée',          body: `Bonjour {first_name},\n\nVotre colis {parcel_code} a été livré. Merci de votre confiance !\n\nJumla Shipping` },
+    { id: 'invoice',              l: 'Facture / Récap',              body: `Bonjour {first_name},\n\nVoici le récapitulatif de votre colis {parcel_code} :\n• Poids : {weight} kg\n• Montant : {amount} CAD\n\nJumla Shipping` },
+    { id: 'broadcast',            l: 'Annonce cargaison',            body: `Bonjour {first_name} 👋\n\nNouvelle cargaison disponible — départ prévu le {arrival_date}.\n\nRéservez votre place dès maintenant.\n\nJumla Shipping` },
+    { id: 'broadcast_china',      l: 'Annonce cargaison — Chine',   body: `Bonjour {first_name} 👋\n\n🇨🇳➡️🇨🇦 *Nouvelle cargaison Chine → Canada !*\n\nJumla Shipping ouvre une nouvelle cargaison maritime sur la route *{route}*.\n\n📦 Idéal pour : électronique, vêtements, articles généraux\n🚢 Départ de Chine : *{departure_date}*\n🗓 Arrivée estimée au Canada : *{arrival_date}*\n\nRéservez votre place dès maintenant sur jumla.app\n\nJumla Shipping` },
+    { id: 'auto_new_campaign_route', l: 'Anciens clients du trajet', body: `Bonjour {first_name} 👋\n\nBonne nouvelle ! Une nouvelle cargaison est disponible sur votre trajet habituel :\n📦 *{route}*\n🗓 Départ prévu : *{departure_date}*\n\nRéservez votre place dès maintenant sur jumla.app\n\nJumla Shipping` },
+    { id: 'agent_whatsapp_ready', l: 'Colis prêt (agent)',           body: `Bonjour, votre colis {parcel_code} est prêt pour le retrait.\n\n📍 Adresse de retrait :\n{warehouse_address}\n\n🚚 Vous souhaitez recevoir votre colis à domicile ?\n\nVous pouvez demander une expédition en nous transmettant les informations suivantes :\n\n- Nom complet du destinataire\n- Adresse complète de livraison\n- Ville et province\n- Code postal\n- Numéro de téléphone\n\nNous vous communiquerons les frais de livraison ainsi que les modalités d'expédition.\n\nMerci de votre confiance.\n\n— Jumla Shipping` },
   ];
 }
 
 export default function MessagingScreen({ onNav, campaignId }) {
   const t = useAdminT();
-  const { currency, fmt } = useCurrency();
-  const templateDefaults = makeTemplateDefaults(currency);
+  const { fmt } = useCurrency();
   const [selected,        setSelected]        = useState([]);
-  const [templates,       setTemplates]       = useState(() => makeTemplateDefaults('CAD'));
+  const [templates,       setTemplates]       = useState(() => makeTemplateDefaults());
   const [template,        setTemplate]        = useState('arrival');
-  const [body,            setBody]            = useState(() => makeTemplateDefaults('CAD')[0].body);
+  const [body,            setBody]            = useState(() => makeTemplateDefaults()[0].body);
   const [parcels,         setParcels]         = useState([]);
   const [campaigns,       setCampaigns]       = useState([]);
   const [loading,         setLoading]         = useState(true);
@@ -33,6 +36,7 @@ export default function MessagingScreen({ onNav, campaignId }) {
   const [search,          setSearch]          = useState('');
   const [apiStatus,       setApiStatus]       = useState(null); // {configured, fromNumber}
   const [logs,            setLogs]            = useState([]);
+  const [logLimit,        setLogLimit]        = useState(50);
   const [sending,         setSending]         = useState(false);
   const [sendResult,      setSendResult]      = useState(null);
   const [refreshing,      setRefreshing]      = useState(false);
@@ -50,11 +54,15 @@ export default function MessagingScreen({ onNav, campaignId }) {
 
   useEffect(() => { loadWaTemplates(); }, [loadWaTemplates]);
 
+  const fetchLogs = useCallback((limit) => {
+    return fetch(`/api/messaging/logs?limit=${limit}`).then(r => r.json());
+  }, []);
+
   const loadData = useCallback(() => {
     Promise.all([
       fetch('/api/parcels').then(r => r.json()),
       fetch('/api/messaging/status').then(r => r.json()),
-      fetch('/api/messaging/logs').then(r => r.json()),
+      fetchLogs(50),
       fetch('/api/campaigns').then(r => r.json()),
     ]).then(([ps, status, ls, cs]) => {
       setParcels(Array.isArray(ps) ? ps : []);
@@ -63,7 +71,7 @@ export default function MessagingScreen({ onNav, campaignId }) {
       setCampaigns(Array.isArray(cs) ? cs : []);
       setLoading(false);
     }).catch(() => setLoading(false));
-  }, []);
+  }, [fetchLogs]);
 
   useEffect(() => { loadData(); }, [loadData]);
 
@@ -74,7 +82,7 @@ export default function MessagingScreen({ onNav, campaignId }) {
   useEffect(() => {
     fetch('/api/settings').then(r => r.json()).then(d => {
       if (d.warehouse_addr) setWarehouseAddr(d.warehouse_addr);
-      const defaults = makeTemplateDefaults(currency);
+      const defaults = makeTemplateDefaults();
       const loaded = defaults.map(tmpl => ({
         ...tmpl,
         l:    d[`wa_tmpl_${tmpl.id}_label`] ?? tmpl.l,
@@ -145,7 +153,7 @@ export default function MessagingScreen({ onNav, campaignId }) {
       setSendResult(data);
       setSelected([]);
       // Refresh logs
-      fetch('/api/messaging/logs').then(r => r.json()).then(ls => setLogs(Array.isArray(ls) ? ls : []));
+      fetchLogs(logLimit).then(ls => setLogs(Array.isArray(ls) ? ls : []));
     } catch {
       setSendResult({ error: t.common.networkError });
     } finally {
@@ -176,7 +184,7 @@ export default function MessagingScreen({ onNav, campaignId }) {
       const data = await res.json();
       setRefreshResult(data);
       // Reload logs after refresh
-      fetch('/api/messaging/logs').then(r => r.json()).then(ls => setLogs(Array.isArray(ls) ? ls : []));
+      fetchLogs(logLimit).then(ls => setLogs(Array.isArray(ls) ? ls : []));
     } catch {
       setRefreshResult({ error: t.common.networkError });
     } finally {
@@ -191,11 +199,11 @@ export default function MessagingScreen({ onNav, campaignId }) {
       const res = await fetch('/api/messaging/send', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ parcelIds: [parcelId], body }),
+        body:    JSON.stringify({ parcelIds: [parcelId], body, templateId: template }),
       });
       const data = await res.json();
       setSendResult(data);
-      fetch('/api/messaging/logs').then(r => r.json()).then(ls => setLogs(Array.isArray(ls) ? ls : []));
+      fetchLogs(logLimit).then(ls => setLogs(Array.isArray(ls) ? ls : []));
     } catch {}
     finally { setSending(false); }
   }
@@ -231,15 +239,15 @@ export default function MessagingScreen({ onNav, campaignId }) {
       {activeCampaign && (
         <div style={{
           marginBottom: 12, padding: '10px 16px', borderRadius: 8,
-          background: '#F0FDF4', border: '1px solid #25D366',
+          background: 'var(--ok-50)', border: '1px solid var(--ok-200)',
           display: 'flex', alignItems: 'center', gap: 10,
         }}>
-          <svg viewBox="0 0 24 24" fill="#25D366" width="18" height="18"><path d="M17.5 14.4c-.3-.1-1.7-.9-2-1s-.5-.1-.7.1c-.2.3-.7 1-.9 1.1-.2.2-.3.2-.6 0-.3-.1-1.2-.5-2.3-1.4-.8-.7-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.5-.5c.1-.2.2-.3.3-.5 0-.2 0-.4-.1-.5 0-.1-.7-1.6-1-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.7.4-.3.3-1 1-1 2.4s1 2.8 1.2 3.1c.2.2 2 3 4.8 4.3.7.3 1.2.4 1.6.6.7.2 1.3.2 1.8.1.6-.1 1.7-.7 1.9-1.3.3-.7.3-1.2.2-1.3-.1-.2-.3-.3-.6-.4zM12 21a9 9 0 0 1-4.6-1.3L3 21l1.3-4.3A9 9 0 1 1 12 21z" /></svg>
+          <svg viewBox="0 0 24 24" fill="var(--ok-600)" width="18" height="18"><path d="M17.5 14.4c-.3-.1-1.7-.9-2-1s-.5-.1-.7.1c-.2.3-.7 1-.9 1.1-.2.2-.3.2-.6 0-.3-.1-1.2-.5-2.3-1.4-.8-.7-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.5-.5c.1-.2.2-.3.3-.5 0-.2 0-.4-.1-.5 0-.1-.7-1.6-1-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.7.4-.3.3-1 1-1 2.4s1 2.8 1.2 3.1c.2.2 2 3 4.8 4.3.7.3 1.2.4 1.6.6.7.2 1.3.2 1.8.1.6-.1 1.7-.7 1.9-1.3.3-.7.3-1.2.2-1.3-.1-.2-.3-.3-.6-.4zM12 21a9 9 0 0 1-4.6-1.3L3 21l1.3-4.3A9 9 0 1 1 12 21z" /></svg>
           {/* TODO: no i18n key for "Envoi groupé — Cargaison" or "Voir tous" */}
-          <span style={{ fontSize: 13, fontWeight: 700, color: '#166534', flex: 1 }}>
+          <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--ok-800)', flex: 1 }}>
             Envoi groupé — Cargaison <strong>{activeCampaign.code}</strong> · {filtered.length} client{filtered.length !== 1 ? 's' : ''}
           </span>
-          <button onClick={() => setCampaignFilter('')} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: '#166534', fontWeight: 600 }}>
+          <button onClick={() => setCampaignFilter('')} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: 'var(--ok-800)', fontWeight: 600 }}>
             Voir tous ✕
           </button>
         </div>
@@ -263,8 +271,8 @@ export default function MessagingScreen({ onNav, campaignId }) {
 
       {/* Sandbox notice only */}
       {apiStatus?.configured && (apiStatus.fromNumber ?? '').includes('14155238886') && (
-        <div style={{ marginBottom: 14, padding: '12px 16px', borderRadius: 10, background: '#fffbeb', border: '1.5px solid #fde68a' }}>
-          <div style={{ fontSize: 13, color: '#92400e', lineHeight: 1.6 }}>
+        <div style={{ marginBottom: 14, padding: '12px 16px', borderRadius: 10, background: 'var(--warn-50)', border: '1.5px solid var(--warn-200)' }}>
+          <div style={{ fontSize: 13, color: 'var(--warn-700)', lineHeight: 1.6 }}>
             <strong>⚠️ Mode sandbox actif</strong> — Pour recevoir les messages, chaque destinataire doit d'abord envoyer <code style={{ background: '#fef3c7', padding: '2px 6px', borderRadius: 4, fontFamily: 'monospace', fontWeight: 700 }}>join pride-upon</code> au <strong>+1 415 523 8886</strong> sur WhatsApp (une seule fois par numéro).
           </div>
         </div>
@@ -368,7 +376,7 @@ export default function MessagingScreen({ onNav, campaignId }) {
           <div style={{ padding: 12, borderTop: '1px solid var(--border)', background: 'var(--bg-soft)', display: 'flex', flexDirection: 'column', gap: 6 }}>
             {activeCampaign && (
               /* TODO: no i18n key for "Sélectionner tous de la cargaison" */
-              <button className="btn btn--sm" style={{ justifyContent: 'center', background: '#25D366', color: 'white', border: 'none' }}
+              <button className="btn btn--sm" style={{ justifyContent: 'center', background: 'var(--ok-600)', color: 'white', border: 'none' }}
                 onClick={() => setSelected(filtered.map(p => p.id))}>
                 Sélectionner tous de la cargaison ({filtered.length})
               </button>
@@ -562,6 +570,20 @@ export default function MessagingScreen({ onNav, campaignId }) {
                   })}
                 </tbody>
               </table>
+              </div>
+            )}
+            {logs.length >= logLimit && (
+              <div style={{ padding: '10px 16px', borderTop: '1px solid var(--border)', textAlign: 'center' }}>
+                <button
+                  className="btn btn--ghost btn--sm"
+                  onClick={() => {
+                    const next = logLimit + 50;
+                    setLogLimit(next);
+                    fetchLogs(next).then(ls => setLogs(Array.isArray(ls) ? ls : []));
+                  }}
+                >
+                  Voir plus
+                </button>
               </div>
             )}
           </div>
