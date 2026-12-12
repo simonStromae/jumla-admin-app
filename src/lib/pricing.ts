@@ -277,6 +277,81 @@ export function calculateFromFees(
   };
 }
 
+// ── Commercial all-inclusive calculation ─────────────────────────────────────
+/**
+ * Like calculateFromFees but handles commercial per_kg rates as all-inclusive.
+ * Items whose category has rateType === 'per_kg' are priced as rate × kg only —
+ * no transport, manutention, douane, or formalités are added for those items.
+ * Their kg is also excluded from the standard items' totalKg (and thus tier).
+ * Items with discount_pct (already reflected in fees.supplements) go through
+ * the normal calculateFromFees path on the remaining items.
+ */
+export function calculateFromFeesWithCommercialRates(
+  items: LineItem[],
+  fees: RouteFees,
+  addons: Addons,
+  commercialRates: Record<string, { rateType: string; rateValue: number }>,
+  marginPctOverride?: number,
+): PriceBreakdown {
+  const flatItems = items.filter(it => commercialRates[it.category]?.rateType === 'per_kg');
+  const stdItems  = items.filter(it => commercialRates[it.category]?.rateType !== 'per_kg');
+
+  // Per_kg items: rate × kg, all-inclusive
+  const flatSupplements: PriceBreakdown['supplements'] = [];
+  let flatTotal = 0;
+  for (const item of flatItems) {
+    const cr = commercialRates[item.category];
+    const amount = r2(cr.rateValue * item.weightKg);
+    flatSupplements.push({ category: item.category, kg: r2(item.weightKg), rate: cr.rateValue, amount });
+    flatTotal = r2(flatTotal + amount);
+  }
+
+  const totalKg = r2(items.reduce((s, it) => s + (it.weightKg || 0), 0));
+  const marginPct = marginPctOverride ?? fees.marginPct;
+
+  if (stdItems.length === 0) {
+    const sousTotal = flatTotal;
+    const marge = r2(sousTotal * (marginPct / 100));
+    return {
+      totalKg,
+      tier: null,
+      transport: 0,
+      supplements: flatSupplements,
+      supplementTotal: flatTotal,
+      carton: 0,
+      sacs: 0,
+      manutention: 0,
+      douane: 0,
+      formalites: 0,
+      plastic: 0,
+      saqLines: [],
+      saqTotal: 0,
+      sousTotal,
+      marginPct,
+      marge,
+      prixClient: r2(sousTotal + marge),
+    };
+  }
+
+  // Standard items go through normal engine (discount_pct already in fees.supplements)
+  const stdBreakdown = calculateFromFees(stdItems, fees, addons, marginPctOverride);
+  const combinedSupplements = [...stdBreakdown.supplements, ...flatSupplements];
+  const supplementTotal = r2(stdBreakdown.supplementTotal + flatTotal);
+  const sousTotal = r2(stdBreakdown.sousTotal + flatTotal);
+  const marge = r2(sousTotal * (marginPct / 100));
+
+  return {
+    ...stdBreakdown,
+    totalKg,
+    supplements: combinedSupplements,
+    supplementTotal,
+    sousTotal,
+    marginPct,
+    marge,
+    prixClient: r2(sousTotal + marge),
+  };
+}
+
 // ── Legacy calculatePrice (kept for backwards compat) ────────────────────────
 function r2L(value: number): number {
   return Math.round(value * 100) / 100;

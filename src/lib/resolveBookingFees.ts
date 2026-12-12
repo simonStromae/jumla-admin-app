@@ -104,12 +104,18 @@ export interface ResolvedFees {
   fees: RouteFees;
   /** Flat margin amount to add after calculateFromFees (partner flat-margin only). */
   flatMarginAmount: number;
-  /** 'partner-route' | 'partner-default' | 'route-grid' */
+  /** 'partner-route' | 'partner-default' | 'commercial' | 'route-grid' */
   source: string;
   /** Raw pricePerCbm if sea route. */
   pricePerCbm: number;
   /** Whether route is sea transport. */
   isSea: boolean;
+  /**
+   * Commercial per-category rates (present when source === 'commercial').
+   * per_kg → all-inclusive flat rate per kg for that category (no transport/fees added).
+   * discount_pct → already applied to fees.supplements; included here for reference.
+   */
+  commercialRates?: Record<string, { rateType: string; rateValue: number }>;
 }
 
 // ── Main function ─────────────────────────────────────────────────────────────
@@ -225,7 +231,7 @@ export async function resolveBookingFees(opts: {
           supplements: newSupplements as RouteFees['supplements'],
         };
 
-        return { fees: commercialFees, flatMarginAmount: 0, source: 'commercial', pricePerCbm, isSea };
+        return { fees: commercialFees, flatMarginAmount: 0, source: 'commercial', pricePerCbm, isSea, commercialRates: rateMap };
       }
     } catch {
       // commercial_category_rates table not yet migrated — fall through
