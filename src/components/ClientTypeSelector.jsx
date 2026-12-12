@@ -74,14 +74,23 @@ export default function ClientTypeSelector() {
   const handleSave = async (extraData = {}) => {
     setSaving(true);
     try {
-      await fetch('/api/me/client-type', {
-        method:  'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ clientType: selected, ...extraData }),
-      });
+      if (isBusiness) {
+        // Business types go through the request flow — admin must approve
+        await fetch('/api/me/upgrade-request', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({ requestedType: selected, ...extraData }),
+        });
+      } else {
+        await fetch('/api/me/client-type', {
+          method:  'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({ clientType: selected }),
+        });
+      }
       sessionStorage.setItem(DONE_KEY, '1');
       setDone(true);
-      await update({ clientType: selected, clientTypeChosen: true });
+      await update({ clientTypeChosen: true });
     } catch {
       sessionStorage.removeItem(DONE_KEY);
       setSaving(false);
@@ -185,7 +194,7 @@ export default function ClientTypeSelector() {
                 }}
               >
                 {selected
-                  ? isBusiness ? `Continuer en tant que ${type?.label} →` : `Commencer en tant que ${type?.label} →`
+                  ? isBusiness ? `Faire une demande ${type?.label} →` : `Commencer en tant que ${type?.label} →`
                   : 'Sélectionnez votre profil'}
               </button>
             </>
@@ -243,7 +252,7 @@ export default function ClientTypeSelector() {
                     transition: 'all .2s',
                   }}
                 >
-                  {saving ? 'Enregistrement…' : 'Terminer la configuration →'}
+                  {saving ? 'Envoi…' : 'Envoyer la demande →'}
                 </button>
               </div>
             </>

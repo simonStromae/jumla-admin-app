@@ -22,6 +22,11 @@ function saveAddresses(list) {
 
 const fieldStyle = { marginBottom: 14 };
 
+const UPGRADE_TYPE_LABELS = {
+  commercial: 'Commercial',
+  partenaire: 'Partenaire / Groupeur',
+};
+
 export default function ClientProfile() {
   const t = useT();
   const adminT = useAdminT();
@@ -30,6 +35,15 @@ export default function ClientProfile() {
   const [profile, setProfile] = useState({ name: '', email: '', phone: '', city: '' });
   const [clientType, setClientType] = useState(null);
   const [partnerPricing, setPartnerPricing] = useState(null);
+
+  // --- Upgrade request ---
+  const [upgradeRequest, setUpgradeRequest] = useState(undefined); // undefined = loading
+  const [showUpgradeForm, setShowUpgradeForm] = useState(false);
+  const [upgradeType, setUpgradeType] = useState('commercial');
+  const [upgradeCompany, setUpgradeCompany] = useState('');
+  const [upgradeBilling, setUpgradeBilling] = useState('');
+  const [upgradeSaving, setUpgradeSaving] = useState(false);
+  const [upgradeMsg, setUpgradeMsg] = useState('');
   const [profileLoading, setProfileLoading] = useState(true);
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileMsg, setProfileMsg] = useState('');
@@ -52,7 +66,35 @@ export default function ClientProfile() {
         setProfileLoading(false);
       })
       .catch(() => setProfileLoading(false));
+
+    fetch('/api/me/upgrade-request')
+      .then(r => r.json())
+      .then(d => setUpgradeRequest(d.request ?? null))
+      .catch(() => setUpgradeRequest(null));
   }, []);
+
+  const handleUpgradeSubmit = async (e) => {
+    e.preventDefault();
+    setUpgradeMsg('');
+    setUpgradeSaving(true);
+    try {
+      const res = await fetch('/api/me/upgrade-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requestedType: upgradeType, companyName: upgradeCompany || null, billingAddress: upgradeBilling || null }),
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        setUpgradeMsg('error:' + (d.error ?? 'Erreur'));
+      } else {
+        setUpgradeRequest({ requestedType: upgradeType, status: 'pending', adminNote: null, createdAt: new Date().toISOString() });
+        setShowUpgradeForm(false);
+      }
+    } catch {
+      setUpgradeMsg('error:Erreur réseau');
+    }
+    setUpgradeSaving(false);
+  };
 
   const handleProfileSave = async (e) => {
     e.preventDefault();
@@ -264,7 +306,139 @@ export default function ClientProfile() {
         )}
       </div>
 
-      {/* Card 1b — Partner pricing (read-only, partners only) */}
+      {/* Card 1b — Upgrade request (standard clients only) */}
+      {clientType !== 'partenaire' && clientType !== 'commercial' && upgradeRequest !== undefined && (
+        <div className="card">
+          <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)', marginBottom: 14 }}>
+            Compte professionnel
+          </div>
+
+          {upgradeRequest === null && !showUpgradeForm && (
+            <>
+              <div style={{ fontSize: 13, color: 'var(--ink-500)', marginBottom: 14 }}>
+                Vous êtes actuellement sur un compte standard. Vous pouvez faire une demande pour accéder à un compte commercial ou partenaire.
+              </div>
+              <button
+                onClick={() => setShowUpgradeForm(true)}
+                className="btn btn--brand"
+                style={{ width: 'auto' }}
+              >
+                Faire une demande
+              </button>
+            </>
+          )}
+
+          {upgradeRequest === null && showUpgradeForm && (
+            <form onSubmit={handleUpgradeSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink-500)', display: 'block', marginBottom: 6 }}>Type de compte souhaité</label>
+                <div style={{ display: 'flex', gap: 10 }}>
+                  {[['commercial','Commercial'],['partenaire','Partenaire / Groupeur']].map(([k, l]) => (
+                    <button key={k} type="button" onClick={() => setUpgradeType(k)} style={{
+                      flex: 1, padding: '10px 12px', borderRadius: 10,
+                      border: `2px solid ${upgradeType === k ? 'var(--brand-500)' : 'var(--border)'}`,
+                      background: upgradeType === k ? 'var(--brand-50)' : 'white',
+                      color: upgradeType === k ? 'var(--brand-700)' : 'var(--ink-600)',
+                      fontSize: 13, fontWeight: 700, cursor: 'pointer',
+                    }}>{l}</button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink-500)', display: 'block', marginBottom: 5 }}>
+                  Raison sociale <span style={{ fontWeight: 400, color: 'var(--ink-400)' }}>(optionnel)</span>
+                </label>
+                <input
+                  value={upgradeCompany}
+                  onChange={e => setUpgradeCompany(e.target.value)}
+                  placeholder="Ex : SARL Logistique Douala"
+                  style={{ width: '100%', padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 10, fontSize: 14, boxSizing: 'border-box', outline: 'none' }}
+                />
+              </div>
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink-500)', display: 'block', marginBottom: 5 }}>
+                  Adresse de facturation <span style={{ fontWeight: 400, color: 'var(--ink-400)' }}>(optionnel)</span>
+                </label>
+                <textarea
+                  value={upgradeBilling}
+                  onChange={e => setUpgradeBilling(e.target.value)}
+                  placeholder="Ex : BP 1234, Douala, Cameroun"
+                  rows={2}
+                  style={{ width: '100%', padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 10, fontSize: 14, resize: 'none', boxSizing: 'border-box', outline: 'none' }}
+                />
+              </div>
+              {upgradeMsg && (
+                <div style={{ padding: '8px 12px', borderRadius: 8, background: 'var(--bad-50)', color: 'var(--bad-700)', fontSize: 13 }}>
+                  {upgradeMsg.replace('error:', '')}
+                </div>
+              )}
+              <div style={{ display: 'flex', gap: 10 }}>
+                <button type="button" onClick={() => setShowUpgradeForm(false)} style={{ padding: '10px 16px', borderRadius: 10, border: '1px solid var(--border)', background: 'white', color: 'var(--ink-600)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
+                  Annuler
+                </button>
+                <button type="submit" disabled={upgradeSaving} className="btn btn--brand" style={{ flex: 1 }}>
+                  {upgradeSaving ? 'Envoi…' : 'Envoyer la demande'}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {upgradeRequest !== null && upgradeRequest?.status === 'pending' && (
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '14px 16px', background: 'var(--info-50,#eef2ff)', borderRadius: 12, border: '1px solid var(--info-200,#c7d2fe)' }}>
+              <span style={{ fontSize: 20 }}>⏳</span>
+              <div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--info-700,#4338ca)' }}>
+                  Demande en cours — {UPGRADE_TYPE_LABELS[upgradeRequest.requestedType] ?? upgradeRequest.requestedType}
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--info-600,#4f46e5)', marginTop: 4 }}>
+                  Votre demande est en cours d'examen. Vous recevrez une notification une fois la décision prise.
+                </div>
+              </div>
+            </div>
+          )}
+
+          {upgradeRequest !== null && upgradeRequest?.status === 'approved' && (
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '14px 16px', background: 'var(--ok-50)', borderRadius: 12, border: '1px solid var(--ok-200)' }}>
+              <span style={{ fontSize: 20 }}>✅</span>
+              <div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ok-700)' }}>
+                  Demande approuvée — {UPGRADE_TYPE_LABELS[upgradeRequest.requestedType] ?? upgradeRequest.requestedType}
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--ok-600)', marginTop: 4 }}>
+                  Votre compte a été mis à jour. Reconnectez-vous pour voir les nouvelles fonctionnalités.
+                </div>
+              </div>
+            </div>
+          )}
+
+          {upgradeRequest !== null && upgradeRequest?.status === 'rejected' && (
+            <div>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '14px 16px', background: 'var(--bad-50)', borderRadius: 12, border: '1px solid var(--bad-200)', marginBottom: 12 }}>
+                <span style={{ fontSize: 20 }}>❌</span>
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--bad-700)' }}>
+                    Demande refusée — {UPGRADE_TYPE_LABELS[upgradeRequest.requestedType] ?? upgradeRequest.requestedType}
+                  </div>
+                  {upgradeRequest.adminNote && (
+                    <div style={{ fontSize: 12, color: 'var(--bad-600)', marginTop: 4 }}>
+                      Motif : {upgradeRequest.adminNote}
+                    </div>
+                  )}
+                </div>
+              </div>
+              <button
+                onClick={() => { setUpgradeRequest(null); setShowUpgradeForm(true); }}
+                className="btn btn--brand"
+                style={{ width: 'auto' }}
+              >
+                Faire une nouvelle demande
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Card 1c — Partner pricing (read-only, partners only) */}
       {clientType === 'partenaire' && partnerPricing && (
         <div className="card">
           <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-900)', marginBottom: 18 }}>Tarification partenaire</div>
