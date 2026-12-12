@@ -76,7 +76,7 @@ const DEFAULT_CONTENT_FR = {
     estimator: { eyebrow: 'Simulateur de prix', title: 'Combien coûte mon envoi ?', subtitle: 'Calculez en quelques secondes. Sans inscription, sans engagement.' },
     faq:       { eyebrow: 'FAQ', title: 'Questions fréquentes', subtitle: 'Une autre question ? WhatsApp nous répond en moins d\'une heure.' },
     steps:     { eyebrow: 'Comment ça marche', title: 'Simple comme ', titleHighlight: '4 étapes', subtitle: "De Douala à Montréal — on s'occupe de tout, vous suivez en temps réel.", button: 'Créer une nouvelle expédition →' },
-    routes:    { eyebrow: 'Nos routes cargo', title: "Afrique → Canada,\non connaît le chemin.", subtitle: 'Routes directes opérées avec nos partenaires aériens certifiés.' },
+    routes:    { eyebrow: 'Nos routes cargo', title: "Afrique → Canada,\non connaît le chemin.", subtitle: 'Routes directes opérées avec nos partenaires aériens certifiés.', bgImage: '', bgVideo: '' },
   },
   storyCard: {
     badge:       'Notre histoire',
@@ -178,7 +178,7 @@ const DEFAULT_CONTENT_EN = {
     estimator: { eyebrow: 'Price simulator', title: 'How much does my shipment cost?', subtitle: 'Calculate in seconds. No registration, no commitment.' },
     faq:       { eyebrow: 'FAQ', title: 'Frequently asked questions', subtitle: 'Another question? WhatsApp us — we reply in under an hour.' },
     steps:     { eyebrow: 'How it works', title: 'Simple in ', titleHighlight: '4 steps', subtitle: 'From Douala to Montréal — we handle everything, you track in real time.', button: 'Create a new shipment →' },
-    routes:    { eyebrow: 'Our cargo routes', title: 'Africa → Canada,\nwe know the way.', subtitle: 'Direct routes operated with our certified airline partners.' },
+    routes:    { eyebrow: 'Our cargo routes', title: 'Africa → Canada,\nwe know the way.', subtitle: 'Direct routes operated with our certified airline partners.', bgImage: '', bgVideo: '' },
   },
   storyCard: {
     badge:       'Our story',
@@ -867,8 +867,22 @@ function JRoutes({ content }) {
     { id: 'dflt1', origin: 'Douala', destination: 'Montréal', transitDays: 14, fees: null },
   ];
 
+  const st = content?.sectionTitles?.routes ?? {};
+  const hasBg = !!(st.bgVideo || st.bgImage);
+
   return (
-    <section id="jroutes" style={{ background: '#0B1220', padding: 'clamp(72px,9vw,112px) 0' }}>
+    <section id="jroutes" style={{ position: 'relative', background: '#0B1220', padding: 'clamp(72px,9vw,112px) 0', overflow: 'hidden' }}>
+      {/* Section background media */}
+      {st.bgVideo
+        ? <video style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', zIndex: 0 }} src={st.bgVideo} autoPlay muted loop playsInline />
+        : st.bgImage
+          ? <img style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', zIndex: 0 }} src={st.bgImage} alt="" /> // eslint-disable-line @next/next/no-img-element
+          : null
+      }
+      {/* Left-to-right brand gradient overlay */}
+      {hasBg && (
+        <div style={{ position: 'absolute', inset: 0, zIndex: 1, background: 'linear-gradient(to right, rgba(11,18,32,0.96) 0%, rgba(11,18,32,0.80) 35%, rgba(27,79,216,0.55) 70%, rgba(0,180,216,0.30) 100%)' }} />
+      )}
       <style>{`
         #jroutes .jr-head { margin-bottom: 48px; }
         #jroutes .jr-eyebrow { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.08); color: rgba(255,255,255,.65); border: 1px solid rgba(255,255,255,.12); border-radius: 99px; padding: 5px 16px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 20px; }
@@ -888,7 +902,7 @@ function JRoutes({ content }) {
         #jroutes .jr-card-pill { background: rgba(0,180,216,.2); border: 1px solid rgba(0,180,216,.35); color: #67E8F9; border-radius: 8px; padding: 4px 12px; font-size: 12px; font-weight: 600; }
         @media (max-width: 540px) { #jroutes .jr-grid { grid-template-columns: 1fr; } }
       `}</style>
-      <div className="jc">
+      <div className="jc" style={{ position: 'relative', zIndex: 2 }}>
         {(() => {
           const st = content?.sectionTitles?.routes ?? {};
           const eyebrow = st.eyebrow || 'Nos routes cargo';

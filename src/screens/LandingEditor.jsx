@@ -82,7 +82,7 @@ const DEFAULTS = {
     sectionTitles: {
       estimator: { eyebrow: 'Simulateur de prix', title: 'Combien coûte mon envoi ?', subtitle: 'Calculez en quelques secondes. Sans inscription, sans engagement.' },
       steps:     { eyebrow: 'Comment ça marche', title: 'Simple comme ', titleHighlight: '4 étapes', subtitle: "De Douala à Montréal — on s'occupe de tout, vous suivez en temps réel.", button: 'Créer une nouvelle expédition →' },
-      routes:    { eyebrow: 'Nos routes cargo', title: "Afrique → Canada,\non connaît le chemin.", subtitle: 'Routes directes opérées avec nos partenaires aériens certifiés.' },
+      routes:    { eyebrow: 'Nos routes cargo', title: "Afrique → Canada,\non connaît le chemin.", subtitle: 'Routes directes opérées avec nos partenaires aériens certifiés.', bgImage: '', bgVideo: '' },
     },
     footer: {
       description: "Spécialiste du fret aérien international entre l'Afrique et le Canada depuis 2021. Suivi, sécurité et transparence à chaque étape.",
@@ -157,7 +157,7 @@ const DEFAULTS = {
     sectionTitles: {
       estimator: { eyebrow: 'Price simulator', title: 'How much does my shipment cost?', subtitle: 'Calculate in seconds. No registration, no commitment.' },
       steps:     { eyebrow: 'How it works', title: 'Simple in ', titleHighlight: '4 steps', subtitle: 'From Douala to Montréal — we handle everything, you track in real time.', button: 'Create a new shipment →' },
-      routes:    { eyebrow: 'Our cargo routes', title: 'Africa → Canada,\nwe know the way.', subtitle: 'Direct routes operated with our certified airline partners.' },
+      routes:    { eyebrow: 'Our cargo routes', title: 'Africa → Canada,\nwe know the way.', subtitle: 'Direct routes operated with our certified airline partners.', bgImage: '', bgVideo: '' },
     },
     footer: {
       description: 'International air freight specialist between Africa and Canada since 2021. Tracking, security and transparency at every step.',
@@ -608,6 +608,29 @@ export default function LandingEditor() {
           <InfoBanner>
             Section "Nos routes cargo" sur fond sombre. Les cartes de routes viennent de la base de données (non éditables ici). Modifiez l'accroche, le titre et le sous-titre de la section.
           </InfoBanner>
+          <EditorCard title="Visuel de fond" icon={I.Map}>
+            <div style={{ fontSize: 12, color: 'var(--ink-500)', marginBottom: 14 }}>
+              Par défaut la section a un fond uni sombre. Une image ou vidéo apparaît derrière les cartes avec un dégradé bleu Jumla de gauche à droite.
+            </div>
+            <Field label="URL de l'image de fond" hint="laisser vide pour le fond uni sombre">
+              <input className="input" placeholder="https://..." value={c.sectionTitles?.routes?.bgImage || ''} onChange={e => set('sectionTitles.routes.bgImage', e.target.value)} />
+            </Field>
+            {c.sectionTitles?.routes?.bgImage && (
+              <div style={{ borderRadius: 8, overflow: 'hidden', height: 100, marginTop: 8 }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={c.sectionTitles.routes.bgImage} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              </div>
+            )}
+            <Field label="URL de la vidéo de fond" hint="MP4 direct — prend le dessus sur l'image">
+              <input className="input" placeholder="https://...mp4" value={c.sectionTitles?.routes?.bgVideo || ''} onChange={e => set('sectionTitles.routes.bgVideo', e.target.value)} />
+            </Field>
+            {c.sectionTitles?.routes?.bgVideo && (
+              <div style={{ fontSize: 12, color: 'var(--ok-700)', marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span>✓</span> Vidéo configurée — elle remplacera l'image de fond.
+              </div>
+            )}
+          </EditorCard>
+
           <EditorCard title="En-tête de la section" icon={I.Map}>
             <Field label="Accroche (eyebrow)" hint="petit badge au-dessus du titre">
               <input className="input" value={c.sectionTitles?.routes?.eyebrow ?? ''} onChange={e => set('sectionTitles.routes.eyebrow', e.target.value)} />
