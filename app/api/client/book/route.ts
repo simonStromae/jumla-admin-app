@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/src/lib/prisma';
 import { requireAuth } from '@/src/lib/api-auth';
 import { resolveBookingFees } from '@/src/lib/resolveBookingFees';
-import { calculateFromFees, LineItem, Addons } from '@/src/lib/pricing';
+import { calculateFromFees, calculateFromFeesWithCommercialRates, LineItem, Addons } from '@/src/lib/pricing';
 
 // Map client-side category IDs → admin productType values
 const CAT_TO_PRODUCT_TYPE: Record<string, string> = {
@@ -153,7 +153,11 @@ export async function POST(req: NextRequest) {
         nbGrandsSacs: addons?.largeBag   || 0,
         nbPlastiques: 0,
       };
-      const bd = calculateFromFees(lineItems, resolved.fees, bookingAddons);
+      const hasPerKg = resolved.commercialRates &&
+        Object.values(resolved.commercialRates).some(r => r.rateType === 'per_kg');
+      const bd = hasPerKg && resolved.commercialRates
+        ? calculateFromFeesWithCommercialRates(lineItems, resolved.fees, bookingAddons, resolved.commercialRates)
+        : calculateFromFees(lineItems, resolved.fees, bookingAddons);
       serverShippingPrice = Math.round(bd.prixClient + resolved.flatMarginAmount);
     } catch {
       // Fallback: trust client price if calculation fails

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  calculatePrice, calculateFromFees,
+  calculatePrice, calculateFromFees, calculateFromFeesWithCommercialRates,
   DEFAULT_ROUTE_FEES,
   PricingInput, ProductType,
   LineItem, Addons, RouteFees, RouteTier,
@@ -87,6 +87,16 @@ export async function POST(req: NextRequest) {
     };
   }
 
+  // Helper: pick the right calc function when commercial per_kg rates are present
+  const hasPerKg = resolved.commercialRates &&
+    Object.values(resolved.commercialRates).some(r => r.rateType === 'per_kg');
+  function calcBreakdown(items: LineItem[], addons: Addons) {
+    if (hasPerKg && resolved.commercialRates) {
+      return calculateFromFeesWithCommercialRates(items, effectiveFees, addons, resolved.commercialRates, marginPctInput);
+    }
+    return calculateFromFees(items, effectiveFees, addons, marginPctInput);
+  }
+
   // ── New API: items[] ─────────────────────────────────────────────────────
   if (Array.isArray(data.items) && data.items.length > 0) {
     const items = data.items as LineItem[];
@@ -98,7 +108,7 @@ export async function POST(req: NextRequest) {
       nbGrandsSacs: Number(addonsRaw.nbGrandsSacs ?? data.nbGrandsSacs ?? 0),
       nbPlastiques: Number(addonsRaw.nbPlastiques ?? data.nbPlastiques ?? 0),
     };
-    const breakdown = calculateFromFees(items, effectiveFees, addons, marginPctInput);
+    const breakdown = calcBreakdown(items, addons);
     return NextResponse.json(withCbmComparison(breakdown));
   }
 
@@ -139,7 +149,7 @@ export async function POST(req: NextRequest) {
 
   // If a client or route was provided, always use new engine
   if (clientId || routeId || campaignId) {
-    const breakdown = calculateFromFees([legacyItem], effectiveFees, addons, marginPctInput);
+    const breakdown = calcBreakdown([legacyItem], addons);
     return NextResponse.json(withCbmComparison(breakdown));
   }
 
