@@ -2228,15 +2228,15 @@ export default function LandingPage({ onNav }) {
       <SiteNav onNav={onNav} onBook={onBook} mode="landing" />
       {/* ── V2 sections (nouvelles) ── */}
       {/* ── V3 sections (style Fourlines) ── */}
-      {sections.hero && <JHero onBook={onBook} onNav={onNav} content={content} />}
+      {sections.hero !== false && <JHero onBook={onBook} onNav={onNav} content={content} />}
       <JStatement content={content} />
-      <JRoutes content={content} />
-      <JStepsV2 onBook={onBook} content={content} />
-      <JStoryV2 onBook={onBook} onNav={onNav} content={content} />
-      <JServicesV2 onBook={onBook} content={content} />
-      {sections.estimator  && <JEstimator onBook={onBook} content={content} />}
+      {sections.routes !== false && <JRoutes content={content} />}
+      {sections.steps !== false && <JStepsV2 onBook={onBook} content={content} />}
+      {sections.story !== false && <JStoryV2 onBook={onBook} onNav={onNav} content={content} />}
+      {sections.services !== false && <JServicesV2 onBook={onBook} content={content} />}
+      {sections.estimator && <JEstimator onBook={onBook} content={content} />}
       {sections.china_coming_soon && <ChinaComingSoon onBook={onBook} content={content.comingSoon} />}
-      <JFAQV2 content={content} />
+      {sections.faq !== false && <JFAQV2 content={content} />}
       <JCTAV2 onBook={onBook} content={content} />
       {/* ── Anciennes sections (desactivees, conservees en backup) ──
           <JRoutes>, <JStepsV2>, <JStoryV2>, <JServicesV2>, <JSteps>,

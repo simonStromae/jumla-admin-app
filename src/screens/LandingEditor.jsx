@@ -3,23 +3,25 @@ import I from '../components/Icons.jsx';
 import { useAdminT } from '../lib/useAdminT.js';
 
 const SECTION_DEFS = [
+  { key: 'hero',              label: '🏠 Héros principal',      desc: "Section d'accroche avec formulaire d'estimation multi-articles" },
+  { key: 'routes',            label: '✈️ Nos routes cargo',     desc: 'Cartes des destinations desservies (Douala, Lagos…) avec fond éditable' },
+  { key: 'steps',             label: '📋 Comment ça marche',    desc: "Les 4 étapes du processus d'expédition" },
+  { key: 'story',             label: '🤝 Notre histoire',       desc: 'Bloc photo + statistiques + bouton de suivi colis' },
+  { key: 'services',          label: '📦 Nos services',         desc: 'Grille des services proposés (fret aérien, suivi, livraison…)' },
+  { key: 'estimator',         label: '💰 Simulateur de prix',   desc: 'Calculateur de tarif détaillé en ligne' },
   { key: 'china_coming_soon', label: '🇨🇳 Chine → Montréal',   desc: 'Section "Bientôt disponible" avec carte animée et compte à rebours' },
-  { key: 'hero',              label: '🏠 Héros principal',      desc: 'Section d\'accroche avec titre, sous-titre et statistiques' },
-  { key: 'estimator',         label: '💰 Simulateur de prix',   desc: 'Calculateur de tarif en ligne avec résultat instantané' },
-  { key: 'story_card',        label: '✈️ Notre histoire',       desc: 'Bloc photo + stats + bouton de suivi colis' },
-  { key: 'steps',             label: '📋 Comment ça marche',    desc: 'Les 4 étapes du processus d\'expédition' },
-  { key: 'wide_photo',        label: '🖼️ Photo pleine largeur', desc: 'Section photo immersive avec CTA de réservation' },
-  { key: 'world_expansion', label: '🌍 Expansion mondiale', desc: 'Carte monde animée avec les nouvelles routes cargo' },
+  { key: 'faq',               label: '❓ FAQ',                  desc: 'Questions fréquentes en accordéon' },
 ];
 
 const DEFAULT_SECTIONS = {
-  china_coming_soon: true,
   hero:              true,
-  estimator:         true,
-  story_card:        true,
+  routes:            true,
   steps:             true,
-  wide_photo:        true,
-  world_expansion:   true,
+  story:             true,
+  services:          true,
+  estimator:         true,
+  china_coming_soon: false,
+  faq:               true,
 };
 
 const DEFAULTS = {
@@ -373,7 +375,7 @@ export default function LandingEditor() {
           ))}
         </div>
         <div style={{ fontSize: 11, color: 'var(--ink-400)', marginTop: 10 }}>
-          Le héros et le pied de page sont toujours visibles. Sauvegardez pour appliquer les changements.
+          La phrase d'accroche, le CTA final et le pied de page sont toujours visibles. Sauvegardez pour appliquer les changements.
         </div>
       </div>
 
