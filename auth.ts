@@ -86,7 +86,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         // Increment sessionVersion to invalidate all previous sessions
         const updated = await (prisma.user as any).update({
           where: { id: user.id },
-          data: { loginAttempts: 0, lockedAt: null, sessionVersion: { increment: 1 } },
+          data: { loginAttempts: 0, lockedAt: null, sessionVersion: { increment: 1 }, lastLoginAt: new Date() },
           select: { sessionVersion: true },
         });
 
@@ -130,8 +130,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             passwordHash:  tempHash,
             role:          'client',
             emailVerified: true,
+            lastLoginAt:   new Date(),
           },
         });
+      } else {
+        await (prisma.user as any).update({ where: { email: user.email }, data: { lastLoginAt: new Date() } });
       }
       return true;
     },

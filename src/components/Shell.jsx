@@ -160,6 +160,7 @@ export function Sidebar({ route, onNav }) {
     { id: 'partenaires', label: t.nav.partenaires, icon: I.Building, route: '/admin/partenaires', perm: 'parcels' },
     { id: 'verify',      label: t.nav.verify,      icon: I.Check,    route: '/admin/verify',      badge: stats.verifyPending || null, perm: 'campaigns' },
     { id: 'clients',   label: t.nav.clients,    icon: I.Users,  route: '/admin/clients',   count: stats.clients || null,        perm: null },
+    { id: 'insights',  label: t.nav.insights,   icon: I.Activity, route: '/admin/insights',                                         perm: null },
     { id: 'demandes',      label: t.nav.demandes,      icon: I.Check,    route: '/admin/demandes',      badge: stats.upgradeRequestsPending || null, perm: null },
     { id: 'reclamations', label: t.nav.reclamations,  icon: I.Alert,    route: '/admin/reclamations',  badge: stats.reclamationsPending || null, perm: null },
     { id: 'payments',     label: t.nav.payments,      icon: I.Wallet,   route: '/admin/payments',      badge: stats.unpaidPayments || null, perm: 'payments' },
