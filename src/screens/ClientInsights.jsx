@@ -451,7 +451,7 @@ export default function ClientInsights() {
   const { overview, products, frequency } = data ?? {};
 
   return (
-    <div style={{ padding: '24px 28px', maxWidth: 1200 }}>
+    <div style={{ padding: '24px 28px', maxWidth: '100%' }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
         <div style={{ flex: 1 }}>
@@ -473,7 +473,7 @@ export default function ClientInsights() {
         </div>
       ) : overview ? (
         <div style={{ marginBottom: 24 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(160px,1fr))', gap: 12, marginBottom: 16 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 12, marginBottom: 16 }}>
             <KpiCard label="Total clients" en="Total" value={overview.totalClients.toLocaleString('fr')} icon={I.Users} iconVariant="brand" accent="brand" />
             <KpiCard label="Actifs (90 j)" en="Active 90d" value={overview.activeClast90d.toLocaleString('fr')} sub={'/' + overview.totalClients} icon={I.Activity} iconVariant="ok" />
             <KpiCard label="Jamais expédié" en="Never shipped" value={overview.neverShipped.toLocaleString('fr')} sub={overview.conversionRate + '% convertis'} icon={I.Box} iconVariant="info" />
@@ -514,55 +514,7 @@ export default function ClientInsights() {
         </div>
       ) : null}
 
-      {/* ── Section 2 : Segments ─────────────────────────────────────────── */}
-      {!loading && data?.segments && (
-        <SectionCard title="Segments d'action" titleEn="Action segments">
-          {/* Segment tabs */}
-          <div style={{ display: 'flex', gap: 6, marginBottom: 16, flexWrap: 'wrap' }}>
-            {data.segments.map(s => {
-              const active = s.id === activeSegment;
-              const liveCount = s.id === activeSegment
-                ? segClients.length
-                : s.clients.filter(c => !deletedIds.has(c.id)).length;
-              return (
-                <button
-                  key={s.id}
-                  onClick={() => setActiveSegment(s.id)}
-                  style={{
-                    padding: '5px 12px', borderRadius: 'var(--r-pill)',
-                    border: active ? '2px solid ' + s.color : '1.5px solid var(--border)',
-                    background: active ? s.color + '18' : 'transparent',
-                    color: active ? s.color : 'var(--ink-500)',
-                    fontWeight: active ? 700 : 500,
-                    fontSize: 12.5, cursor: 'pointer',
-                    display: 'flex', alignItems: 'center', gap: 5,
-                    transition: 'all var(--t-fast)',
-                  }}
-                >
-                  {s.label}
-                  <span style={{
-                    background: active ? s.color : 'var(--ink-150)',
-                    color: active ? '#fff' : 'var(--ink-500)',
-                    borderRadius: 'var(--r-pill)', fontSize: 11,
-                    padding: '0 5px', lineHeight: '17px', fontWeight: 700,
-                  }}>{liveCount}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {seg && (
-            <SegmentTable
-              clients={segClients}
-              showUnpaid={activeSegment === 'unpaid'}
-              onDelete={handleDelete}
-            />
-          )}
-        </SectionCard>
-      )}
-      {loading && <div style={{ marginBottom: 24 }}><Skel h={300} /></div>}
-
-      {/* ── Section 3 : Produits & categories ───────────────────────────── */}
+      {/* ── Section 2 : Produits & categories ───────────────────────────── */}
       {!loading && products && (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
           <SectionCard title="Categories de produits" titleEn="Product types">
@@ -659,7 +611,7 @@ export default function ClientInsights() {
         </div>
       )}
 
-      {/* ── Section 4 : Frequence & fidelite ────────────────────────────── */}
+      {/* ── Section 3 : Frequence & fidelite ────────────────────────────── */}
       {!loading && frequency && (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
           <SectionCard title="Distribution des clients par volume" titleEn="Shipment frequency">
@@ -695,6 +647,54 @@ export default function ClientInsights() {
           </SectionCard>
         </div>
       )}
+
+      {/* ── Section 4 : Segments ─────────────────────────────────────────── */}
+      {!loading && data?.segments && (
+        <SectionCard title="Segments d'action" titleEn="Action segments">
+          {/* Segment tabs */}
+          <div style={{ display: 'flex', gap: 6, marginBottom: 16, flexWrap: 'wrap' }}>
+            {data.segments.map(s => {
+              const active = s.id === activeSegment;
+              const liveCount = s.id === activeSegment
+                ? segClients.length
+                : s.clients.filter(c => !deletedIds.has(c.id)).length;
+              return (
+                <button
+                  key={s.id}
+                  onClick={() => setActiveSegment(s.id)}
+                  style={{
+                    padding: '5px 12px', borderRadius: 'var(--r-pill)',
+                    border: active ? '2px solid ' + s.color : '1.5px solid var(--border)',
+                    background: active ? s.color + '18' : 'transparent',
+                    color: active ? s.color : 'var(--ink-500)',
+                    fontWeight: active ? 700 : 500,
+                    fontSize: 12.5, cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', gap: 5,
+                    transition: 'all var(--t-fast)',
+                  }}
+                >
+                  {s.label}
+                  <span style={{
+                    background: active ? s.color : 'var(--ink-150)',
+                    color: active ? '#fff' : 'var(--ink-500)',
+                    borderRadius: 'var(--r-pill)', fontSize: 11,
+                    padding: '0 5px', lineHeight: '17px', fontWeight: 700,
+                  }}>{liveCount}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {seg && (
+            <SegmentTable
+              clients={segClients}
+              showUnpaid={activeSegment === 'unpaid'}
+              onDelete={handleDelete}
+            />
+          )}
+        </SectionCard>
+      )}
+      {loading && <div style={{ marginBottom: 24 }}><Skel h={300} /></div>}
     </div>
   );
 }
