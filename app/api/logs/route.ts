@@ -34,22 +34,17 @@ export async function GET() {
         campaign: { select: { code: true } },
       },
     }),
-    (prisma as any).$queryRawUnsafe<{
-      id: string; email: string; ip: string | null; success: boolean; createdAt: Date;
-    }[]>(
+    (prisma as any).$queryRawUnsafe(
       `SELECT id, email, ip, success, "createdAt" FROM login_logs ORDER BY "createdAt" DESC LIMIT 15`,
-    ).catch(() => [] as any[]),
-    (prisma as any).$queryRawUnsafe<{
-      id: string; requestedType: string; status: string; adminNote: string | null;
-      companyName: string | null; createdAt: Date; userName: string;
-    }[]>(
+    ).catch(() => []),
+    (prisma as any).$queryRawUnsafe(
       `SELECT r.id, r."requestedType", r.status, r."adminNote", r."companyName", r."createdAt",
               u.name AS "userName"
        FROM client_upgrade_requests r
        JOIN users u ON u.id = r."userId"
        WHERE r.status IN ('approved', 'refused')
        ORDER BY r."createdAt" DESC LIMIT 10`,
-    ).catch(() => [] as any[]),
+    ).catch(() => []),
   ]);
 
   const logs = [
