@@ -1366,23 +1366,23 @@ function BudgetTab() {
 }
 
 // ─── Payroll Québec Tab (Phase 4) ─────────────────────────────
-const QC_RATES_2025 = {
-  rrq:   { rate: 0.0640, maxEarnings: 69700, basicExemption: 3500, label: 'RRQ (employeur)' },
-  rqap:  { rate: 0.00692, maxEarnings: 94000, label: 'RQAP (employeur)' },
-  ae:    { rate: 0.01848, maxEarnings: 63200, label: 'AE (employeur, ×1.4)' },
-  fss:   { rate: 0.0270,  maxEarnings: null,  label: 'FSS (masse salariale < 1 M$)' },
-  cnt:   { rate: 0.0007,  maxEarnings: 94000, label: 'Normes du travail (CNT)' },
+const QC_RATES_2026 = {
+  rrq:   { rate: 0.0630, maxEarnings: 74600, basicExemption: 3500, label: 'RRQ (employeur)' },
+  rqap:  { rate: 0.00602, maxEarnings: 103000, label: 'RQAP (employeur)' },
+  ae:    { rate: 0.01820, maxEarnings: 68900, label: 'AE (employeur, ×1.4)' },
+  fss:   { rate: 0.0165,  maxEarnings: null,  label: 'FSS (masse salariale < 1 M$)' },
+  cnt:   { rate: 0.0007,  maxEarnings: 103000, label: 'Normes du travail (CNT)' },
   cnesst:{ rate: 0.015,   maxEarnings: null,  label: 'CNESST (taux moyen)' },
 };
 
 function calcQC(grossSalary, cnesstRate = 0.015) {
   const s = grossSalary;
-  const rrqBase = Math.max(0, Math.min(s, QC_RATES_2025.rrq.maxEarnings) - QC_RATES_2025.rrq.basicExemption);
-  const rrq     = rrqBase * QC_RATES_2025.rrq.rate;
-  const rqap    = Math.min(s, QC_RATES_2025.rqap.maxEarnings) * QC_RATES_2025.rqap.rate;
-  const ae      = Math.min(s, QC_RATES_2025.ae.maxEarnings) * QC_RATES_2025.ae.rate;
-  const fss     = s * QC_RATES_2025.fss.rate;
-  const cnt     = Math.min(s, QC_RATES_2025.cnt.maxEarnings) * QC_RATES_2025.cnt.rate;
+  const rrqBase = Math.max(0, Math.min(s, QC_RATES_2026.rrq.maxEarnings) - QC_RATES_2026.rrq.basicExemption);
+  const rrq     = rrqBase * QC_RATES_2026.rrq.rate;
+  const rqap    = Math.min(s, QC_RATES_2026.rqap.maxEarnings) * QC_RATES_2026.rqap.rate;
+  const ae      = Math.min(s, QC_RATES_2026.ae.maxEarnings) * QC_RATES_2026.ae.rate;
+  const fss     = s * QC_RATES_2026.fss.rate;
+  const cnt     = Math.min(s, QC_RATES_2026.cnt.maxEarnings) * QC_RATES_2026.cnt.rate;
   const cnesst  = s * cnesstRate;
   const total   = rrq + rqap + ae + fss + cnt + cnesst;
   return { rrq, rqap, ae, fss, cnt, cnesst, total, effective: s > 0 ? total / s * 100 : 0 };
@@ -1401,18 +1401,18 @@ function PayrollTab() {
   const fmt = v => new Intl.NumberFormat('fr-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
 
   const rows = calc ? [
-    { label: 'RRQ (Régime de rentes du Québec)', amount: calc.rrq, note: `${fmt(Math.max(0, Math.min(gross, 69700) - 3500))} × 6,40 %` },
-    { label: 'RQAP (Assurance parentale Québec)', amount: calc.rqap, note: `${fmt(Math.min(gross, 94000))} × 0,692 %` },
-    { label: 'AE (Assurance-emploi, ×1,4)', amount: calc.ae, note: `${fmt(Math.min(gross, 63200))} × 1,848 %` },
-    { label: 'FSS (Fonds services de santé)', amount: calc.fss, note: `${fmt(gross)} × 2,70 %` },
-    { label: 'CNT (Normes du travail)', amount: calc.cnt, note: `${fmt(Math.min(gross, 94000))} × 0,07 %` },
+    { label: 'RRQ (Régime de rentes du Québec)', amount: calc.rrq, note: `${fmt(Math.max(0, Math.min(gross, 74600) - 3500))} × 6,30 %` },
+    { label: 'RQAP (Assurance parentale Québec)', amount: calc.rqap, note: `${fmt(Math.min(gross, 103000))} × 0,602 %` },
+    { label: 'AE (Assurance-emploi, ×1,4)', amount: calc.ae, note: `${fmt(Math.min(gross, 68900))} × 1,820 %` },
+    { label: 'FSS (Fonds services de santé)', amount: calc.fss, note: `${fmt(gross)} × 1,65 %` },
+    { label: 'CNT (Normes du travail)', amount: calc.cnt, note: `${fmt(Math.min(gross, 103000))} × 0,07 %` },
     { label: `CNESST (taux ${parseFloat(cnesstRate).toFixed(2)} %)`, amount: calc.cnesst, note: `${fmt(gross)} × ${cnesstRate} %` },
   ] : [];
 
   return (
     <div style={{ maxWidth: 680 }}>
-      <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--ink-900)', marginBottom: 6 }}>Calculateur de charges — Québec 2025</div>
-      <div style={{ fontSize: 13, color: 'var(--ink-400)', marginBottom: 24 }}>Cotisations patronales estimées selon les taux 2025</div>
+      <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--ink-900)', marginBottom: 6 }}>Calculateur de charges — Québec 2026</div>
+      <div style={{ fontSize: 13, color: 'var(--ink-400)', marginBottom: 24 }}>Cotisations patronales estimées selon les taux 2026</div>
 
       {/* Inputs */}
       <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 12, padding: 20, marginBottom: 24, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 16 }}>
