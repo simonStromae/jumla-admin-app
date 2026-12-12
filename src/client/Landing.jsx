@@ -76,6 +76,7 @@ const DEFAULT_CONTENT_FR = {
     estimator: { eyebrow: 'Simulateur de prix', title: 'Combien coûte mon envoi ?', subtitle: 'Calculez en quelques secondes. Sans inscription, sans engagement.' },
     faq:       { eyebrow: 'FAQ', title: 'Questions fréquentes', subtitle: 'Une autre question ? WhatsApp nous répond en moins d\'une heure.' },
     steps:     { eyebrow: 'Comment ça marche', title: 'Simple comme ', titleHighlight: '4 étapes', subtitle: "De Douala à Montréal — on s'occupe de tout, vous suivez en temps réel.", button: 'Créer une nouvelle expédition →' },
+    routes:    { eyebrow: 'Nos routes cargo', title: "Afrique → Canada,\non connaît le chemin.", subtitle: 'Routes directes opérées avec nos partenaires aériens certifiés.', bgImage: '', bgVideo: '' },
   },
   storyCard: {
     badge:       'Notre histoire',
@@ -177,6 +178,7 @@ const DEFAULT_CONTENT_EN = {
     estimator: { eyebrow: 'Price simulator', title: 'How much does my shipment cost?', subtitle: 'Calculate in seconds. No registration, no commitment.' },
     faq:       { eyebrow: 'FAQ', title: 'Frequently asked questions', subtitle: 'Another question? WhatsApp us — we reply in under an hour.' },
     steps:     { eyebrow: 'How it works', title: 'Simple in ', titleHighlight: '4 steps', subtitle: 'From Douala to Montréal — we handle everything, you track in real time.', button: 'Create a new shipment →' },
+    routes:    { eyebrow: 'Our cargo routes', title: 'Africa → Canada,\nwe know the way.', subtitle: 'Direct routes operated with our certified airline partners.', bgImage: '', bgVideo: '' },
   },
   storyCard: {
     badge:       'Our story',
@@ -231,6 +233,7 @@ function merge(base, override) {
       estimator: mergeObj(base.sectionTitles.estimator, override.sectionTitles.estimator),
       faq:       mergeObj(base.sectionTitles.faq,       override.sectionTitles.faq),
       steps:     mergeObj(base.sectionTitles.steps,     override.sectionTitles.steps),
+      routes:    mergeObj(base.sectionTitles.routes,    override.sectionTitles.routes),
     } : base.sectionTitles,
     comingSoon:     mergeObj(base.comingSoon, override.comingSoon),
     worldExpansion: override.worldExpansion
@@ -596,12 +599,12 @@ function JChatBot() {
 }
 
 /* ─── Hero — split : photo + texte gauche / carte simulation flottante droite ─── */
+let _heroItemId = 0;
 function JHero({ onBook, onNav, content }) {
   const h = content.hero;
   const [liveRoutes, setLiveRoutes] = useState([]);
   const [activeIdx, setActiveIdx]   = useState(0);
-  const [weight, setWeight]         = useState(10);
-  const [cat, setCat]               = useState('standard');
+  const [items, setItems] = useState([{ id: ++_heroItemId, weight: 10, cat: 'standard' }]);
 
   useEffect(() => {
     fetch('/api/public/routes').then(r => r.json()).then(data => {
@@ -610,13 +613,16 @@ function JHero({ onBook, onNav, content }) {
     }).catch(() => {});
   }, []);
 
+  const updateItem = (id, field, val) => setItems(prev => prev.map(it => it.id === id ? { ...it, [field]: val } : it));
+  const addItem    = () => setItems(prev => [...prev, { id: ++_heroItemId, weight: 1, cat: 'standard' }]);
+  const removeItem = (id) => setItems(prev => prev.filter(it => it.id !== id));
+
   const route    = liveRoutes[activeIdx] ?? null;
   const isSea    = route?.fees?.transportMode === 'sea';
   const fees     = route ? routeFeesToCalcFees(route.fees) : DEFAULT_FEES;
   const currency = route?.currency ?? 'CAD';
-  const kg       = Math.max(0.5, parseFloat(weight) || 0);
-  const simItems = [{ cat, kg }];
-  const simResult = !isSea && kg > 0 ? calcPrice(simItems, fees, {}, 'expedition', null) : null;
+  const simItems = items.map(it => ({ cat: it.cat, kg: Math.max(0.5, parseFloat(it.weight) || 0) }));
+  const simResult = !isSea ? calcPrice(simItems, fees, {}, 'expedition', null) : null;
   const estimate  = simResult ? Math.round(simResult.prixClient) : null;
   const transit   = route
     ? (isSea ? `${route.transitDays ?? 45}–60 jours` : `max ${route.transitDays ?? 14} jrs`)
@@ -641,39 +647,58 @@ function JHero({ onBook, onNav, content }) {
         #jhero .jh-sub { font-size: 18px; color: rgba(255,255,255,.60); line-height: 1.65; max-width: 480px; margin: 0 0 48px; }
 
         /* ── Horizontal form bar ── */
-        #jhero .jh-bar { background: white; border-radius: 20px; box-shadow: 0 24px 80px rgba(0,0,0,.35); overflow: hidden; width: 100%; max-width: 860px; }
-        #jhero .jh-tabs { display: flex; border-bottom: 1px solid #F3F4F6; padding: 0 24px; }
-        #jhero .jh-tab { flex-shrink: 0; display: flex; align-items: center; gap: 6px; padding: 12px 0; font-size: 13px; font-weight: 600; color: #9CA3AF; border: none; background: none; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; margin-right: 24px; white-space: nowrap; font-family: inherit; transition: color .15s, border-color .15s; }
-        #jhero .jh-tab:hover { color: #374151; }
-        #jhero .jh-tab.active { color: #00B4D8; border-bottom-color: #00B4D8; }
+        #jhero .jh-card-wrap { width: 100%; max-width: 900px; }
+        #jhero .jh-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 4px; margin: 0; overflow-x: auto; scrollbar-width: none; }
+        #jhero .jh-tabs::-webkit-scrollbar { display: none; }
+        #jhero .jh-tab { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 18px; font-size: 13px; font-weight: 600; color: rgba(255,255,255,.60); border: none; background: rgba(255,255,255,.12); backdrop-filter: blur(4px); cursor: pointer; border-radius: 10px 10px 0 0; white-space: nowrap; font-family: inherit; transition: background .15s, color .15s; }
+        #jhero .jh-tab:hover { background: rgba(255,255,255,.20); color: white; }
+        #jhero .jh-tab.active { background: white; color: #111827; }
+        #jhero .jh-bar { background: white; border-radius: 0 0 10px 10px; box-shadow: 0 24px 80px rgba(0,0,0,.35); overflow: hidden; width: 100%; }
 
-        #jhero .jh-fields-row { display: flex; align-items: center; padding: 20px 20px 20px; gap: 0; }
         #jhero .jh-field { display: flex; flex-direction: column; gap: 4px; flex: 1; padding: 0 16px; }
-        #jhero .jh-field:first-child { padding-left: 8px; }
         #jhero .jh-sep { width: 1px; height: 40px; background: #F3F4F6; flex-shrink: 0; }
-        #jhero .jh-flabel { font-size: 10px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #9CA3AF; }
-        #jhero .jh-route-row { display: flex; align-items: center; gap: 6px; }
-        #jhero .jh-city { font-weight: 700; font-size: 15px; color: #111827; white-space: nowrap; }
-        #jhero .jh-arrow { color: #00B4D8; font-weight: 700; font-size: 13px; }
         #jhero input[type="number"].jh-input, #jhero select.jh-input {
           border: none; background: transparent; font-size: 15px; font-weight: 600; color: #111827;
           font-family: inherit; outline: none; width: 100%; padding: 2px 0; cursor: pointer;
         }
         #jhero .jh-estimate { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 16px; font-weight: 800; color: #0B1220; white-space: nowrap; }
         #jhero .jh-est-sub { font-size: 10px; color: #9CA3AF; }
-        #jhero .jh-cta { flex-shrink: 0; margin-left: 16px; background: linear-gradient(135deg, #00B4D8, #1B4FD8); color: white; border: none; border-radius: 14px; padding: 16px 28px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; transition: opacity .15s, transform .15s; white-space: nowrap; }
+        #jhero .jh-estimate-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 20px 0; gap: 12px; }
+        #jhero .jh-estimate-val { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 20px; font-weight: 800; color: #0B1220; }
+        #jhero .jh-cta { width: 100%; background: linear-gradient(135deg, #00B4D8, #1B4FD8); color: white; border: none; border-radius: 10px; padding: 17px 28px; font-size: 16px; font-weight: 700; cursor: pointer; font-family: inherit; transition: opacity .15s, transform .15s; }
         #jhero .jh-cta:hover { opacity: .92; transform: translateY(-1px); }
+        #jhero .jh-cta-row { padding: 12px 20px 20px; }
 
         #jhero .jh-hint { margin-top: 16px; font-size: 12px; color: rgba(255,255,255,.45); }
         #jhero .jh-hint a { color: rgba(255,255,255,.65); text-decoration: underline; cursor: pointer; }
 
+        /* ── Extra articles ── */
+        #jhero .jh-flabel { font-size: 10px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #9CA3AF; text-align: left; }
+        #jhero .jh-items { padding-top: 12px; }
+        #jhero .jh-item-row { display: flex; align-items: center; gap: 0; padding: 10px 20px; border-bottom: 1px solid #F3F4F6; }
+        #jhero .jh-item-row:last-child { border-bottom: none; }
+        #jhero .jh-item-num-badge { font-size: 10px; font-weight: 700; color: #9CA3AF; background: #F3F4F6; border-radius: 10px; padding: 2px 7px; display: inline-block; }
+        #jhero .jh-item-rm { background: none; border: none; cursor: pointer; color: #D1D5DB; font-size: 18px; padding: 4px 6px; line-height: 1; border-radius: 6px; transition: color .15s; flex-shrink: 0; margin-left: 12px; }
+        #jhero .jh-item-rm:hover { color: #EF4444; }
+        #jhero .jh-add-row { padding: 10px 20px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        #jhero .jh-add-btn { display: inline-flex; align-items: center; gap: 6px; background: none; border: none; cursor: pointer; font-size: 13px; font-weight: 600; color: #00B4D8; font-family: inherit; padding: 4px 0; transition: opacity .15s; }
+        #jhero .jh-add-btn:hover { opacity: .75; }
         @media (max-width: 860px) {
-          #jhero .jh-bar { border-radius: 16px; }
-          #jhero .jh-fields-row { flex-direction: column; align-items: stretch; gap: 16px; padding: 20px; }
+          #jhero .jh-item-row { flex-wrap: wrap; gap: 10px; }
+        }
+
+        @media (max-width: 860px) {
+          #jhero .jh-body { padding: 80px 16px 60px; }
+          #jhero .jh-bar { border-radius: 0 0 10px 10px; }
+          #jhero .jh-tabs { gap: 3px; }
+          #jhero .jh-tab { padding: 9px 14px; font-size: 12px; }
           #jhero .jh-sep { display: none; }
-          #jhero .jh-field { padding: 0; border-bottom: 1px solid #F3F4F6; padding-bottom: 14px; }
-          #jhero .jh-field:last-of-type { border-bottom: none; }
-          #jhero .jh-cta { margin-left: 0; width: 100%; }
+          #jhero .jh-item-row { flex-wrap: wrap; gap: 10px; padding: 10px 16px; }
+          #jhero .jh-field { padding: 0 8px; }
+          #jhero .jh-cta-row { padding: 10px 20px 20px; }
+          #jhero .jh-add-row { padding: 10px 16px 0; }
+          #jhero .jh-cta-row { padding: 10px 16px 20px; }
+          #jhero .jh-item-row { padding: 10px 16px; flex-wrap: wrap; gap: 10px; }
         }
         @media (max-width: 540px) {
           #jhero .jh-h1 { font-size: 36px; }
@@ -681,7 +706,10 @@ function JHero({ onBook, onNav, content }) {
         }
       `}</style>
 
-      <img className="jh-bg" src={IMGS.airport} alt="" />
+      {h.bgVideo
+        ? <video className="jh-bg" src={h.bgVideo} autoPlay muted loop playsInline />
+        : <img className="jh-bg" src={h.bgImage || IMGS.airport} alt="" />
+      }
       <div className="jh-ov" />
 
       <div className="jc jh-body">
@@ -703,7 +731,7 @@ function JHero({ onBook, onNav, content }) {
         <p className="jh-sub">{h.subtitle}</p>
 
         {/* ── Horizontal form bar ── */}
-        <div className="jh-bar">
+        <div className="jh-card-wrap">
           <div className="jh-tabs">
             {tabs.map((t, i) => (
               <button
@@ -716,65 +744,74 @@ function JHero({ onBook, onNav, content }) {
               </button>
             ))}
           </div>
-
-          <div className="jh-fields-row">
-            {/* Route */}
-            <div className="jh-field">
-              <div className="jh-flabel">Trajet</div>
-              <div className="jh-route-row">
-                <span className="jh-city">{route?.origin ?? 'Douala'}</span>
-                <span className="jh-arrow">→</span>
-                <span className="jh-city">{route?.destination ?? 'Montréal'}</span>
-              </div>
-            </div>
-
-            <div className="jh-sep" />
-
-            {/* Weight */}
-            <div className="jh-field">
-              <label className="jh-flabel" htmlFor="jh-weight">Poids (kg)</label>
-              <input
-                id="jh-weight"
-                type="number"
-                className="jh-input"
-                min="0.5"
-                step="0.5"
-                value={weight}
-                onChange={e => setWeight(e.target.value)}
-              />
-            </div>
-
-            <div className="jh-sep" />
-
-            {/* Category */}
-            <div className="jh-field">
-              <label className="jh-flabel" htmlFor="jh-cat">Catégorie</label>
-              <select id="jh-cat" className="jh-input" value={cat} onChange={e => setCat(e.target.value)}>
-                {ITEM_CATEGORIES.map(c => (
-                  <option key={c.id} value={c.id}>{c.icon} {c.label}</option>
-                ))}
-              </select>
-            </div>
-
-            {estimate !== null && !isSea && (
-              <>
-                <div className="jh-sep" />
-                <div className="jh-field" style={{ flex: '0 0 auto' }}>
-                  <div className="jh-flabel">Estimation</div>
-                  <div className="jh-estimate">{estimate} <span style={{ fontSize: 11, fontWeight: 600, color: '#6B7280' }}>{currency}</span></div>
-                  <div className="jh-est-sub">{transit}</div>
+          <div className="jh-bar">
+          {/* Tous les articles dans la même structure */}
+          <div className="jh-items">
+            {items.map((it, i) => (
+              <div key={it.id} className="jh-item-row" style={{ borderTop: i === 0 ? 'none' : undefined }}>
+                <div className="jh-field" style={{ paddingLeft: 20, flex: '0 0 auto', minWidth: 60 }}>
+                  <div className="jh-flabel">Article</div>
+                  <span className="jh-item-num-badge">{i + 1}</span>
                 </div>
-              </>
-            )}
 
+                <div className="jh-sep" />
+
+                <div className="jh-field">
+                  <label className="jh-flabel">Poids (kg)</label>
+                  <input
+                    type="number" className="jh-input" min="0.5" step="0.5"
+                    value={it.weight} onChange={e => updateItem(it.id, 'weight', e.target.value)}
+                  />
+                </div>
+
+                <div className="jh-sep" />
+
+                <div className="jh-field">
+                  <label className="jh-flabel">Catégorie</label>
+                  <select className="jh-input" value={it.cat} onChange={e => updateItem(it.id, 'cat', e.target.value)}>
+                    {ITEM_CATEGORIES.map(c => (
+                      <option key={c.id} value={c.id}>{c.icon} {c.label}</option>
+                    ))}
+                  </select>
+                </div>
+
+                {i > 0
+                  ? <button className="jh-item-rm" onClick={() => removeItem(it.id)} title="Supprimer cet article">×</button>
+                  : <div style={{ width: 36, flexShrink: 0 }} />
+                }
+              </div>
+            ))}
+          </div>
+
+          {/* Bouton ajouter */}
+          <div className="jh-add-row">
+            <button className="jh-add-btn" onClick={addItem}>
+              <span style={{ fontSize: 16, lineHeight: 1 }}>+</span> Ajouter un article
+            </button>
+          </div>
+
+          {/* Estimation toujours visible */}
+          {estimate !== null && !isSea && (
+            <div className="jh-estimate-row">
+              <div>
+                <div className="jh-flabel">Estimation totale</div>
+                <div className="jh-est-sub">{transit} · {items.length} article{items.length > 1 ? 's' : ''}</div>
+              </div>
+              <div className="jh-estimate-val">{estimate} <span style={{ fontSize: 13, fontWeight: 600, color: '#6B7280' }}>{currency}</span></div>
+            </div>
+          )}
+
+          {/* CTA pleine largeur */}
+          <div className="jh-cta-row">
             <button className="jh-cta" onClick={() => {
-              try { sessionStorage.setItem('sim_data', JSON.stringify({ lines: [{ id: 1, cat, weight }], routeId: route?.id })); } catch {}
+              try { sessionStorage.setItem('sim_data', JSON.stringify({ lines: items.map((it, idx) => ({ id: idx + 1, cat: it.cat, weight: it.weight })), routeId: route?.id })); } catch {}
               onBook();
             }}>
               {estimate !== null && !isSea ? 'Réserver →' : 'Estimer →'}
             </button>
           </div>
-        </div>
+          </div>{/* /jh-bar */}
+        </div>{/* /jh-card-wrap */}
 
         <p className="jh-hint">
           Estimation indicative ·{' '}
@@ -861,8 +898,22 @@ function JRoutes({ content }) {
     { id: 'dflt1', origin: 'Douala', destination: 'Montréal', transitDays: 14, fees: null },
   ];
 
+  const st = content?.sectionTitles?.routes ?? {};
+  const hasBg = !!(st.bgVideo || st.bgImage);
+
   return (
-    <section id="jroutes" style={{ background: '#0B1220', padding: 'clamp(72px,9vw,112px) 0' }}>
+    <section id="jroutes" style={{ position: 'relative', background: '#0B1220', padding: 'clamp(72px,9vw,112px) 0', overflow: 'hidden' }}>
+      {/* Section background media */}
+      {st.bgVideo
+        ? <video style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', zIndex: 0 }} src={st.bgVideo} autoPlay muted loop playsInline />
+        : st.bgImage
+          ? <img style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', zIndex: 0 }} src={st.bgImage} alt="" /> // eslint-disable-line @next/next/no-img-element
+          : null
+      }
+      {/* Left-to-right brand gradient overlay */}
+      {hasBg && (
+        <div style={{ position: 'absolute', inset: 0, zIndex: 1, background: 'linear-gradient(to right, rgba(11,18,32,0.96) 0%, rgba(11,18,32,0.80) 35%, rgba(27,79,216,0.55) 70%, rgba(0,180,216,0.30) 100%)' }} />
+      )}
       <style>{`
         #jroutes .jr-head { margin-bottom: 48px; }
         #jroutes .jr-eyebrow { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.08); color: rgba(255,255,255,.65); border: 1px solid rgba(255,255,255,.12); border-radius: 99px; padding: 5px 16px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 20px; }
@@ -882,15 +933,23 @@ function JRoutes({ content }) {
         #jroutes .jr-card-pill { background: rgba(0,180,216,.2); border: 1px solid rgba(0,180,216,.35); color: #67E8F9; border-radius: 8px; padding: 4px 12px; font-size: 12px; font-weight: 600; }
         @media (max-width: 540px) { #jroutes .jr-grid { grid-template-columns: 1fr; } }
       `}</style>
-      <div className="jc">
-        <div className="jr-head" data-reveal>
-          <div className="jr-eyebrow">
-            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#00B4D8', flexShrink: 0 }} />
-            Nos routes cargo
-          </div>
-          <h2 className="jr-title">Afrique → Canada,<br />on connaît le chemin.</h2>
-          <p className="jr-sub">Routes directes opérées avec nos partenaires aériens certifiés.</p>
-        </div>
+      <div className="jc" style={{ position: 'relative', zIndex: 2 }}>
+        {(() => {
+          const st = content?.sectionTitles?.routes ?? {};
+          const eyebrow = st.eyebrow || 'Nos routes cargo';
+          const title   = st.title   || "Afrique → Canada,\non connaît le chemin.";
+          const subtitle = st.subtitle || 'Routes directes opérées avec nos partenaires aériens certifiés.';
+          return (
+            <div className="jr-head" data-reveal>
+              <div className="jr-eyebrow">
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#00B4D8', flexShrink: 0 }} />
+                {eyebrow}
+              </div>
+              <h2 className="jr-title">{title.split('\n').map((line, i) => i === 0 ? <span key={i}>{line}<br /></span> : line)}</h2>
+              <p className="jr-sub">{subtitle}</p>
+            </div>
+          );
+        })()}
         <div className="jr-grid">
           {cards.map((r, i) => {
             const isSea = r.fees?.transportMode === 'sea';
@@ -2146,15 +2205,15 @@ export default function LandingPage({ onNav }) {
       <SiteNav onNav={onNav} onBook={onBook} mode="landing" />
       {/* ── V2 sections (nouvelles) ── */}
       {/* ── V3 sections (style Fourlines) ── */}
-      {sections.hero && <JHero onBook={onBook} onNav={onNav} content={content} />}
+      {sections.hero !== false && <JHero onBook={onBook} onNav={onNav} content={content} />}
       <JStatement content={content} />
-      <JRoutes content={content} />
-      <JStepsV2 onBook={onBook} content={content} />
-      <JStoryV2 onBook={onBook} onNav={onNav} content={content} />
-      <JServicesV2 onBook={onBook} content={content} />
-      {sections.estimator  && <JEstimator onBook={onBook} content={content} />}
+      {sections.routes !== false && <JRoutes content={content} />}
+      {sections.steps !== false && <JStepsV2 onBook={onBook} content={content} />}
+      {sections.story !== false && <JStoryV2 onBook={onBook} onNav={onNav} content={content} />}
+      {sections.services !== false && <JServicesV2 onBook={onBook} content={content} />}
+      {sections.estimator && <JEstimator onBook={onBook} content={content} />}
       {sections.china_coming_soon && <ChinaComingSoon onBook={onBook} content={content.comingSoon} />}
-      <JFAQV2 content={content} />
+      {sections.faq !== false && <JFAQV2 content={content} />}
       <JCTAV2 onBook={onBook} content={content} />
       {/* ── Anciennes sections (desactivees, conservees en backup) ──
           <JRoutes>, <JStepsV2>, <JStoryV2>, <JServicesV2>, <JSteps>,
