@@ -11,8 +11,8 @@ export async function GET() {
     const [campaigns, clients, verifyPending, unpaidPayments, upgradeRequestsPending, reclamationsPending] = await Promise.all([
       (prisma.campaign.count as any)({ where: { deletedAt: null } }).catch(() => prisma.campaign.count()),
       prisma.user.count({ where: { role: 'client' } }),
-      (prisma.campaign.count as any)({ where: { deletedAt: null, status: { in: ['exp', 'tra', 'apd', 'dou', 'lib', 'ard'] } } })
-        .catch(() => prisma.campaign.count({ where: { status: { in: ['exp', 'tra', 'apd', 'dou', 'lib', 'ard'] } } })),
+      (prisma.campaign.count as any)({ where: { deletedAt: null, status: 'ard' } })
+        .catch(() => prisma.campaign.count({ where: { status: 'ard' } })),
       prisma.payment.count({ where: { status: 'pending', parcel: { deletedAt: null, status: { not: 'ann' } } } }),
       prisma.$queryRawUnsafe<{ count: bigint }[]>(`SELECT COUNT(*)::int AS count FROM client_upgrade_requests WHERE status = 'pending'`)
         .then(r => Number(r[0]?.count ?? 0)).catch(() => 0),
