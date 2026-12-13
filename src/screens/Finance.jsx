@@ -318,6 +318,12 @@ function PostsTab() {
   const [addType, setAddType] = useState('variable');
   const [adding, setAdding] = useState(false);
 
+  // Edit / delete post
+  const [editId, setEditId] = useState(null);
+  const [editName, setEditName] = useState('');
+  const [editSaving, setEditSaving] = useState(false);
+  const [deleteError, setDeleteError] = useState(null); // { id, msg }
+
   const saveTimer = useRef({});
 
   useEffect(() => {
@@ -397,6 +403,30 @@ function PostsTab() {
     setAddName(''); setShowAdd(false); setAdding(false);
   };
 
+  const handleRenamePost = async (id) => {
+    if (!editName.trim()) return;
+    setEditSaving(true);
+    const r = await fetch(`/api/finance/posts/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: editName.trim() }),
+    });
+    const updated = await r.json();
+    setPosts(prev => prev.map(p => p.id === id ? { ...p, name: updated.name } : p));
+    setEditId(null); setEditSaving(false);
+  };
+
+  const handleDeletePost = async (id) => {
+    setDeleteError(null);
+    const r = await fetch(`/api/finance/posts/${id}`, { method: 'DELETE' });
+    if (r.ok) {
+      setPosts(prev => prev.filter(p => p.id !== id));
+    } else {
+      const data = await r.json();
+      setDeleteError({ id, msg: data.error ?? 'Erreur lors de la suppression' });
+    }
+  };
+
   const variablePosts = posts.filter(p => p.type === 'variable');
   const fixedPosts    = posts.filter(p => p.type === 'fixed');
 
@@ -436,11 +466,9 @@ function PostsTab() {
             {variablePosts.length} postes variables · {fixedPosts.length} postes fixes
           </div>
         </div>
-        {dataMode === 'real' && (
-          <button className="btn btn--brand" onClick={() => setShowAdd(true)}>
-            + Ajouter un poste
-          </button>
-        )}
+        <button className="btn btn--brand" onClick={() => setShowAdd(true)}>
+          + Ajouter un poste
+        </button>
       </div>
 
       {/* Mode toggle */}
@@ -556,6 +584,7 @@ function PostsTab() {
                       <th style={{ ...s.th, textAlign: 'right' }}>Cumul YTD</th>
                     </>
                   )}
+                  <th style={{ ...s.th, width: 72 }}></th>
                 </tr>
               </thead>
               <tbody>
@@ -565,8 +594,29 @@ function PostsTab() {
                     onMouseLeave={e => e.currentTarget.style.background = 'var(--white)'}>
                     <td style={{ ...s.td, color: 'var(--ink-300)', fontSize: 11, width: 40 }}>{post.id}</td>
                     <td style={s.td}>
-                      <span style={{ fontWeight: 600 }}>{post.name}</span>
-                      {post.customAdded && <span style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, background: 'var(--info-100)', color: 'var(--info-700)', borderRadius: 999, padding: '2px 6px' }}>personnalisé</span>}
+                      {editId === post.id ? (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <input autoFocus value={editName} onChange={e => setEditName(e.target.value)}
+                            onKeyDown={e => { if (e.key === 'Enter') handleRenamePost(post.id); if (e.key === 'Escape') setEditId(null); }}
+                            style={{ flex: 1, padding: '4px 8px', border: '1px solid var(--info-400)', borderRadius: 6, fontSize: 13, fontWeight: 600 }} />
+                          <button onClick={() => handleRenamePost(post.id)} disabled={editSaving}
+                            style={{ background: 'var(--ok-500)', color: '#fff', border: 'none', borderRadius: 6, padding: '4px 10px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
+                            {editSaving ? '…' : '✓'}
+                          </button>
+                          <button onClick={() => setEditId(null)}
+                            style={{ background: 'var(--bg-soft)', color: 'var(--ink-500)', border: '1px solid var(--border)', borderRadius: 6, padding: '4px 8px', fontSize: 12, cursor: 'pointer' }}>
+                            ✕
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <span style={{ fontWeight: 600 }}>{post.name}</span>
+                          {post.customAdded && <span style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, background: 'var(--info-100)', color: 'var(--info-700)', borderRadius: 999, padding: '2px 6px' }}>personnalisé</span>}
+                          {deleteError?.id === post.id && (
+                            <div style={{ fontSize: 11, color: 'var(--bad-600)', marginTop: 2 }}>{deleteError.msg}</div>
+                          )}
+                        </>
+                      )}
                     </td>
                     {dataMode === 'historical' && (
                       <td style={{ ...s.td, ...s.num }}>{post.historicalAmt !== 0 ? money(post.historicalAmt) : <span style={{ color: 'var(--ink-300)' }}>—</span>}</td>
@@ -596,6 +646,26 @@ function PostsTab() {
                         </td>
                       </>
                     )}
+                    <td style={{ ...s.td, width: 72, textAlign: 'right' }}>
+                      {editId !== post.id && (
+                        <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
+                          <button title="Renommer" onClick={() => { setEditId(post.id); setEditName(post.name); setDeleteError(null); }}
+                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-400)', padding: '3px 5px', borderRadius: 5, fontSize: 14 }}
+                            onMouseEnter={e => e.currentTarget.style.color = 'var(--info-600)'}
+                            onMouseLeave={e => e.currentTarget.style.color = 'var(--ink-400)'}>
+                            ✎
+                          </button>
+                          {post.customAdded && (
+                            <button title="Supprimer" onClick={() => handleDeletePost(post.id)}
+                              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-400)', padding: '3px 5px', borderRadius: 5, fontSize: 14 }}
+                              onMouseEnter={e => e.currentTarget.style.color = 'var(--bad-500)'}
+                              onMouseLeave={e => e.currentTarget.style.color = 'var(--ink-400)'}>
+                              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </td>
                   </tr>
                 ))}
                 {filtered.length === 0 && (
