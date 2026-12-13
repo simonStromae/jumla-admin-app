@@ -134,12 +134,27 @@ export default function CampaignVerifyPanel({ parcels, campaign, onExit, onSaveP
     }
   };
 
+  const [parcelSearch, setParcelSearch] = useState('');
+
   const counts = { ok: 0, issue: 0, pending: 0 };
   parcels.forEach(p => counts[getParcelStatus(p)]++);
   const done  = counts.ok + counts.issue;
   const total = parcels.length;
   const pct   = total > 0 ? Math.round(done / total * 100) : 0;
   const allSaved = parcels.every(p => saved[p.id]);
+
+  const pq = parcelSearch.trim().toLowerCase();
+  const visibleParcels = pq
+    ? parcels.filter(p =>
+        (p.code       || '').toLowerCase().includes(pq) ||
+        (p.senderName || '').toLowerCase().includes(pq) ||
+        (p.recipName  || '').toLowerCase().includes(pq) ||
+        (p.rows || []).some(r =>
+          (r.blCode      || '').toLowerCase().includes(pq) ||
+          (r.designation || '').toLowerCase().includes(pq)
+        )
+      )
+    : parcels;
 
   return (
     <div>
@@ -194,9 +209,46 @@ export default function CampaignVerifyPanel({ parcels, campaign, onExit, onSaveP
         )}
       </div>
 
+      {/* Parcel search */}
+      {parcels.length > 2 && (
+        <div style={{ marginBottom: 8, position: 'relative' }}>
+          <I.Search style={{
+            position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)',
+            width: 14, height: 14, color: 'var(--ink-400)', pointerEvents: 'none',
+          }} />
+          <input
+            type="text"
+            value={parcelSearch}
+            onChange={e => setParcelSearch(e.target.value)}
+            placeholder="Rechercher un colis ou bordereau (code, expéditeur…)"
+            style={{
+              width: '100%', boxSizing: 'border-box',
+              paddingLeft: 32, paddingRight: parcelSearch ? 32 : 12, paddingTop: 7, paddingBottom: 7,
+              border: '1.5px solid var(--border)', borderRadius: 9,
+              fontSize: 13, background: 'white', outline: 'none',
+            }}
+          />
+          {parcelSearch && (
+            <button
+              onClick={() => setParcelSearch('')}
+              style={{
+                position: 'absolute', right: 9, top: '50%', transform: 'translateY(-50%)',
+                background: 'none', border: 'none', cursor: 'pointer',
+                color: 'var(--ink-400)', fontSize: 16, lineHeight: 1, padding: 2,
+              }}
+            >×</button>
+          )}
+        </div>
+      )}
+
       {/* Parcel cards */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {parcels.map(p => {
+        {pq && visibleParcels.length === 0 && (
+          <div style={{ padding: '24px', textAlign: 'center', color: 'var(--ink-400)', fontSize: 13 }}>
+            Aucun colis ne correspond à &quot;{parcelSearch}&quot;.
+          </div>
+        )}
+        {visibleParcels.map(p => {
           const pStatus   = getParcelStatus(p);
           const isOk      = pStatus === 'ok';
           const isIssue   = pStatus === 'issue';
