@@ -6,6 +6,7 @@ import { RoutePill, Skel } from '../components/Shell.jsx';
 export default function VerifyHubScreen({ onNav }) {
   const [campaigns, setCampaigns] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
   const t = useAdminT();
 
   useEffect(() => {
@@ -19,7 +20,14 @@ export default function VerifyHubScreen({ onNav }) {
       .catch(() => setLoading(false));
   }, []);
 
-  const pending = campaigns;
+  const q = search.trim().toLowerCase();
+  const pending = q
+    ? campaigns.filter(c =>
+        (c.code  || '').toLowerCase().includes(q) ||
+        (c.from  || '').toLowerCase().includes(q) ||
+        (c.to    || '').toLowerCase().includes(q)
+      )
+    : campaigns;
 
   if (loading) {
     return (
@@ -27,7 +35,6 @@ export default function VerifyHubScreen({ onNav }) {
         <div className="page__head" style={{ marginBottom: 20 }}>
           <div>
             <div className="page__title">{t.verify.title}</div>
-            {/* TODO: no translation key for page subtitle */}
             <div className="page__sub">Contrôle article par article des colis à la réception de la cargaison</div>
           </div>
         </div>
@@ -67,7 +74,6 @@ export default function VerifyHubScreen({ onNav }) {
       <div className="page__head" style={{ marginBottom: 20 }}>
         <div>
           <div className="page__title">{t.verify.title}</div>
-          {/* TODO: no translation key for page subtitle */}
           <div className="page__sub">Contrôle article par article des colis à la réception de la cargaison</div>
         </div>
       </div>
@@ -75,28 +81,57 @@ export default function VerifyHubScreen({ onNav }) {
       {/* KPIs */}
       <div className="stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, marginBottom: 24 }}>
         <div className="kpi hover-lift">
-          {/* TODO: no translation key for 'Cargaisons en transit' */}
           <div className="kpi__label">Cargaisons en transit</div>
-          <div className="kpi__value">{pending.length}</div>
-          {/* TODO: no translation key for 'en attente de réception' */}
+          <div className="kpi__value">{campaigns.length}</div>
           <div className="kpi__delta">en attente de réception</div>
         </div>
         <div className="kpi hover-lift">
           <div className="kpi__label">{t.verify.pending}</div>
           <div className="kpi__value" style={{ color: 'var(--bad-600)' }}>
-            {pending.reduce((acc, c) => acc + (c.parcels || 0), 0)}
+            {campaigns.reduce((acc, c) => acc + (c.parcels || 0), 0)}
           </div>
-          {/* TODO: no translation key for 'tous statuts confondus' */}
           <div className="kpi__delta">tous statuts confondus</div>
         </div>
         <div className="kpi hover-lift">
           <div className="kpi__label">Bordereaux à contrôler</div>
           <div className="kpi__value">
-            {pending.reduce((acc, c) => acc + ((c.totalBordereaux || 0) - (c.verifiedBordereaux || 0)), 0)}
+            {campaigns.reduce((acc, c) => acc + ((c.totalBordereaux || 0) - (c.verifiedBordereaux || 0)), 0)}
           </div>
           <div className="kpi__delta">non encore vérifiés</div>
         </div>
       </div>
+
+      {/* Search bar */}
+      {campaigns.length > 0 && (
+        <div style={{ marginBottom: 12, position: 'relative' }}>
+          <I.Search style={{
+            position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)',
+            width: 15, height: 15, color: 'var(--ink-400)', pointerEvents: 'none',
+          }} />
+          <input
+            type="text"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Rechercher par code, départ ou destination…"
+            style={{
+              width: '100%', boxSizing: 'border-box',
+              paddingLeft: 34, paddingRight: search ? 34 : 12, paddingTop: 8, paddingBottom: 8,
+              border: '1.5px solid var(--border)', borderRadius: 10,
+              fontSize: 13.5, background: 'white', outline: 'none',
+            }}
+          />
+          {search && (
+            <button
+              onClick={() => setSearch('')}
+              style={{
+                position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
+                background: 'none', border: 'none', cursor: 'pointer',
+                color: 'var(--ink-400)', fontSize: 16, lineHeight: 1, padding: 2,
+              }}
+            >×</button>
+          )}
+        </div>
+      )}
 
       {/* Campaign list */}
       {pending.length === 0 ? (
@@ -106,9 +141,12 @@ export default function VerifyHubScreen({ onNav }) {
           borderRadius: 'var(--radius-xl)', color: 'var(--ink-400)', textAlign: 'center',
         }}>
           <I.Check style={{ width: 40, height: 40, color: 'var(--ok-400)' }} />
-          <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--ok-700)' }}>{t.verify.empty}</div>
-          {/* TODO: no translation key for empty state description */}
-          <div style={{ fontSize: 13 }}>Toutes les cargaisons sont clôturées ou non encore en transit.</div>
+          <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--ok-700)' }}>
+            {q ? 'Aucune cargaison ne correspond à cette recherche.' : t.verify.empty}
+          </div>
+          <div style={{ fontSize: 13 }}>
+            {q ? '' : 'Toutes les cargaisons sont clôturées ou non encore en transit.'}
+          </div>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -130,18 +168,11 @@ export default function VerifyHubScreen({ onNav }) {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
                   <span className="mono" style={{ fontSize: 14, fontWeight: 800, color: 'var(--ink-900)' }}>{c.code}</span>
                   <RoutePill from={c.from} to={c.to} size="sm" />
-                  {c.status === 'ard' || c.status === 'pdl' ? (
-                    /* TODO: no translation key for 'Arrivée entrepôt' */
-                    <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: 'var(--ok-100)', color: 'var(--ok-800)' }}>Arrivée entrepôt</span>
-                  ) : (
-                    <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: 'var(--warn-100)', color: 'var(--warn-800)' }}>{t.campaignStatus.transit}</span>
-                  )}
+                  <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: 'var(--ok-100)', color: 'var(--ok-800)' }}>Arrivée entrepôt</span>
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--ink-500)', display: 'flex', gap: 14 }}>
-                  {/* TODO: no translation key for 'colis' unit label */}
                   <span><I.Box style={{ width: 12, height: 12, display: 'inline', verticalAlign: -2, marginRight: 4 }} />{c.parcels} colis</span>
                   <span><I.Scale style={{ width: 12, height: 12, display: 'inline', verticalAlign: -2, marginRight: 4 }} />{(c.weight || 0).toLocaleString('fr')} kg</span>
-                  {/* TODO: no translation key for 'Départ' date label */}
                   <span><I.Calendar style={{ width: 12, height: 12, display: 'inline', verticalAlign: -2, marginRight: 4 }} />Départ {c.dep}</span>
                 </div>
               </div>
@@ -170,7 +201,6 @@ export default function VerifyHubScreen({ onNav }) {
         borderRadius: 'var(--radius-xl)',
       }}>
         <I.Info style={{ width: 16, height: 16, color: 'var(--info-600, #2563EB)', flexShrink: 0, marginTop: 1 }} />
-        {/* TODO: no translation key for info box description text */}
         <div style={{ fontSize: 12.5, color: 'var(--ink-700)', lineHeight: 1.6 }}>
           La vérification permet de contrôler chaque article des colis à la réception : quantités reçues, état, manquants.
           Les anomalies sont enregistrées et restent visibles dans le détail de la cargaison.
