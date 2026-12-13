@@ -13,7 +13,7 @@ export default function VerifyHubScreen({ onNav }) {
       .then(r => r.json())
       .then(data => {
         const all = Array.isArray(data) ? data : [];
-        setCampaigns(all.filter(c => c.status === 'ard' || c.status === 'pdl'));
+        setCampaigns(all.filter(c => c.status === 'ard'));
         setLoading(false);
       })
       .catch(() => setLoading(false));
@@ -90,11 +90,11 @@ export default function VerifyHubScreen({ onNav }) {
           <div className="kpi__delta">tous statuts confondus</div>
         </div>
         <div className="kpi hover-lift">
-          {/* TODO: no translation key for 'Articles totaux' */}
-          <div className="kpi__label">Articles totaux</div>
-          <div className="kpi__value">{pending.reduce((acc, c) => acc + (c.parcels || 0) * 2, 0)}</div>
-          {/* TODO: no translation key for 'estimé ~2 articles/colis' */}
-          <div className="kpi__delta">estimé ~2 articles/colis</div>
+          <div className="kpi__label">Bordereaux à contrôler</div>
+          <div className="kpi__value">
+            {pending.reduce((acc, c) => acc + ((c.totalBordereaux || 0) - (c.verifiedBordereaux || 0)), 0)}
+          </div>
+          <div className="kpi__delta">non encore vérifiés</div>
         </div>
       </div>
 
