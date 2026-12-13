@@ -21,7 +21,7 @@ const NAV_ITEMS = [
   { id: 'posts',      label: 'Postes de coûts',        icon: I.FileText  },
   { id: 'cargo',      label: 'Cargaisons',             icon: I.Plane     },
   { id: 'margin',     label: 'Marge',                  icon: I.Scale     },
-  { id: 'finance',    label: 'Analyse financière',     icon: I.Archive   },
+  { id: 'finance',    label: 'Gestion des exercices',  icon: I.Archive   },
   { id: 'transport',  label: 'Transport & Douane',     icon: I.Truck     },
   { id: 'routes',     label: 'Rentabilité par ligne',  icon: I.Route     },
   { id: 'budget',     label: 'Budget annuel',          icon: I.Calculator},
@@ -980,16 +980,39 @@ function MarginAnalysisTab() {
   );
 }
 
-// ─── Fiscal Snapshots Tab (Phase 3) ──────────────────────────
+// ─── Fiscal Management Tab ───────────────────────────────────
 function SnapshotsTab() {
   const { fmt: money } = useCurrency();
+  const currentFY = fiscalYearOf(new Date());
+
+  // Fiscal settings state
+  const [fsLoading, setFsLoading] = useState(true);
+  const [mode,      setMode]      = useState('auto');
+  const [activeFy,  setActiveFy]  = useState(currentFY);
+  const [auditLog,  setAuditLog]  = useState([]);
+  const [fsSnapshots, setFsSnapshots] = useState([]);
+  const [saving,    setSaving]    = useState(false);
+
+  // Archived snapshots state
   const [snapshots, setSnapshots] = useState([]);
   const [loading,   setLoading]   = useState(true);
   const [selected,  setSelected]  = useState(null);
   const [archiving, setArchiving] = useState(false);
   const [archiveMsg, setArchiveMsg] = useState('');
 
+  const loadFiscalSettings = () =>
+    fetch('/api/finance/fiscal-settings')
+      .then(r => r.json())
+      .then(d => {
+        setMode(d.mode);
+        setActiveFy(d.activeFy);
+        setAuditLog(d.auditLog ?? []);
+        setFsSnapshots(d.snapshots ?? []);
+      })
+      .finally(() => setFsLoading(false));
+
   useEffect(() => {
+    loadFiscalSettings();
     fetch('/api/finance/snapshots')
       .then(r => r.json())
       .then(s => {
@@ -998,6 +1021,26 @@ function SnapshotsTab() {
       })
       .finally(() => setLoading(false));
   }, []);
+
+  const handleModeChange = async (newMode) => {
+    setSaving(true);
+    await fetch('/api/finance/fiscal-settings', {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: newMode }),
+    });
+    await loadFiscalSettings();
+    setSaving(false);
+  };
+
+  const handleActiveFyChange = async (newFy) => {
+    setSaving(true);
+    await fetch('/api/finance/fiscal-settings', {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ activeFy: parseInt(newFy) }),
+    });
+    await loadFiscalSettings();
+    setSaving(false);
+  };
 
   const handleArchive = async () => {
     setArchiving(true);
@@ -1017,11 +1060,6 @@ function SnapshotsTab() {
     setArchiving(false);
   };
 
-  if (loading) return <PageLoading />;
-
-  const snap = snapshots.find(s => s.fiscalYear === selected);
-  const payload = snap?.payload;
-
   const pct2 = v => v !== null && v !== undefined ? fmt2(v) + ' %' : '—';
   const marginColor = v => v === null ? 'var(--ink-400)' : v >= 20 ? 'var(--ok-600)' : v >= 0 ? 'var(--info-600)' : 'var(--bad-500)';
   const FRENCH_MONTHS = ['juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.', 'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin'];
@@ -1040,12 +1078,107 @@ function SnapshotsTab() {
     totL: { padding: '9px 10px', fontSize: 13, fontWeight: 800, background: 'var(--bg-soft)', textAlign: 'left' },
   };
 
+  const selectStyle = { padding: '10px 14px', borderRadius: 8, border: '1px solid var(--border)', fontSize: 14, background: 'var(--white)', color: 'var(--ink-900)', cursor: 'pointer', width: '100%' };
+
+  // Build active FY options: current FY + all closed snapshots
+  const fyOptions = [{ value: currentFY, label: `${currentFY}–${currentFY + 1} (courant)` }];
+  for (const snap of fsSnapshots) {
+    if (snap.fiscalYear !== currentFY) {
+      fyOptions.push({ value: snap.fiscalYear, label: `${snap.fiscalYear}–${snap.fiscalYear + 1} (clôturé)` });
+    }
+  }
+
+  const snap = snapshots.find(s => s.fiscalYear === selected);
+  const payload = snap?.payload;
+
   return (
     <div>
+      {/* Header */}
+      <div style={{ marginBottom: 24 }}>
+        <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--info-600)', marginBottom: 6 }}>Réservé à l'administrateur</div>
+        <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--ink-900)' }}>Gestion des exercices financiers</div>
+        <div style={{ fontSize: 13, color: 'var(--ink-400)', marginTop: 4 }}>Marges brutes YTD · par cargaison · par route · par mois</div>
+      </div>
+
+      {/* KPI Cards */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12, marginBottom: 24 }}>
+        <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 10, padding: '16px 20px' }}>
+          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.07em', textTransform: 'uppercase', color: 'var(--ink-400)', marginBottom: 6 }}>Exercice selon la date</div>
+          <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--ink-900)' }}>{currentFY}–{currentFY + 1}</div>
+        </div>
+        <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 10, padding: '16px 20px' }}>
+          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.07em', textTransform: 'uppercase', color: 'var(--ink-400)', marginBottom: 6 }}>Exercice actif</div>
+          <div style={{ fontSize: 24, fontWeight: 800, color: activeFy !== currentFY ? 'var(--bad-500)' : 'var(--ink-900)' }}>{fsLoading ? '…' : `${activeFy}–${activeFy + 1}`}</div>
+        </div>
+        <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 10, padding: '16px 20px' }}>
+          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.07em', textTransform: 'uppercase', color: 'var(--ink-400)', marginBottom: 6 }}>Mode</div>
+          <div style={{ fontSize: 24, fontWeight: 800, color: mode === 'manual' ? 'var(--bad-500)' : 'var(--ink-900)' }}>{fsLoading ? '…' : mode === 'auto' ? 'Automatique' : 'Manuel'}</div>
+        </div>
+      </div>
+
+      {/* Controls */}
+      <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 12, padding: 24, marginBottom: 20 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+          <div>
+            <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--ink-500)', marginBottom: 6 }}>Mode de gestion</label>
+            <select value={mode} disabled={saving || fsLoading}
+              onChange={e => handleModeChange(e.target.value)} style={selectStyle}>
+              <option value="auto">Automatique (recommandé)</option>
+              <option value="manual">Manuel — administrateur</option>
+            </select>
+          </div>
+          <div>
+            <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--ink-500)', marginBottom: 6 }}>Exercice actif</label>
+            <select value={activeFy} disabled={saving || fsLoading || mode === 'auto'}
+              onChange={e => handleActiveFyChange(e.target.value)} style={{ ...selectStyle, opacity: mode === 'auto' ? 0.5 : 1 }}>
+              {fyOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          </div>
+        </div>
+
+        {/* Rules / warning box */}
+        <div style={{ marginTop: 20, padding: '12px 16px', borderRadius: 8, background: mode === 'auto' ? 'var(--info-50)' : 'var(--bad-50)', borderLeft: `4px solid ${mode === 'auto' ? 'var(--info-400)' : 'var(--bad-400)'}`, fontSize: 13, color: mode === 'auto' ? 'var(--info-800)' : 'var(--bad-700)', lineHeight: 1.6 }}>
+          {mode === 'auto' ? (
+            <><strong>Règles :</strong> 1er juillet au 30 juin · Archivage prévu le 1er juillet à 00 h 59 (heure du Québec). Le mode manuel est une dérogation administrative. Les écritures conservent leur date et leur exercice d'origine. Une réouverture doit être justifiée.</>
+          ) : (
+            <><strong>⚠ Mode manuel actif</strong> — l'archivage automatique du 1er juillet est suspendu. L'exercice actif a été forcé manuellement. Les écritures conservent leur date et leur exercice d'origine. Une réouverture doit être justifiée.</>
+          )}
+        </div>
+      </div>
+
+      {/* Admin journal */}
+      {auditLog.length > 0 && (
+        <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 12, padding: 24, marginBottom: 28 }}>
+          <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-800)', marginBottom: 14 }}>Journal des actions administrateur</div>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr>
+                <th style={s.thL}>Date</th>
+                <th style={s.thL}>Action</th>
+                <th style={s.thL}>Motif / détail</th>
+              </tr>
+            </thead>
+            <tbody>
+              {auditLog.map((row, i) => (
+                <tr key={i}>
+                  <td style={{ ...s.tdL, color: 'var(--ink-500)', fontSize: 12, whiteSpace: 'nowrap' }}>
+                    {new Date(row.createdAt).toLocaleString('fr-CA', { timeZone: 'America/Toronto', dateStyle: 'short', timeStyle: 'medium' })}
+                  </td>
+                  <td style={{ ...s.tdL, fontWeight: 600, color: 'var(--info-700)' }}>
+                    {row.action === 'fy.mode' ? 'Mode automatique' : row.action === 'fy.active' ? 'Exercice actif' : row.action}
+                  </td>
+                  <td style={{ ...s.tdL, color: 'var(--info-600)' }}>{row.targetName ?? '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Archived snapshots */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
         <div>
-          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--info-600)', marginBottom: 6 }}>Archivage automatique · 1er juillet</div>
-          <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--ink-900)' }}>Exercices archivés</div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-800)' }}>Exercices clôturés</div>
         </div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           {archiveMsg && <span style={{ fontSize: 13, color: 'var(--ink-500)' }}>{archiveMsg}</span>}
