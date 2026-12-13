@@ -676,5 +676,80 @@
   "unit": {
     "kg": "kg",
     "days": "j"
+  },
+  "landing": {
+    "hero": {
+      "badge": "Spécialiste fret aérien · Afrique → Canada",
+      "form": {
+        "article": "Article",
+        "weight": "Poids (kg)",
+        "category": "Catégorie",
+        "removeTitle": "Supprimer cet article",
+        "addItem": "Ajouter un article",
+        "totalEstimate": "Estimation totale",
+        "hint": "Estimation indicative",
+        "bookCta": "Réserver →",
+        "estimateCta": "Estimer →"
+      }
+    },
+    "statement": {
+      "since": "Depuis 2021",
+      "quoteLine1": "Chaque colis que vous envoyez",
+      "quoteLine2": "connecte",
+      "quoteLine2em": "une famille."
+    },
+    "story": {
+      "notification": "📦 Colis JMS-4829 arrivé à Montréal"
+    },
+    "estimator": {
+      "internalTitle": "Simulateur de prix",
+      "chooseRoute": "Choisir votre route",
+      "airMode": "✈️ Fret aérien",
+      "seaMode": "🚢 Fret maritime",
+      "transitLabel": "Transit",
+      "daysUnit": "jours",
+      "seaBannerPart1": "Fret maritime :",
+      "seaBannerPart2": "le poids facturé est le plus élevé entre le poids réel et le poids volumétrique (L×W×H / 1 000 000 × 500). Les articles volumineux (poids vol. > poids réel) sont majorés à",
+      "perM3": "/m³",
+      "colCategory": "Catégorie",
+      "colWeight": "Poids (kg)",
+      "colDimensions": "Dimensions cm (L×W×H)",
+      "colTransport": "Transport",
+      "colOtherFees": "Autres frais",
+      "seaFeesSub": "douane · manut. · vol.",
+      "airFeesSub": "douane · formalités · manut.",
+      "addItem": "Ajouter un article",
+      "bookBtn": "Réserver",
+      "articleSingular": "article",
+      "articlePlural": "articles",
+      "chargeableKg": "kg facturables"
+    },
+    "faq": {
+      "whatsapp": "Poser une question sur WhatsApp"
+    },
+    "cta": {
+      "readyToSend": "Prêt à envoyer ?",
+      "createShipment": "Créer mon expédition →",
+      "checklist": ["Réservation en 3 minutes", "Suivi WhatsApp inclus", "Paiement à la livraison", "Zéro frais caché"]
+    },
+    "chat": {
+      "respondsIn": "Répond en moins d'une heure",
+      "greeting": "👋 Bonjour ! Comment puis-je vous aider ?",
+      "back": "← Retour",
+      "q1": "Délai de livraison ?",
+      "q2": "Comment ça marche ?",
+      "q3": "Tarifs & devis ?",
+      "q4": "Moyens de paiement ?",
+      "q5": "Que puis-je envoyer ?",
+      "q6": "Livraison ou retrait ?",
+      "q7": "Suivre mon colis",
+      "q8": "Autre question",
+      "a1": "Le transit moyen est de 14 jours porte à porte Douala → Montréal. Vous recevez une notification WhatsApp à chaque étape clé du voyage.",
+      "a2": "1. Réservez en ligne en 3 min → 2. Déposez à notre entrepôt de Douala → 3. Transit aérien ~14 jours → 4. Livraison ou retrait à Montréal. Simple et transparent !",
+      "a3": "Les tarifs sont calculés au kilo par tranche (0–5 kg, 5–10 kg, 10–25 kg…). Fragile +8%, électronique +5%, documents –10%. Utilisez le simulateur sur cette page pour un devis instantané.",
+      "a4": "Paiement à la livraison à Montréal : Interac, virement bancaire, Mobile Money (Orange Money, MTN) ou espèces. Aucun paiement requis à l'envoi depuis Douala. Zéro frais caché.",
+      "a5": "Vêtements, denrées sèches, électronique, cosmétiques, documents, mobilier léger. Sont exclus : produits dangereux, liquides, marchandises prohibées au transport aérien.",
+      "a6": "Au choix : livraison à domicile partout au Québec (créneau sur RDV, signature requise) ou retrait à notre entrepôt de Montréal. Paiement à la remise."
+    }
   }
 }

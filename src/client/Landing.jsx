@@ -505,20 +505,21 @@ function useScrollReveal() {
 }
 
 /* ─── Floating chatbot ─── */
-const CHAT_QS = [
-  { emoji:'⏱️', label:'Délai de livraison ?',      answer:"Le transit moyen est de 14 jours porte à porte Douala → Montréal. Vous recevez une notification WhatsApp à chaque étape clé du voyage." },
-  { emoji:'📦', label:'Comment ça marche ?',        answer:"1. Réservez en ligne en 3 min → 2. Déposez à notre entrepôt de Douala → 3. Transit aérien ~14 jours → 4. Livraison ou retrait à Montréal. Simple et transparent !" },
-  { emoji:'💰', label:'Tarifs & devis ?',           answer:"Les tarifs sont calculés au kilo par tranche (0–5 kg, 5–10 kg, 10–25 kg…). Fragile +8%, électronique +5%, documents –10%. Utilisez le simulateur sur cette page pour un devis instantané.", scrollTo:'jest' },
-  { emoji:'💳', label:'Moyens de paiement ?',       answer:"Paiement à la livraison à Montréal : Interac, virement bancaire, Mobile Money (Orange Money, MTN) ou espèces. Aucun paiement requis à l'envoi depuis Douala. Zéro frais caché." },
-  { emoji:'🎁', label:'Que puis-je envoyer ?',      answer:"Vêtements, denrées sèches, électronique, cosmétiques, documents, mobilier léger. Sont exclus : produits dangereux, liquides, marchandises prohibées au transport aérien." },
-  { emoji:'🏠', label:'Livraison ou retrait ?',     answer:"Au choix : livraison à domicile partout au Québec (créneau sur RDV, signature requise) ou retrait à notre entrepôt de Montréal. Paiement à la remise." },
-  { emoji:'🔍', label:'Suivre mon colis',           link:'/suivi' },
-  { emoji:'💬', label:'Autre question',             wa:true },
-];
-
 function JChatBot() {
+  const t = useT();
   const [open, setOpen]       = useState(false);
   const [current, setCurrent] = useState(null);
+
+  const chatQs = [
+    { emoji:'⏱️', label:t('landing.chat.q1'), answer:t('landing.chat.a1') },
+    { emoji:'📦', label:t('landing.chat.q2'), answer:t('landing.chat.a2') },
+    { emoji:'💰', label:t('landing.chat.q3'), answer:t('landing.chat.a3'), scrollTo:'jest' },
+    { emoji:'💳', label:t('landing.chat.q4'), answer:t('landing.chat.a4') },
+    { emoji:'🎁', label:t('landing.chat.q5'), answer:t('landing.chat.a5') },
+    { emoji:'🏠', label:t('landing.chat.q6'), answer:t('landing.chat.a6') },
+    { emoji:'🔍', label:t('landing.chat.q7'), link:'/suivi' },
+    { emoji:'💬', label:t('landing.chat.q8'), wa:true },
+  ];
 
   const handleQ = (q) => {
     if (q.link)    { window.location.href = q.link; return; }
@@ -554,7 +555,7 @@ function JChatBot() {
               <div style={{ width:36, height:36, borderRadius:'50%', background:'rgba(255,255,255,.15)', display:'grid', placeItems:'center', fontSize:18 }}>✈️</div>
               <div>
                 <div style={{ color:'white', fontWeight:700, fontSize:13.5 }}>Jumla Shipping</div>
-                <div style={{ color:'rgba(255,255,255,.65)', fontSize:11 }}>Répond en moins d'une heure</div>
+                <div style={{ color:'rgba(255,255,255,.65)', fontSize:11 }}>{t('landing.chat.respondsIn')}</div>
               </div>
             </div>
           </div>
@@ -562,10 +563,10 @@ function JChatBot() {
             {!current ? (
               <>
                 <div style={{ background:'#F4F5F7', borderRadius:12, padding:'11px 14px', fontSize:13.5, color:'#374151', marginBottom:12, lineHeight:1.5 }}>
-                  👋 Bonjour ! Comment puis-je vous aider ?
+                  {t('landing.chat.greeting')}
                 </div>
                 <div style={{ display:'flex', flexDirection:'column', gap:7 }}>
-                  {CHAT_QS.map(q => (
+                  {chatQs.map(q => (
                     <button key={q.label} onClick={() => handleQ(q)}
                       style={{ display:'flex', alignItems:'center', gap:9, background:'white', border:'1.5px solid #E5E7EB', borderRadius:10, padding:'9px 12px', fontSize:13, fontWeight:500, color:'#374151', cursor:'pointer', textAlign:'left', fontFamily:'inherit', width:'100%' }}>
                       <span style={{ fontSize:15 }}>{q.emoji}</span>
@@ -582,7 +583,7 @@ function JChatBot() {
                 </div>
                 <div style={{ display:'flex', gap:8 }}>
                   <button onClick={() => setCurrent(null)} style={{ flex:1, padding:'9px', border:'1.5px solid #E5E7EB', borderRadius:10, background:'white', fontSize:12.5, fontWeight:600, color:'#374151', cursor:'pointer', fontFamily:'inherit' }}>
-                    ← Retour
+                    {t('landing.chat.back')}
                   </button>
                   <a href={WA_SUPPORT} target="_blank" rel="noreferrer"
                     style={{ flex:1, padding:'9px', borderRadius:10, background:'#25D366', color:'white', fontSize:12.5, fontWeight:700, textDecoration:'none', display:'flex', alignItems:'center', justifyContent:'center', gap:5 }}>
@@ -601,6 +602,7 @@ function JChatBot() {
 /* ─── Hero — split : photo + texte gauche / carte simulation flottante droite ─── */
 let _heroItemId = 0;
 function JHero({ onBook, onNav, content }) {
+  const t = useT();
   const h = content.hero;
   const [liveRoutes, setLiveRoutes] = useState([]);
   const [activeIdx, setActiveIdx]   = useState(0);
@@ -723,7 +725,7 @@ function JHero({ onBook, onNav, content }) {
       <div className="jc jh-body">
         <div className="jh-badge">
           <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#00B4D8', flexShrink: 0 }} />
-          Spécialiste fret aérien · Afrique → Canada
+          {t('landing.hero.badge')}
         </div>
 
         <h1 className="jh-h1">
@@ -758,14 +760,14 @@ function JHero({ onBook, onNav, content }) {
             {items.map((it, i) => (
               <div key={it.id} className="jh-item-row" style={{ borderTop: i === 0 ? 'none' : undefined }}>
                 <div className="jh-field" style={{ paddingLeft: 20, flex: '0 0 auto', minWidth: 60 }}>
-                  <div className="jh-flabel">Article</div>
+                  <div className="jh-flabel">{t('landing.hero.form.article')}</div>
                   <span className="jh-item-num-badge">{i + 1}</span>
                 </div>
 
                 <div className="jh-sep" />
 
                 <div className="jh-field">
-                  <label className="jh-flabel">Poids (kg)</label>
+                  <label className="jh-flabel">{t('landing.hero.form.weight')}</label>
                   <input
                     type="number" className="jh-input" min="0.5" step="0.5"
                     value={it.weight} onChange={e => updateItem(it.id, 'weight', e.target.value)}
@@ -775,7 +777,7 @@ function JHero({ onBook, onNav, content }) {
                 <div className="jh-sep" />
 
                 <div className="jh-field">
-                  <label className="jh-flabel">Catégorie</label>
+                  <label className="jh-flabel">{t('landing.hero.form.category')}</label>
                   <select className="jh-input" value={it.cat} onChange={e => updateItem(it.id, 'cat', e.target.value)}>
                     {ITEM_CATEGORIES.map(c => (
                       <option key={c.id} value={c.id}>{c.icon} {c.label}</option>
@@ -784,7 +786,7 @@ function JHero({ onBook, onNav, content }) {
                 </div>
 
                 {i > 0
-                  ? <button className="jh-item-rm" onClick={() => removeItem(it.id)} title="Supprimer cet article">×</button>
+                  ? <button className="jh-item-rm" onClick={() => removeItem(it.id)} title={t('landing.hero.form.removeTitle')}>×</button>
                   : <div style={{ width: 36, flexShrink: 0 }} />
                 }
               </div>
@@ -794,7 +796,7 @@ function JHero({ onBook, onNav, content }) {
           {/* Bouton ajouter */}
           <div className="jh-add-row">
             <button className="jh-add-btn" onClick={addItem}>
-              <span style={{ fontSize: 16, lineHeight: 1 }}>+</span> Ajouter un article
+              <span style={{ fontSize: 16, lineHeight: 1 }}>+</span> {t('landing.hero.form.addItem')}
             </button>
           </div>
 
@@ -802,8 +804,8 @@ function JHero({ onBook, onNav, content }) {
           {estimate !== null && !isSea && (
             <div className="jh-estimate-row">
               <div>
-                <div className="jh-flabel">Estimation totale</div>
-                <div className="jh-est-sub">{transit} · {items.length} article{items.length > 1 ? 's' : ''}</div>
+                <div className="jh-flabel">{t('landing.hero.form.totalEstimate')}</div>
+                <div className="jh-est-sub">{transit} · {items.length} {items.length > 1 ? t('landing.estimator.articlePlural') : t('landing.estimator.articleSingular')}</div>
               </div>
               <div className="jh-estimate-val">{estimate} <span style={{ fontSize: 13, fontWeight: 600, color: '#6B7280' }}>{currency}</span></div>
             </div>
@@ -815,13 +817,13 @@ function JHero({ onBook, onNav, content }) {
               try { sessionStorage.setItem('sim_data', JSON.stringify({ lines: items.map((it, idx) => ({ id: idx + 1, cat: it.cat, weight: it.weight })), routeId: route?.id })); } catch {}
               onBook();
             }}>
-              {estimate !== null && !isSea ? 'Réserver →' : 'Estimer →'}
+              {estimate !== null && !isSea ? t('landing.hero.form.bookCta') : t('landing.hero.form.estimateCta')}
             </button>
           </div>
           </div>{/* /jh-bar */}
         </div>{/* /jh-card-wrap */}
 
-        <p className="jh-hint">Estimation indicative</p>
+        <p className="jh-hint">{t('landing.hero.form.hint')}</p>
       </div>
     </section>
   );
@@ -830,6 +832,7 @@ function JHero({ onBook, onNav, content }) {
 
 /* ─── Statement — phrase d'accroche editoriale + 3 metriques ─── */
 function JStatement({ content }) {
+  const t = useT();
   const stats = content.hero?.stats ?? [
     { value: '12 000+', label: 'Colis livrés' },
     { value: '14 jours', label: 'Transit moyen' },
@@ -857,11 +860,11 @@ function JStatement({ content }) {
           <div data-reveal>
             <div className="jst-eyebrow">
               <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#00B4D8', flexShrink: 0 }} />
-              Depuis 2021
+              {t('landing.statement.since')}
             </div>
             <p className="jst-quote">
-              Chaque colis que vous envoyez<br />
-              connecte <em>une famille.</em>
+              {t('landing.statement.quoteLine1')}<br />
+              {t('landing.statement.quoteLine2')} <em>{t('landing.statement.quoteLine2em')}</em>
             </p>
           </div>
           <hr className="jst-divider" />
@@ -1187,7 +1190,7 @@ function JEstimator({ onBook, content }) {
           {/* ── Header title ── */}
           <div className="jest__head">
             <I.Calculator style={{ width: 16, height: 16, color: 'var(--brand-400)' }} />
-            <span className="jest__title">Simulateur de prix</span>
+            <span className="jest__title">{t('landing.estimator.internalTitle')}</span>
           </div>
 
           {/* ── Route radio cards ── */}
@@ -1195,7 +1198,7 @@ function JEstimator({ onBook, content }) {
             <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-soft, #f0f0f0)', display: 'flex', flexDirection: 'column', gap: 10 }}>
               {liveRoutes.length > 1 && (
                 <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.09em', textTransform: 'uppercase', color: 'var(--ink-400)', marginBottom: 2 }}>
-                  Choisir votre route
+                  {t('landing.estimator.chooseRoute')}
                 </div>
               )}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -1237,7 +1240,7 @@ function JEstimator({ onBook, content }) {
                           {rr.label ?? `${rr.fromIATA} → ${rr.toIATA}`}
                         </div>
                         <div style={{ fontSize: 12, color: 'var(--ink-400)', marginTop: 2, lineHeight: 1.4 }}>
-                          {sea ? '🚢 Fret maritime' : '✈️ Fret aérien'} · Transit {sea ? `${rr.transitDays ?? 45}–60` : `max ${rr.transitDays ?? 14}`} jours · {rr.currency ?? 'CAD'}
+                          {sea ? t('landing.estimator.seaMode') : t('landing.estimator.airMode')} · {t('landing.estimator.transitLabel')} {sea ? `${rr.transitDays ?? 45}–60` : `max ${rr.transitDays ?? 14}`} {t('landing.estimator.daysUnit')} · {rr.currency ?? 'CAD'}
                         </div>
                       </div>
                       {isSelected && (
@@ -1256,19 +1259,18 @@ function JEstimator({ onBook, content }) {
           {/* ── Sea CBM info banner ── */}
           {isSea && (
             <div style={{ padding: '10px 16px', background: '#f0f9ff', borderBottom: '1px solid #bae6fd', fontSize: 12.5, color: '#0369a1', lineHeight: 1.5 }}>
-              <strong>Fret maritime :</strong> le poids facturé est le plus élevé entre le poids réel et le poids volumétrique (L×W×H / 1 000 000 × 500).
-              Les articles volumineux (poids vol. &gt; poids réel) sont majorés à <strong>{fees.bulkyPerCbm ?? 800} {currency}/m³</strong>.
+              <strong>{t('landing.estimator.seaBannerPart1')}</strong> {t('landing.estimator.seaBannerPart2')} <strong>{fees.bulkyPerCbm ?? 800} {currency}{t('landing.estimator.perM3')}</strong>.
             </div>
           )}
 
           {/* ── Lines ── */}
           <div className={`jest__lines${isSea ? ' jest__lines--sea' : ''}`}>
             <div className={`jest__lhead${isSea ? ' jest__lhead--sea' : ''}`}>
-              <span>Catégorie</span>
-              <span>Poids (kg)</span>
-              {isSea && <span style={{ color: '#0369a1' }}>Dimensions cm (L×W×H)</span>}
-              <span style={{ textAlign: 'right' }}>Transport</span>
-              <span style={{ textAlign: 'right' }}>Autres frais</span>
+              <span>{t('landing.estimator.colCategory')}</span>
+              <span>{t('landing.estimator.colWeight')}</span>
+              {isSea && <span style={{ color: '#0369a1' }}>{t('landing.estimator.colDimensions')}</span>}
+              <span style={{ textAlign: 'right' }}>{t('landing.estimator.colTransport')}</span>
+              <span style={{ textAlign: 'right' }}>{t('landing.estimator.colOtherFees')}</span>
               <span />
             </div>
             {lines.map((ln, i) => {
@@ -1312,7 +1314,7 @@ function JEstimator({ onBook, content }) {
                   {/* Autres frais */}
                   <div className="jest__cell" style={{ textAlign: 'right', color: c.extras > 0 ? 'var(--brand-600)' : c.extras < 0 ? '#059669' : 'var(--ink-300)' }}>
                     <div>{c.extras !== 0 ? (c.extras > 0 ? '+' : '') + Math.round(c.extras) + ' ' : '—'}{c.extras !== 0 && <span className="jest__cur">{currency}</span>}</div>
-                    <div className="jest__tier">{isSea ? 'douane · manut. · vol.' : 'douane · formalités · manut.'}</div>
+                    <div className="jest__tier">{isSea ? t('landing.estimator.seaFeesSub') : t('landing.estimator.airFeesSub')}</div>
                   </div>
                   {/* Delete */}
                   <button className="jest__del" onClick={() => removeLine(ln.id)} disabled={lines.length <= 1}>
@@ -1322,7 +1324,7 @@ function JEstimator({ onBook, content }) {
               );
             })}
             <button className="jest__add" onClick={addLine}>
-              <I.Plus style={{ width: 14, height: 14 }} /> Ajouter un article
+              <I.Plus style={{ width: 14, height: 14 }} /> {t('landing.estimator.addItem')}
             </button>
           </div>
 
@@ -1330,8 +1332,8 @@ function JEstimator({ onBook, content }) {
           <div className="jest__res">
             <div>
               <div className="jest__total-label">
-                {lines.length} article{lines.length > 1 ? 's' : ''} · {isSea
-                  ? `${seaCombined?.totalChargeableKg ?? 0} kg facturables${seaCombined?.totalCbm > 0 ? ` · ${seaCombined.totalCbm.toFixed(3)} m³` : ''}`
+                {lines.length} {lines.length > 1 ? t('landing.estimator.articlePlural') : t('landing.estimator.articleSingular')} · {isSea
+                  ? `${seaCombined?.totalChargeableKg ?? 0} ${t('landing.estimator.chargeableKg')}${seaCombined?.totalCbm > 0 ? ` · ${seaCombined.totalCbm.toFixed(3)} m³` : ''}`
                   : `${totalWeight} kg`}
               </div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
@@ -1344,7 +1346,7 @@ function JEstimator({ onBook, content }) {
               try { sessionStorage.setItem('sim_data', JSON.stringify({ lines })); } catch {}
               onBook();
             }}>
-              Réserver <I.ArrowRight style={{ width: 15, height: 15 }} />
+              {t('landing.estimator.bookBtn')} <I.ArrowRight style={{ width: 15, height: 15 }} />
             </button>
           </div>
         </div>
@@ -1619,6 +1621,7 @@ function JStepsV2({ onBook, content }) {
 
 /* ─── Story V2 — split sombre full-bleed ─── */
 function JStoryV2({ onBook, onNav, content }) {
+  const t = useT();
   const sc = content.storyCard ?? {};
   const stats = content.hero?.stats ?? [
     { value: '12 000+', label: 'Colis livrés' },
@@ -1647,7 +1650,7 @@ function JStoryV2({ onBook, onNav, content }) {
           </div>
           <div>
             <div style={{ fontSize: 10, fontWeight: 700, color: '#25D366', textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: 2 }}>Jumla Shipping</div>
-            <div style={{ fontSize: 13, color: '#111827', fontWeight: 500 }}>📦 Colis JMS-4829 arrivé à Montréal</div>
+            <div style={{ fontSize: 13, color: '#111827', fontWeight: 500 }}>{t('landing.story.notification')}</div>
           </div>
         </div>
       </div>
@@ -1736,6 +1739,7 @@ function JServicesV2({ onBook, content }) {
 
 /* ─── FAQ V2 — split : heading gauche, accordeon droite (style Fourlines) ─── */
 function JFAQV2({ content }) {
+  const t = useT();
   const st = content.sectionTitles?.faq ?? {};
   const faqs = content.faq ?? [];
   const [open, setOpen] = useState(0);
@@ -1777,7 +1781,7 @@ function JFAQV2({ content }) {
           ))}
           <a href={WA_SUPPORT} target="_blank" rel="noreferrer" className="fq2-wa">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="#25D366"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-            Poser une question sur WhatsApp
+            {t('landing.faq.whatsapp')}
           </a>
         </div>
       </div>
@@ -1786,6 +1790,7 @@ function JFAQV2({ content }) {
 }
 
 function JCTAV2({ onBook, content }) {
+  const t = useT();
   const c = content.cta ?? {};
   return (
     <section id="jcta2" style={{ position: 'relative', overflow: 'hidden', padding: 'clamp(80px,10vw,128px) 0', background: '#0B1220' }}>
@@ -1814,7 +1819,7 @@ function JCTAV2({ onBook, content }) {
         <div className="ct2-left">
           <div className="ct2-eyebrow">
             <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#00B4D8', flexShrink: 0 }} />
-            Prêt à envoyer ?
+            {t('landing.cta.readyToSend')}
           </div>
           <h2 className="ct2-title">
             {c.line1} {c.line2}{' '}
@@ -1823,7 +1828,7 @@ function JCTAV2({ onBook, content }) {
           <p className="ct2-sub">{c.subtitle}</p>
           <div className="ct2-actions">
             <button className="ct2-btn-main" onClick={onBook}>
-              Créer mon expédition →
+              {t('landing.cta.createShipment')}
             </button>
             <a href={WA_SUPPORT} target="_blank" rel="noreferrer" className="ct2-btn-wa">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="#25D366"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
@@ -1832,7 +1837,7 @@ function JCTAV2({ onBook, content }) {
           </div>
         </div>
         <div className="ct2-checklist">
-          {['Réservation en 3 minutes', 'Suivi WhatsApp inclus', 'Paiement à la livraison', 'Zéro frais caché'].map(item => (
+          {(t('landing.cta.checklist') || []).map(item => (
             <div key={item} className="ct2-check">
               <span className="ct2-check-ic">✓</span>
               {item}

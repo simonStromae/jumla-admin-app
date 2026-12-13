@@ -676,5 +676,80 @@
   "unit": {
     "kg": "kg",
     "days": "d"
+  },
+  "landing": {
+    "hero": {
+      "badge": "Air freight specialist · Africa → Canada",
+      "form": {
+        "article": "Item",
+        "weight": "Weight (kg)",
+        "category": "Category",
+        "removeTitle": "Remove this item",
+        "addItem": "Add an item",
+        "totalEstimate": "Total estimate",
+        "hint": "Indicative estimate",
+        "bookCta": "Book →",
+        "estimateCta": "Estimate →"
+      }
+    },
+    "statement": {
+      "since": "Since 2021",
+      "quoteLine1": "Every parcel you send",
+      "quoteLine2": "connects",
+      "quoteLine2em": "a family."
+    },
+    "story": {
+      "notification": "📦 Parcel JMS-4829 arrived in Montreal"
+    },
+    "estimator": {
+      "internalTitle": "Price simulator",
+      "chooseRoute": "Choose your route",
+      "airMode": "✈️ Air freight",
+      "seaMode": "🚢 Sea freight",
+      "transitLabel": "Transit",
+      "daysUnit": "days",
+      "seaBannerPart1": "Sea freight:",
+      "seaBannerPart2": "the charged weight is the higher of actual weight and volumetric weight (L×W×H / 1 000 000 × 500). Bulky items (vol. weight > actual weight) are charged at",
+      "perM3": "/m³",
+      "colCategory": "Category",
+      "colWeight": "Weight (kg)",
+      "colDimensions": "Dimensions cm (L×W×H)",
+      "colTransport": "Transport",
+      "colOtherFees": "Other fees",
+      "seaFeesSub": "customs · handling · vol.",
+      "airFeesSub": "customs · formalities · handling",
+      "addItem": "Add an item",
+      "bookBtn": "Book",
+      "articleSingular": "item",
+      "articlePlural": "items",
+      "chargeableKg": "chargeable kg"
+    },
+    "faq": {
+      "whatsapp": "Ask a question on WhatsApp"
+    },
+    "cta": {
+      "readyToSend": "Ready to ship?",
+      "createShipment": "Create my shipment →",
+      "checklist": ["Booking in 3 minutes", "WhatsApp tracking included", "Pay on delivery", "Zero hidden fees"]
+    },
+    "chat": {
+      "respondsIn": "Responds in under an hour",
+      "greeting": "👋 Hello! How can I help you?",
+      "back": "← Back",
+      "q1": "Delivery time?",
+      "q2": "How does it work?",
+      "q3": "Rates & quotes?",
+      "q4": "Payment methods?",
+      "q5": "What can I send?",
+      "q6": "Delivery or pickup?",
+      "q7": "Track my parcel",
+      "q8": "Other question",
+      "a1": "Average transit is 14 days door-to-door Douala → Montreal. You receive a WhatsApp notification at each key stage of the journey.",
+      "a2": "1. Book online in 3 min → 2. Drop off at our Douala warehouse → 3. Air transit ~14 days → 4. Delivery or pickup in Montreal. Simple and transparent!",
+      "a3": "Rates are calculated per kg by bracket (0–5 kg, 5–10 kg, 10–25 kg…). Fragile +8%, electronics +5%, documents –10%. Use the simulator on this page for an instant quote.",
+      "a4": "Pay on delivery in Montreal: Interac, bank transfer, Mobile Money (Orange Money, MTN) or cash. No payment required at drop-off from Douala. Zero hidden fees.",
+      "a5": "Clothing, dry goods, electronics, cosmetics, documents, light furniture. Excluded: dangerous goods, liquids, cargo prohibited in air transport.",
+      "a6": "Your choice: home delivery anywhere in Quebec (scheduled appointment, signature required) or pickup at our Montreal warehouse. Payment at handover."
+    }
   }
 }
