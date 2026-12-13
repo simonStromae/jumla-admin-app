@@ -36,6 +36,29 @@ export default function CampaignVerifyPanel({ parcels, campaign, onExit, onSaveP
   ];
 
   const [expanded, setExpanded]   = useState({});
+  const [selected, setSelected]   = useState({});  // { parcelId: Set<rowId> }
+
+  const toggleRow = (pid, rid) => {
+    setSelected(s => {
+      const prev = s[pid] ? new Set(s[pid]) : new Set();
+      prev.has(rid) ? prev.delete(rid) : prev.add(rid);
+      return { ...s, [pid]: prev };
+    });
+  };
+
+  const toggleAll = (p) => {
+    const sel = selected[p.id] ?? new Set();
+    const allIds = (p.rows || []).map(r => r.id);
+    const allSelected = allIds.every(id => sel.has(id));
+    setSelected(s => ({ ...s, [p.id]: allSelected ? new Set() : new Set(allIds) }));
+  };
+
+  const applyBulkStatus = (p, status) => {
+    const sel = selected[p.id] ?? new Set();
+    sel.forEach(rid => setRowStatus(p.id, rid, status));
+    setSelected(s => ({ ...s, [p.id]: new Set() }));
+  };
+
   // A parcel is pre-saved if all its bordereaux already have a non-pending status
   const [saved, setSaved] = useState(() =>
     Object.fromEntries(parcels.map(p => {
@@ -111,12 +134,27 @@ export default function CampaignVerifyPanel({ parcels, campaign, onExit, onSaveP
     }
   };
 
+  const [parcelSearch, setParcelSearch] = useState('');
+
   const counts = { ok: 0, issue: 0, pending: 0 };
   parcels.forEach(p => counts[getParcelStatus(p)]++);
   const done  = counts.ok + counts.issue;
   const total = parcels.length;
   const pct   = total > 0 ? Math.round(done / total * 100) : 0;
   const allSaved = parcels.every(p => saved[p.id]);
+
+  const pq = parcelSearch.trim().toLowerCase();
+  const visibleParcels = pq
+    ? parcels.filter(p =>
+        (p.code       || '').toLowerCase().includes(pq) ||
+        (p.senderName || '').toLowerCase().includes(pq) ||
+        (p.recipName  || '').toLowerCase().includes(pq) ||
+        (p.rows || []).some(r =>
+          (r.blCode      || '').toLowerCase().includes(pq) ||
+          (r.designation || '').toLowerCase().includes(pq)
+        )
+      )
+    : parcels;
 
   return (
     <div>
@@ -171,9 +209,46 @@ export default function CampaignVerifyPanel({ parcels, campaign, onExit, onSaveP
         )}
       </div>
 
+      {/* Parcel search */}
+      {parcels.length > 2 && (
+        <div style={{ marginBottom: 8, position: 'relative' }}>
+          <I.Search style={{
+            position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)',
+            width: 14, height: 14, color: 'var(--ink-400)', pointerEvents: 'none',
+          }} />
+          <input
+            type="text"
+            value={parcelSearch}
+            onChange={e => setParcelSearch(e.target.value)}
+            placeholder="Rechercher un colis ou bordereau (code, expéditeur…)"
+            style={{
+              width: '100%', boxSizing: 'border-box',
+              paddingLeft: 32, paddingRight: parcelSearch ? 32 : 12, paddingTop: 7, paddingBottom: 7,
+              border: '1.5px solid var(--border)', borderRadius: 9,
+              fontSize: 13, background: 'white', outline: 'none',
+            }}
+          />
+          {parcelSearch && (
+            <button
+              onClick={() => setParcelSearch('')}
+              style={{
+                position: 'absolute', right: 9, top: '50%', transform: 'translateY(-50%)',
+                background: 'none', border: 'none', cursor: 'pointer',
+                color: 'var(--ink-400)', fontSize: 16, lineHeight: 1, padding: 2,
+              }}
+            >×</button>
+          )}
+        </div>
+      )}
+
       {/* Parcel cards */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {parcels.map(p => {
+        {pq && visibleParcels.length === 0 && (
+          <div style={{ padding: '24px', textAlign: 'center', color: 'var(--ink-400)', fontSize: 13 }}>
+            Aucun colis ne correspond à &quot;{parcelSearch}&quot;.
+          </div>
+        )}
+        {visibleParcels.map(p => {
           const pStatus   = getParcelStatus(p);
           const isOk      = pStatus === 'ok';
           const isIssue   = pStatus === 'issue';
@@ -293,22 +368,62 @@ export default function CampaignVerifyPanel({ parcels, campaign, onExit, onSaveP
                     ))}
                   </div>
 
+                  {/* Bulk action bar */}
+                  {(selected[p.id]?.size ?? 0) > 0 && (
+                    <div style={{
+                      display: 'flex', alignItems: 'center', gap: 8,
+                      padding: '8px 16px', background: 'var(--brand-50)',
+                      borderBottom: '1px solid var(--brand-200)',
+                    }}>
+                      <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--brand-700)', marginRight: 4 }}>
+                        {selected[p.id].size} sélectionné{selected[p.id].size > 1 ? 's' : ''} :
+                      </span>
+                      {[
+                        { status: 'ok',      label: '✓ Conforme',  bg: 'var(--ok-500)' },
+                        { status: 'issue',   label: '⚠ Écart',    bg: 'var(--warn-500)' },
+                        { status: 'missing', label: '✕ Manquant', bg: 'var(--bad-500)' },
+                      ].map(({ status, label, bg }) => (
+                        <button
+                          key={status}
+                          onClick={e => { e.stopPropagation(); applyBulkStatus(p, status); }}
+                          style={{
+                            fontSize: 12, fontWeight: 700, padding: '3px 10px',
+                            borderRadius: 6, border: 'none', cursor: 'pointer',
+                            background: bg, color: 'white',
+                          }}
+                        >{label}</button>
+                      ))}
+                      <button
+                        onClick={e => { e.stopPropagation(); setSelected(s => ({ ...s, [p.id]: new Set() })); }}
+                        style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: 12, color: 'var(--ink-400)' }}
+                      >Effacer</button>
+                    </div>
+                  )}
+
                   {/* Verification table */}
                   <div style={{ overflowX: 'auto' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                       <thead>
                         <tr>
+                          <th style={{
+                            padding: '7px 10px', background: 'var(--ink-50)',
+                            borderBottom: '2px solid var(--border)', width: 32,
+                          }}>
+                            <input
+                              type="checkbox"
+                              checked={rows.length > 0 && rows.every(r => (selected[p.id] ?? new Set()).has(r.id))}
+                              onChange={e => { e.stopPropagation(); toggleAll(p); }}
+                              onClick={e => e.stopPropagation()}
+                              style={{ cursor: 'pointer' }}
+                            />
+                          </th>
                           <TH>#</TH>
-                          {/* TODO: no exact translation key for 'Désignation' */}
                           <TH>Désignation</TH>
                           <TH>{t.common.description}</TH>
                           <TH>{t.common.type}</TH>
-                          {/* TODO: no exact translation keys for 'NB' and 'Pièces' */}
                           <TH right>NB</TH>
                           <TH right>Pièces</TH>
-                          {/* TODO: 'Vérification' col header; using t.verify.title as close match */}
                           <TH>{t.verify.title}</TH>
-                          {/* TODO: no exact translation key for 'Écart' */}
                           <TH right>Écart</TH>
                           <TH>{t.common.note}</TH>
                         </tr>
@@ -318,13 +433,24 @@ export default function CampaignVerifyPanel({ parcels, campaign, onExit, onSaveP
                           const rv  = verifs[p.id]?.[row.id] ?? { status: 'pending', ecart: 0, note: '' };
                           const opt = VERIF_OPTIONS.find(o => o.value === rv.status) ?? VERIF_OPTIONS[0];
                           const hasIssue = rv.status === 'issue' || rv.status === 'missing';
+                          const isChecked = (selected[p.id] ?? new Set()).has(row.id);
 
                           return (
                             <tr key={row.id} style={{
-                              background: rv.status === 'ok' ? 'var(--ok-50)'
+                              background: isChecked ? 'var(--brand-50)'
+                                : rv.status === 'ok' ? 'var(--ok-50)'
                                 : hasIssue ? 'var(--warn-50)'
                                 : 'transparent',
                             }}>
+                              <td style={{ padding: '8px 10px', borderBottom: '1px solid var(--border-soft)', width: 32 }}>
+                                <input
+                                  type="checkbox"
+                                  checked={isChecked}
+                                  onChange={e => { e.stopPropagation(); toggleRow(p.id, row.id); }}
+                                  onClick={e => e.stopPropagation()}
+                                  style={{ cursor: 'pointer' }}
+                                />
+                              </td>
                               <TD muted mono>{idx + 1}</TD>
                               <TD><span style={{ fontWeight: 600 }}>{row.designation}</span></TD>
                               <TD muted>{row.description}</TD>
