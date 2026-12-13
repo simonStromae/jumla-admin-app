@@ -150,8 +150,7 @@ export default function CampaignVerifyPanel({ parcels, campaign, onExit, onSaveP
             title={!allSaved ? 'Sauvegardez tous les colis d\'abord' : '' /* TODO: no exact translation key */}
             style={!allSaved || closing ? { opacity: 0.45, cursor: 'not-allowed' } : {}}
           >
-            {/* TODO: 'Valider et clôturer' has no exact key; using t.common.confirm as close match */}
-            <I.Check />{closing ? t.common.saving : t.common.confirm}
+            <I.Check />{closing ? t.common.saving : 'Valider et clôturer'}
           </button>
         </div>
         <div style={{ height: 6, background: 'var(--ink-100)', borderRadius: 999, overflow: 'hidden' }}>
@@ -463,8 +462,7 @@ export default function CampaignVerifyPanel({ parcels, campaign, onExit, onSaveP
             disabled={closing}
             onClick={onClose}
           >
-            {/* TODO: 'Valider et clôturer' has no exact key; using t.common.confirm as close match */}
-            <I.Check />{closing ? t.common.saving : t.common.confirm}
+            <I.Check />{closing ? t.common.saving : 'Valider et clôturer'}
           </button>
         </div>
       )}
