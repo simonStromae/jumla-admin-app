@@ -70,17 +70,18 @@ function Sparkline({ values, color = 'var(--info-500)', height = 48, width = 220
 // ─── Dashboard Tab ───────────────────────────────────────────
 const MONTHS_FR = ['juil.','août','sept.','oct.','nov.','déc.','janv.','févr.','mars','avr.','mai','juin'];
 
-function DashboardTab() {
+function DashboardTab({ activeFy }) {
   const { fmt: money } = useCurrency();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/finance/dashboard')
+    setLoading(true);
+    fetch('/api/finance/dashboard' + (activeFy ? '?fy=' + activeFy : ''))
       .then(r => r.json())
       .then(setData)
       .finally(() => setLoading(false));
-  }, []);
+  }, [activeFy]);
 
   if (loading) return <PageLoading />;
   if (!data) return null;
@@ -169,18 +170,19 @@ function monthLabel(m) {
   return `${MONTHS_FR_CF[mo - 1]} ${y}`;
 }
 
-function CashflowTab() {
+function CashflowTab({ activeFy }) {
   const { fmt: money } = useCurrency();
   const [data, setData]   = useState(null);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState(null);
 
   useEffect(() => {
-    fetch('/api/finance/cashflow')
+    setLoading(true);
+    fetch('/api/finance/cashflow' + (activeFy ? '?fy=' + activeFy : ''))
       .then(r => r.json())
       .then(setData)
       .finally(() => setLoading(false));
-  }, []);
+  }, [activeFy]);
 
   if (loading) return <PageLoading />;
   if (!data) return null;
@@ -823,18 +825,19 @@ function CargoTab() {
 }
 
 // ─── Margin Analysis Tab (Phase 2) ───────────────────────────
-function MarginAnalysisTab() {
+function MarginAnalysisTab({ activeFy }) {
   const { fmt: money } = useCurrency();
   const [data, setData]   = useState(null);
   const [loading, setLoading] = useState(true);
   const [view, setView]   = useState('month'); // 'month' | 'route'
 
   useEffect(() => {
-    fetch('/api/finance/margin-analysis')
+    setLoading(true);
+    fetch('/api/finance/margin-analysis' + (activeFy ? '?fy=' + activeFy : ''))
       .then(r => r.json())
       .then(setData)
       .finally(() => setLoading(false));
-  }, []);
+  }, [activeFy]);
 
   if (loading) return <PageLoading />;
   if (!data)   return null;
@@ -1695,13 +1698,13 @@ function PayrollTab() {
 // ─── Routes Tab — Rentabilité par ligne ──────────────────────
 const MONTHS_FR_SHORT = ['juil.','août','sept.','oct.','nov.','déc.','janv.','févr.','mars','avr.','mai','juin'];
 
-function RoutesTab() {
+function RoutesTab({ activeFy }) {
   const { fmt: money } = useCurrency();
   const [data, setData]   = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [expanded, setExpanded] = useState(null);
-  const currentFY = fiscalYearOf(new Date());
+  const currentFY = activeFy ?? fiscalYearOf(new Date());
 
   useEffect(() => {
     setLoading(true);
@@ -1797,13 +1800,13 @@ function RoutesTab() {
 }
 
 // ─── Transport Tab — Transport & Douane ───────────────────────
-function TransportTab() {
+function TransportTab({ activeFy }) {
   const { fmt: money } = useCurrency();
   const [data, setData]   = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [view, setView]   = useState('by-post'); // 'by-post' | 'by-month'
-  const currentFY = fiscalYearOf(new Date());
+  const currentFY = activeFy ?? fiscalYearOf(new Date());
 
   useEffect(() => {
     setLoading(true);
@@ -1930,9 +1933,9 @@ const HYP_FIELDS = [
   { key: 'handlingPerKg',   label: 'Manutention / kg',   unit: '$/kg',  help: 'Chargement, déchargement, emballage' },
 ];
 
-function HypTab() {
+function HypTab({ activeFy }) {
   const { fmt: money } = useCurrency();
-  const currentFY = fiscalYearOf(new Date());
+  const currentFY = activeFy ?? fiscalYearOf(new Date());
   const [fy, setFY]       = useState(currentFY);
   const [hyp, setHyp]     = useState(null);
   const [saved, setSaved] = useState(false);
@@ -2066,9 +2069,9 @@ function HypTab() {
 }
 
 // ─── Scénarios & Break-even Tab (Phase 6) ────────────────────
-function ScenariosTab() {
+function ScenariosTab({ activeFy }) {
   const { fmt: money } = useCurrency();
-  const currentFY = fiscalYearOf(new Date());
+  const currentFY = activeFy ?? fiscalYearOf(new Date());
   const [fy, setFy] = useState(currentFY);
   const [loading, setLoading] = useState(true);
 
@@ -2308,21 +2311,29 @@ function ComingSoonTab({ name }) {
 // ─── Main Finance Screen ──────────────────────────────────────
 export default function FinanceScreen() {
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeFy, setActiveFy] = useState(fiscalYearOf(new Date()));
+
+  useEffect(() => {
+    fetch('/api/finance/fiscal-settings')
+      .then(r => r.json())
+      .then(d => { if (d.activeFy) setActiveFy(d.activeFy); })
+      .catch(() => {});
+  }, []);
 
   const renderTab = () => {
     switch (activeTab) {
-      case 'dashboard': return <DashboardTab />;
-      case 'cashflow':  return <CashflowTab />;
+      case 'dashboard': return <DashboardTab activeFy={activeFy} />;
+      case 'cashflow':  return <CashflowTab activeFy={activeFy} />;
       case 'posts':     return <PostsTab />;
       case 'cargo':     return <CargoTab />;
-      case 'margin':    return <MarginAnalysisTab />;
+      case 'margin':    return <MarginAnalysisTab activeFy={activeFy} />;
       case 'finance':   return <SnapshotsTab />;
       case 'budget':    return <BudgetTab />;
       case 'payroll':    return <PayrollTab />;
-      case 'routes':     return <RoutesTab />;
-      case 'transport':  return <TransportTab />;
-      case 'hyp':        return <HypTab />;
-      case 'scenarios':  return <ScenariosTab />;
+      case 'routes':     return <RoutesTab activeFy={activeFy} />;
+      case 'transport':  return <TransportTab activeFy={activeFy} />;
+      case 'hyp':        return <HypTab activeFy={activeFy} />;
+      case 'scenarios':  return <ScenariosTab activeFy={activeFy} />;
       default:           return <ComingSoonTab name={NAV_ITEMS.find(n => n.id === activeTab)?.label ?? activeTab} />;
     }
   };

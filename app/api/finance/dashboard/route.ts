@@ -18,12 +18,14 @@ function fiscalMonths(fy: number): string[] {
   return months;
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   const { error } = await requireOnlyAdmin();
   if (error) return error;
 
   const now = new Date();
-  const fy = fiscalYearOf(now);
+  const url = new URL(req.url);
+  const fyParam = url.searchParams.get('fy');
+  const fy = fyParam ? parseInt(fyParam) : fiscalYearOf(now);
   const fyStart = new Date(`${fy}-07-01`);
   const fyEnd   = new Date(`${fy + 1}-07-01`);
 
