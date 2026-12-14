@@ -156,12 +156,14 @@ async function buildFY(fy: number): Promise<FYResult> {
   };
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   const { error } = await requireOnlyAdmin();
   if (error) return error;
 
   const now = new Date();
-  const currentFY = fiscalYearOf(now);
+  const url = new URL(req.url);
+  const fyParam = url.searchParams.get('fy');
+  const currentFY = fyParam ? parseInt(fyParam) : fiscalYearOf(now);
   const prevFY    = currentFY - 1;
 
   const [current, prev] = await Promise.all([buildFY(currentFY), buildFY(prevFY)]);
