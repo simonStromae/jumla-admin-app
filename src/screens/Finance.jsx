@@ -824,161 +824,379 @@ function CargoTab() {
   );
 }
 
-// ─── Margin Analysis Tab (Phase 2) ───────────────────────────
+// ─── Margin Analysis Tab ─────────────────────────────────────
 function MarginAnalysisTab({ activeFy }) {
   const { fmt: money } = useCurrency();
-  const [data, setData]   = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [view, setView]   = useState('month'); // 'month' | 'route'
+  const [internalFy,   setInternalFy]   = useState(null);
+  const [cutoffMonth,  setCutoffMonth]  = useState(null);
+  const [routeId,      setRouteId]      = useState('');
+  const [data,         setData]         = useState(null);
+  const [loading,      setLoading]      = useState(true);
+  const [view,         setView]         = useState('month'); // 'month' | 'route' | 'campaign'
+
+  const effectiveFy = internalFy ?? activeFy ?? fiscalYearOf(new Date());
+  const realFy      = activeFy   ?? fiscalYearOf(new Date());
+
+  // Available FY options
+  const fyOptions = [effectiveFy, effectiveFy - 1, effectiveFy - 2];
+
+  // Available cutoff months for selected FY
+  const cutoffOptions = (() => {
+    const opts = [];
+    const isCurrent = effectiveFy === realFy;
+    const nowStr = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+    for (let m = 7; m <= 12; m++) {
+      const s = `${effectiveFy}-${String(m).padStart(2, '0')}`;
+      if (!isCurrent || s <= nowStr) opts.push(s);
+    }
+    for (let m = 1; m <= 6; m++) {
+      const s = `${effectiveFy + 1}-${String(m).padStart(2, '0')}`;
+      if (!isCurrent || s <= nowStr) opts.push(s);
+    }
+    return opts;
+  })();
 
   useEffect(() => {
     setLoading(true);
-    fetch('/api/finance/margin-analysis' + (activeFy ? '?fy=' + activeFy : ''))
+    const params = new URLSearchParams({ fy: String(effectiveFy) });
+    if (cutoffMonth) params.set('cutoff', cutoffMonth);
+    if (routeId)     params.set('route',  routeId);
+    fetch('/api/finance/margin-analysis?' + params)
       .then(r => r.json())
       .then(setData)
       .finally(() => setLoading(false));
-  }, [activeFy]);
-
-  if (loading) return <PageLoading />;
-  if (!data)   return null;
-
-  const { currentFY, prevFY } = data;
+  }, [effectiveFy, cutoffMonth, routeId]);
 
   const pct2 = v => v !== null && v !== undefined ? fmt2(v) + ' %' : '—';
-  const diff = (n, p) => {
-    if (!n || !p) return null;
-    return n - p;
-  };
-  const diffPct = (n, p) => {
-    if (!p || p === 0) return null;
-    return ((n - p) / Math.abs(p)) * 100;
+  const marginColor = v => v === null ? 'var(--ink-400)' : v >= 20 ? 'var(--ok-600)' : v >= 0 ? 'var(--info-600)' : 'var(--bad-500)';
+
+  const MONTHS_FR_LONG = ['Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin'];
+  const MONTHS_FR_SHORT = ['juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.', 'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin'];
+  const monthLabel = (m, long = false) => {
+    const [y, mo] = m.split('-').map(Number);
+    const idx = mo >= 7 ? mo - 7 : mo + 5;
+    return `${(long ? MONTHS_FR_LONG : MONTHS_FR_SHORT)[idx]} ${y}`;
   };
 
-  const marginColor = v => v === null ? 'var(--ink-400)' : v >= 20 ? 'var(--ok-600)' : v >= 0 ? 'var(--info-600)' : 'var(--bad-500)';
-  const deltaColor  = v => v === null ? 'var(--ink-300)' : v > 0 ? 'var(--ok-600)' : v < 0 ? 'var(--bad-500)' : 'var(--ink-400)';
-  const deltaSign   = v => v === null ? '—' : v > 0 ? `+${fmt2(v)} %` : `${fmt2(v)} %`;
+  const fyLabel = fy => `${fy}–${fy + 1} · 1er juillet ${fy} au 30 juin ${fy + 1}`;
 
   const s = {
-    th: { padding: '9px 10px', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em', color: 'var(--ink-400)', background: 'var(--bg-soft)', textAlign: 'right', borderBottom: '2px solid var(--border)', whiteSpace: 'nowrap' },
-    thL: { padding: '9px 10px', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em', color: 'var(--ink-400)', background: 'var(--bg-soft)', textAlign: 'left', borderBottom: '2px solid var(--border)', whiteSpace: 'nowrap' },
-    td: { padding: '8px 10px', fontSize: 13, borderBottom: '1px solid var(--border)', textAlign: 'right', fontVariantNumeric: 'tabular-nums' },
-    tdL: { padding: '8px 10px', fontSize: 13, borderBottom: '1px solid var(--border)', textAlign: 'left' },
-    tot: { padding: '9px 10px', fontSize: 13, fontWeight: 800, background: 'var(--bg-soft)', textAlign: 'right', fontVariantNumeric: 'tabular-nums' },
+    th:   { padding: '9px 10px', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em', color: 'var(--ink-400)', background: 'var(--bg-soft)', textAlign: 'right', borderBottom: '2px solid var(--border)', whiteSpace: 'nowrap' },
+    thL:  { padding: '9px 10px', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em', color: 'var(--ink-400)', background: 'var(--bg-soft)', textAlign: 'left',  borderBottom: '2px solid var(--border)', whiteSpace: 'nowrap' },
+    td:   { padding: '8px 10px', fontSize: 13, borderBottom: '1px solid var(--border)', textAlign: 'right', fontVariantNumeric: 'tabular-nums' },
+    tdL:  { padding: '8px 10px', fontSize: 13, borderBottom: '1px solid var(--border)', textAlign: 'left' },
+    tot:  { padding: '9px 10px', fontSize: 13, fontWeight: 800, background: 'var(--bg-soft)', textAlign: 'right', fontVariantNumeric: 'tabular-nums' },
     totL: { padding: '9px 10px', fontSize: 13, fontWeight: 800, background: 'var(--bg-soft)', textAlign: 'left' },
   };
 
-  const FRENCH_MONTHS = ['juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.', 'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin'];
-  const monthLabel = (m) => {
-    const [y, mo] = m.split('-').map(Number);
-    const idx = mo >= 7 ? mo - 7 : mo + 5;
-    return `${FRENCH_MONTHS[idx]} ${y}`;
-  };
+  const selectStyle = { padding: '8px 12px', borderRadius: 8, border: '1px solid var(--border)', fontSize: 13, background: 'var(--white)', color: 'var(--ink-900)', cursor: 'pointer', minWidth: 240 };
 
-  const rows = view === 'month'
-    ? currentFY.byMonth.map((cur, i) => ({ key: cur.month, label: monthLabel(cur.month), cur, prev: prevFY.byMonth[i] }))
-    : currentFY.byRoute.map(cur => {
-        const pr = prevFY.byRoute.find(r => r.routeId === cur.routeId);
-        return { key: cur.routeId, label: cur.route, cur, prev: pr ?? null };
-      });
-
-  const ctot = currentFY.totals;
-  const ptot = prevFY.totals;
+  const ctot   = data?.currentFY?.totals;
+  const ptot   = data?.prevFY?.totals;
+  const qual   = data?.currentFY?.quality;
+  const kgStat = data?.currentFY?.kgStats;
+  const isHistoric = internalFy !== null && internalFy !== realFy;
 
   return (
     <div>
+      {/* Header */}
+      <div style={{ marginBottom: 16 }}>
+        <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--info-600)', marginBottom: 4 }}>
+          Marge / Marges brutes YTD · par cargaison · par route · par mois
+        </div>
+        <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--ink-900)' }}>ANALYSE DES MARGES — EXERCICES FINANCIERS</div>
+        <div style={{ fontSize: 13, color: 'var(--ink-400)', marginTop: 4 }}>
+          Exercice du 1er juillet au 30 juin. Comparaison à période équivalente : même nombre de mois écoulés dans l'exercice. Les coûts fixes restent hors marge brute.
+        </div>
+      </div>
+
+      {/* Bannière info exercice courant */}
+      <div style={{ padding: '10px 14px', borderRadius: 8, background: isHistoric ? 'var(--bad-50, #fef2f2)' : 'var(--info-50, #eff6ff)', border: `1px solid ${isHistoric ? 'var(--bad-200, #fecaca)' : 'var(--info-200, #bfdbfe)'}`, color: isHistoric ? 'var(--bad-700)' : 'var(--info-700)', fontSize: 13, marginBottom: 16 }}>
+        {isHistoric
+          ? <><strong>Mode consultation historique :</strong> données de l'exercice {internalFy}–{internalFy + 1} en lecture seule.</>
+          : <><strong>Exercice réel courant : {realFy}–{realFy + 1}.</strong> Toute sélection d'un exercice antérieur dans les analyses de marge correspond à une consultation <em>historique</em>, et non à des données réelles modifiables.</>
+        }
+      </div>
+
+      {/* Filtres */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
+        <div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-500)', marginBottom: 6 }}>Exercice financier</div>
+          <select style={selectStyle} value={internalFy ?? effectiveFy}
+            onChange={e => { setInternalFy(Number(e.target.value)); setCutoffMonth(null); }}>
+            {fyOptions.map(fy => <option key={fy} value={fy}>{fyLabel(fy)}</option>)}
+          </select>
+        </div>
+        <div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-500)', marginBottom: 6 }}>Comparer jusqu'au mois (date d'arrêté)</div>
+          <select style={selectStyle} value={cutoffMonth ?? ''}
+            onChange={e => setCutoffMonth(e.target.value || null)}>
+            <option value="">(mois courant)</option>
+            {cutoffOptions.map(m => <option key={m} value={m}>{monthLabel(m, true)} {m.split('-')[0]}</option>)}
+          </select>
+        </div>
+      </div>
+
+      {/* Filtre route */}
       <div style={{ marginBottom: 20 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--info-600)', marginBottom: 6 }}>
-          Comparaison {currentFY.label} vs {prevFY.label}
+        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-500)', marginBottom: 6 }}>Route</div>
+        <select style={{ ...selectStyle, minWidth: 320 }} value={routeId}
+          onChange={e => setRouteId(e.target.value)}>
+          <option value="">Toutes les routes</option>
+          {(data?.currentFY?.byRoute ?? []).map(r => (
+            <option key={r.routeId} value={r.routeId}>{r.route}</option>
+          ))}
+        </select>
+      </div>
+
+      {loading && <PageLoading />}
+      {!loading && data && (<>
+
+        {/* KPI cards */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 12, marginBottom: 24 }}>
+          <KpiCard label={`CA YTD ${effectiveFy}`}       value={money(ctot.revenue)}       sub={`N-1 : ${money(ptot.revenue)}`}       color="var(--info-500)" />
+          <KpiCard label="Coûts variables YTD"            value={money(ctot.variableCosts)} sub={`N-1 : ${money(ptot.variableCosts)}`} color="var(--bad-400)" />
+          <KpiCard label="Marge brute YTD ($)"            value={money(ctot.grossMargin)}   sub={pct2(ctot.marginPct)}                 color={marginColor(ctot.marginPct)} />
+          <KpiCard label="Marge brute YTD (%)"            value={pct2(ctot.marginPct)}      sub={`N-1 : ${pct2(ptot.marginPct)}`}      color={marginColor(ctot.marginPct)} />
         </div>
-        <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--ink-900)' }}>Analyse des marges YTD</div>
-      </div>
 
-      {/* Summary KPIs */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 12, marginBottom: 24 }}>
-        <KpiCard label={`CA ${currentFY.label}`}   value={money(ctot.revenue)}     sub={`N-1 : ${money(ptot.revenue)}`}     color="var(--info-500)" />
-        <KpiCard label={`Coûts var. ${currentFY.label}`} value={money(ctot.variableCosts)} sub={`N-1 : ${money(ptot.variableCosts)}`} color="var(--bad-400)" />
-        <KpiCard label="Marge brute N"  value={money(ctot.grossMargin)}  sub={pct2(ctot.marginPct)}  color={marginColor(ctot.marginPct)} />
-        <KpiCard label="Marge brute N-1" value={money(ptot.grossMargin)} sub={pct2(ptot.marginPct)} color={marginColor(ptot.marginPct)} />
-        <KpiCard label="Δ Marge brute"
-          value={deltaSign(diffPct(ctot.grossMargin, ptot.grossMargin))}
-          sub={diff(ctot.grossMargin, ptot.grossMargin) !== null ? money(diff(ctot.grossMargin, ptot.grossMargin)) : ''}
-          color={deltaColor(diffPct(ctot.grossMargin, ptot.grossMargin))} />
-      </div>
+        {/* Comparaison N vs N-1 */}
+        <div style={{ marginBottom: 24 }}>
+          <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 10 }}>Comparaison avec l'exercice précédent, à date équivalente</div>
+          <div style={{ border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr>
+                  <th style={s.thL}>Exercice financier</th>
+                  <th style={s.th}>CA facturé</th>
+                  <th style={s.th}>Coûts variables</th>
+                  <th style={s.th}>Marge brute ($)</th>
+                  <th style={s.th}>Marge brute (%)</th>
+                  <th style={s.thL}>Qualité des données</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[
+                  { label: `${effectiveFy}–${effectiveFy + 1} · YTD`,       tot: ctot, q: qual },
+                  { label: `${effectiveFy - 1}–${effectiveFy} · même période`, tot: ptot, q: data.prevFY.quality },
+                ].map(({ label, tot, q }) => {
+                  const qLabel = q.total === 0
+                    ? <span style={{ color: 'var(--ink-300)' }}>À renseigner</span>
+                    : q.complete < q.total
+                      ? <span style={{ color: 'var(--info-600)' }}>{q.complete}/{q.total} complètes</span>
+                      : <span style={{ color: 'var(--ok-600)' }}>✓ {q.complete}/{q.total}</span>;
+                  return (
+                    <tr key={label} style={{ background: 'var(--white)' }}>
+                      <td style={{ ...s.tdL, fontWeight: 600 }}>{label}</td>
+                      <td style={s.td}>{tot.revenue > 0 ? money(tot.revenue) : <span style={{ color: 'var(--ink-300)' }}>—</span>}</td>
+                      <td style={s.td}>{tot.variableCosts > 0 ? money(tot.variableCosts) : <span style={{ color: 'var(--ink-300)' }}>—</span>}</td>
+                      <td style={{ ...s.td, fontWeight: 700, color: tot.grossMargin >= 0 ? 'var(--ok-600)' : 'var(--bad-500)' }}>{tot.revenue > 0 ? money(tot.grossMargin) : <span style={{ color: 'var(--ink-300)' }}>—</span>}</td>
+                      <td style={{ ...s.td, color: marginColor(tot.marginPct), fontWeight: 700 }}>{pct2(tot.marginPct)}</td>
+                      <td style={s.tdL}>{qLabel}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--ink-400)', marginTop: 6 }}>La comparaison utilise le même intervalle juillet → mois sélectionné pour chaque exercice.</div>
+        </div>
 
-      {/* View toggle */}
-      <div style={{ display: 'flex', gap: 6, background: 'var(--bg-soft)', border: '1px solid var(--border)', borderRadius: 10, padding: 4, width: 'fit-content', marginBottom: 20 }}>
-        {[{ id: 'month', label: 'Par mois' }, { id: 'route', label: 'Par ligne' }].map(v => (
-          <button key={v.id} onClick={() => setView(v.id)} style={{
-            padding: '6px 16px', borderRadius: 7, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600,
-            background: view === v.id ? 'var(--white)' : 'transparent',
-            color: view === v.id ? 'var(--ink-900)' : 'var(--ink-400)',
-            boxShadow: view === v.id ? '0 1px 3px rgba(0,0,0,.08)' : 'none',
-          }}>{v.label}</button>
-        ))}
-      </div>
+        {/* État de complétude */}
+        <div style={{ marginBottom: 24 }}>
+          <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 10 }}>État de complétude</div>
+          {qual.total === 0 ? (
+            <div style={{ padding: '12px 16px', borderRadius: 8, background: 'var(--info-50, #eff6ff)', border: '1px solid var(--info-200, #bfdbfe)', color: 'var(--info-700)', fontSize: 13 }}>
+              Aucune cargaison sur cet exercice. Les données de démonstration ne sont pas des chiffres comptables certifiés.
+            </div>
+          ) : (
+            <div style={{ fontSize: 13, color: 'var(--ink-600)' }}>
+              {qual.withRevenue}/{qual.total} cargaisons avec chiffre d'affaires et {qual.withVariableCosts}/{qual.total} avec coûts variables partiellement renseignés.{' '}
+              <strong>{qual.complete} cargaison(s) entièrement renseignée(s).</strong>
+            </div>
+          )}
+        </div>
 
-      <div style={{ border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden' }}>
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 720 }}>
-            <thead>
-              <tr>
-                <th style={s.thL}>{view === 'month' ? 'Mois' : 'Ligne'}</th>
-                <th style={s.th}>CA N</th>
-                <th style={s.th}>CA N-1</th>
-                <th style={s.th}>Coûts var. N</th>
-                <th style={s.th}>Coûts var. N-1</th>
-                <th style={s.th}>Marge brute N</th>
-                <th style={s.th}>Marge % N</th>
-                <th style={s.th}>Marge % N-1</th>
-                <th style={s.th}>Δ marge</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(({ key, label, cur, prev }) => {
-                const prevRow = prev ?? { revenue: 0, variableCosts: 0, grossMargin: 0, marginPct: null, campaignCount: 0 };
-                const dp = diffPct(cur.grossMargin, prevRow.grossMargin);
-                const hasData = cur.revenue > 0 || cur.variableCosts > 0;
-                return (
-                  <tr key={key} style={{ background: 'var(--white)', opacity: hasData ? 1 : 0.45 }}
-                    onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-soft)'}
-                    onMouseLeave={e => e.currentTarget.style.background = hasData ? 'var(--white)' : 'transparent'}>
-                    <td style={{ ...s.tdL, fontWeight: 600 }}>{label}</td>
-                    <td style={s.td}>{cur.revenue > 0 ? money(cur.revenue) : <span style={{ color: 'var(--ink-300)' }}>—</span>}</td>
-                    <td style={{ ...s.td, color: 'var(--ink-400)' }}>{prevRow.revenue > 0 ? money(prevRow.revenue) : <span style={{ color: 'var(--ink-300)' }}>—</span>}</td>
-                    <td style={s.td}>{cur.variableCosts > 0 ? money(cur.variableCosts) : <span style={{ color: 'var(--ink-300)' }}>—</span>}</td>
-                    <td style={{ ...s.td, color: 'var(--ink-400)' }}>{prevRow.variableCosts > 0 ? money(prevRow.variableCosts) : <span style={{ color: 'var(--ink-300)' }}>—</span>}</td>
-                    <td style={{ ...s.td, fontWeight: 700, color: cur.grossMargin >= 0 ? 'var(--ok-600)' : 'var(--bad-500)' }}>
-                      {cur.revenue > 0 ? money(cur.grossMargin) : <span style={{ color: 'var(--ink-300)' }}>—</span>}
+        {/* Vue toggle */}
+        <div style={{ display: 'flex', gap: 6, background: 'var(--bg-soft)', border: '1px solid var(--border)', borderRadius: 10, padding: 4, width: 'fit-content', marginBottom: 20 }}>
+          {[{ id: 'month', label: 'Par mois' }, { id: 'route', label: 'Par route' }, { id: 'campaign', label: 'Par cargaison' }].map(v => (
+            <button key={v.id} onClick={() => setView(v.id)} style={{
+              padding: '6px 16px', borderRadius: 7, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600,
+              background: view === v.id ? 'var(--white)' : 'transparent',
+              color: view === v.id ? 'var(--ink-900)' : 'var(--ink-400)',
+              boxShadow: view === v.id ? '0 1px 3px rgba(0,0,0,.08)' : 'none',
+            }}>{v.label}</button>
+          ))}
+        </div>
+
+        {/* Vue par mois */}
+        {view === 'month' && (<>
+          <div style={{ marginBottom: 24 }}>
+            <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 10 }}>Évolution mensuelle de la marge brute (%)</div>
+            {data.currentFY.byMonth.map(row => {
+              const pct = row.marginPct ?? 0;
+              const barW = Math.max(0, Math.min(100, pct));
+              return (
+                <div key={row.month} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 6 }}>
+                  <div style={{ width: 110, fontSize: 13, color: 'var(--ink-600)', flexShrink: 0 }}>{monthLabel(row.month, true)}</div>
+                  <div style={{ flex: 1, background: 'var(--bg-soft)', borderRadius: 4, height: 16, overflow: 'hidden' }}>
+                    {row.revenue > 0 && <div style={{ width: `${barW}%`, height: '100%', background: marginColor(row.marginPct), borderRadius: 4 }} />}
+                    {row.revenue === 0 && <span style={{ fontSize: 11, color: 'var(--ink-300)', lineHeight: '16px', paddingLeft: 6 }}>Sans données</span>}
+                  </div>
+                  <div style={{ width: 60, textAlign: 'right', fontSize: 13, fontWeight: 700, color: marginColor(row.marginPct) }}>
+                    {row.revenue > 0 ? pct2(row.marginPct) : '—'}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div style={{ border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden', marginBottom: 24 }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr>
+                  <th style={s.thL}>Mois</th>
+                  <th style={s.th}>CA facturé</th>
+                  <th style={s.th}>Coûts variables</th>
+                  <th style={s.th}>Marge brute ($)</th>
+                  <th style={s.th}>Marge brute (%)</th>
+                  <th style={s.th}>Cargaisons</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.currentFY.byMonth.map(row => (
+                  <tr key={row.month} style={{ background: 'var(--white)', opacity: row.revenue > 0 || row.variableCosts > 0 ? 1 : 0.4 }}>
+                    <td style={{ ...s.tdL, fontWeight: 600 }}>{monthLabel(row.month, true)}</td>
+                    <td style={s.td}>{row.revenue > 0 ? money(row.revenue) : <span style={{ color: 'var(--ink-300)' }}>—</span>}</td>
+                    <td style={s.td}>{row.variableCosts > 0 ? money(row.variableCosts) : <span style={{ color: 'var(--ink-300)' }}>—</span>}</td>
+                    <td style={{ ...s.td, fontWeight: 700, color: row.revenue > 0 ? (row.grossMargin >= 0 ? 'var(--ok-600)' : 'var(--bad-500)') : 'var(--ink-300)' }}>
+                      {row.revenue > 0 ? money(row.grossMargin) : '—'}
                     </td>
-                    <td style={{ ...s.td, color: marginColor(cur.marginPct), fontWeight: 700 }}>{pct2(cur.marginPct)}</td>
-                    <td style={{ ...s.td, color: marginColor(prevRow.marginPct) }}>{pct2(prevRow.marginPct)}</td>
-                    <td style={{ ...s.td, fontWeight: 700, color: deltaColor(dp) }}>{deltaSign(dp)}</td>
+                    <td style={{ ...s.td, fontWeight: 700, color: marginColor(row.marginPct) }}>{pct2(row.marginPct)}</td>
+                    <td style={s.td}>{row.campaignCount > 0 ? row.campaignCount : <span style={{ color: 'var(--ink-300)' }}>—</span>}</td>
                   </tr>
-                );
-              })}
-            </tbody>
-            <tfoot>
-              <tr>
-                <td style={s.totL}>Total exercice</td>
-                <td style={s.tot}>{money(ctot.revenue)}</td>
-                <td style={{ ...s.tot, color: 'var(--ink-500)' }}>{money(ptot.revenue)}</td>
-                <td style={s.tot}>{money(ctot.variableCosts)}</td>
-                <td style={{ ...s.tot, color: 'var(--ink-500)' }}>{money(ptot.variableCosts)}</td>
-                <td style={{ ...s.tot, color: ctot.grossMargin >= 0 ? 'var(--ok-600)' : 'var(--bad-500)' }}>{money(ctot.grossMargin)}</td>
-                <td style={{ ...s.tot, color: marginColor(ctot.marginPct) }}>{pct2(ctot.marginPct)}</td>
-                <td style={{ ...s.tot, color: marginColor(ptot.marginPct) }}>{pct2(ptot.marginPct)}</td>
-                <td style={{ ...s.tot, color: deltaColor(diffPct(ctot.grossMargin, ptot.grossMargin)) }}>
-                  {deltaSign(diffPct(ctot.grossMargin, ptot.grossMargin))}
-                </td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      </div>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td style={s.totL}>Total</td>
+                  <td style={s.tot}>{money(ctot.revenue)}</td>
+                  <td style={s.tot}>{money(ctot.variableCosts)}</td>
+                  <td style={{ ...s.tot, color: ctot.grossMargin >= 0 ? 'var(--ok-600)' : 'var(--bad-500)' }}>{money(ctot.grossMargin)}</td>
+                  <td style={{ ...s.tot, color: marginColor(ctot.marginPct) }}>{pct2(ctot.marginPct)}</td>
+                  <td style={s.tot}>{qual.total}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </>)}
 
-      <div style={{ marginTop: 14, fontSize: 12, color: 'var(--ink-400)' }}>
-        N = {currentFY.label} · N-1 = {prevFY.label} · Marge brute = CA − coûts variables · Δ = variation en % de la marge brute
-      </div>
+        {/* Vue par route */}
+        {view === 'route' && (
+          <div style={{ border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden', marginBottom: 24 }}>
+            <div style={{ fontSize: 15, fontWeight: 700, padding: '14px 16px', borderBottom: '1px solid var(--border)' }}>Marge brute par route (%)</div>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr>
+                  <th style={s.thL}>Route</th>
+                  <th style={s.th}>CA facturé</th>
+                  <th style={s.th}>Coûts variables</th>
+                  <th style={s.th}>Marge brute ($)</th>
+                  <th style={s.th}>Marge brute (%)</th>
+                  <th style={s.th}>Cargaisons</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.currentFY.byRoute.length === 0
+                  ? <tr><td colSpan={6} style={{ ...s.tdL, color: 'var(--ink-300)', textAlign: 'center', padding: 24 }}>Aucune données pour cet exercice</td></tr>
+                  : data.currentFY.byRoute.map(r => (
+                      <tr key={r.routeId} style={{ background: 'var(--white)' }}>
+                        <td style={{ ...s.tdL, fontWeight: 600 }}>{r.route}</td>
+                        <td style={s.td}>{r.revenue > 0 ? money(r.revenue) : <span style={{ color: 'var(--ink-300)' }}>—</span>}</td>
+                        <td style={s.td}>{r.variableCosts > 0 ? money(r.variableCosts) : <span style={{ color: 'var(--ink-300)' }}>—</span>}</td>
+                        <td style={{ ...s.td, fontWeight: 700, color: r.grossMargin >= 0 ? 'var(--ok-600)' : 'var(--bad-500)' }}>{money(r.grossMargin)}</td>
+                        <td style={{ ...s.td, fontWeight: 700, color: marginColor(r.marginPct) }}>{pct2(r.marginPct)}</td>
+                        <td style={s.td}>{r.campaignCount}</td>
+                      </tr>
+                    ))
+                }
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Vue par cargaison */}
+        {view === 'campaign' && (
+          <div style={{ border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden', marginBottom: 24 }}>
+            <div style={{ fontSize: 15, fontWeight: 700, padding: '14px 16px', borderBottom: '1px solid var(--border)' }}>Marges par cargaison</div>
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 760 }}>
+                <thead>
+                  <tr>
+                    <th style={s.thL}>Cargaison</th>
+                    <th style={s.thL}>Route</th>
+                    <th style={s.thL}>Mois</th>
+                    <th style={s.th}>CA facturé</th>
+                    <th style={s.th}>Coûts variables</th>
+                    <th style={s.th}>Marge brute ($)</th>
+                    <th style={s.th}>Marge brute (%)</th>
+                    <th style={s.th}>Poids (kg)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.currentFY.campaigns.length === 0
+                    ? <tr><td colSpan={8} style={{ ...s.tdL, color: 'var(--ink-300)', textAlign: 'center', padding: 24 }}>Aucune cargaison sur cet exercice</td></tr>
+                    : data.currentFY.campaigns.map(c => {
+                        const dot = c.hasRevenue && c.hasVariableCosts ? 'var(--ok-500)' : (c.hasRevenue || c.hasVariableCosts) ? 'var(--info-500)' : 'var(--ink-200)';
+                        return (
+                          <tr key={c.id} style={{ background: 'var(--white)' }}>
+                            <td style={s.tdL}>
+                              <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: dot, marginRight: 8, verticalAlign: 'middle' }} />
+                              <strong>{c.code}</strong>
+                            </td>
+                            <td style={{ ...s.tdL, color: 'var(--ink-500)' }}>{c.route}</td>
+                            <td style={{ ...s.tdL, color: 'var(--ink-500)' }}>{monthLabel(c.month, true)}</td>
+                            <td style={s.td}>{c.revenue > 0 ? money(c.revenue) : <span style={{ color: 'var(--ink-300)' }}>—</span>}</td>
+                            <td style={s.td}>{c.variableCosts > 0 ? money(c.variableCosts) : <span style={{ color: 'var(--ink-300)' }}>—</span>}</td>
+                            <td style={{ ...s.td, fontWeight: 700, color: c.grossMargin >= 0 ? 'var(--ok-600)' : 'var(--bad-500)' }}>
+                              {c.revenue > 0 || c.variableCosts > 0 ? money(c.grossMargin) : <span style={{ color: 'var(--ink-300)' }}>—</span>}
+                            </td>
+                            <td style={{ ...s.td, fontWeight: 700, color: marginColor(c.marginPct) }}>{pct2(c.marginPct)}</td>
+                            <td style={s.td}>{c.weightKg > 0 ? fmt2(c.weightKg) : <span style={{ color: 'var(--ink-300)' }}>—</span>}</td>
+                          </tr>
+                        );
+                      })
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* KPIs bas de page */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 12, marginBottom: 24 }}>
+          <KpiCard label="Cargaisons sur la période"            value={String(qual.total)}                                          color="var(--info-500)" />
+          <KpiCard label="Poids facturable exploitable"         value={kgStat.totalWeightKg > 0 ? `${fmt2(kgStat.totalWeightKg)} kg` : '—'} color="var(--ink-400)" />
+          <KpiCard label="Prix moyen / kg"                      value={kgStat.avgPricePerKg !== null ? money(kgStat.avgPricePerKg) : '—'}        color="var(--ok-500)" />
+          <KpiCard label="Coûts variables / kg"                 value={kgStat.avgVariableCostPerKg !== null ? money(kgStat.avgVariableCostPerKg) : '—'} color="var(--bad-400)" />
+        </div>
+
+        {/* Règles de calcul */}
+        <div style={{ padding: '14px 16px', borderRadius: 8, background: 'var(--bg-soft)', border: '1px solid var(--border)', fontSize: 13 }}>
+          <div style={{ fontWeight: 700, marginBottom: 6 }}>Règles de calcul</div>
+          <div><strong>Marge brute ($)</strong> = CA facturé − coûts variables. <strong>Marge brute (%)</strong> = marge brute ÷ CA facturé × 100. <strong>YTD fiscal</strong> = du 1er juillet à la date d'arrêté choisie.</div>
+          <div style={{ marginTop: 6, color: 'var(--ink-400)' }}>Les coûts fixes (loyer, salaires) sont exclus du calcul de la marge brute. Ils apparaissent dans l'onglet Transport & douane.</div>
+        </div>
+
+        {/* Bouton saisie coûts variables */}
+        <div style={{ marginTop: 16 }}>
+          <button
+            onClick={() => window.dispatchEvent(new CustomEvent('finance:nav', { detail: 'posts' }))}
+            style={{ padding: '10px 20px', borderRadius: 8, border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: 700, background: 'linear-gradient(135deg, #00B4D8, #1B4FD8)', color: '#fff' }}>
+            Saisir les coûts variables
+          </button>
+        </div>
+
+      </>)}
     </div>
   );
 }
@@ -2318,6 +2536,12 @@ export default function FinanceScreen() {
       .then(r => r.json())
       .then(d => { if (d.activeFy) setActiveFy(d.activeFy); })
       .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const handler = (e) => setActiveTab(e.detail);
+    window.addEventListener('finance:nav', handler);
+    return () => window.removeEventListener('finance:nav', handler);
   }, []);
 
   const renderTab = () => {
