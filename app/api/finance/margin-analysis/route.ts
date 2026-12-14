@@ -107,9 +107,7 @@ async function buildFY(
         where: { deletedAt: null },
         include: { payment: { select: { amount: true, status: true } } },
       },
-      cargoVariableCosts: {
-        include: { post: { select: { label: true } } },
-      },
+      cargoVariableCosts: true,
       route: { select: { id: true, origin: true, destination: true, label: true } },
     },
   });
