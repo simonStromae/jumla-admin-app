@@ -1533,90 +1533,146 @@ function SnapshotsTab() {
 // ─── Budget & Scenarios Tab (Phase 4) ────────────────────────
 function BudgetTab() {
   const { fmt: money } = useCurrency();
-  const [data,    setData]    = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [budget,  setBudget]  = useState({});
-  const [saving,  setSaving]  = useState(false);
-  const [saved,   setSaved]   = useState(false);
-  const [fy,      setFy]      = useState(null);
-  const [view,    setView]    = useState('budget'); // 'budget' | 'breakeven' | 'scenarios'
+  const [data,      setData]      = useState(null);
+  const [loading,   setLoading]   = useState(true);
+  const [budget,    setBudget]    = useState({});
+  const [locked,    setLocked]    = useState([]);
+  const [appliedAt, setAppliedAt] = useState(null);
+  const [saving,    setSaving]    = useState(false);
+  const [saved,     setSaved]     = useState(false);
+  const [applying,  setApplying]  = useState(false);
+  const [fy,        setFy]        = useState(null);
+  const [view,      setView]      = useState('budget');
+  const [editingId, setEditingId] = useState(null);
+  const [editVal,   setEditVal]   = useState('');
+  const [newName,   setNewName]   = useState('');
+  const [addingPost, setAddingPost] = useState(false);
   const saveTimer = useRef(null);
 
   const currentFY = fiscalYearOf(new Date());
+  const activeFY  = fy ?? currentFY;
 
-  useEffect(() => {
-    const year = fy ?? currentFY;
+  const reload = () => {
     setLoading(true);
-    fetch(`/api/finance/budget?fy=${year}`)
+    fetch(`/api/finance/budget?fy=${activeFY}`)
       .then(r => r.json())
       .then(d => {
         setData(d);
         setBudget(d.budget || {});
+        setLocked(d.locked || []);
+        setAppliedAt(d.appliedAt || null);
       })
       .finally(() => setLoading(false));
-  }, [fy, currentFY]);
+  };
 
-  const handleBudgetChange = (postId, raw) => {
-    const val = raw === '' ? undefined : parseFloat(raw);
-    setBudget(prev => {
-      const next = { ...prev, [postId]: val };
-      if (val === undefined) delete next[postId];
-      clearTimeout(saveTimer.current);
-      saveTimer.current = setTimeout(async () => {
-        setSaving(true);
-        await fetch(`/api/finance/budget?fy=${fy ?? currentFY}`, {
-          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(next),
-        });
-        setSaving(false);
-        setSaved(true);
-        setTimeout(() => setSaved(false), 2000);
-      }, 800);
-      return next;
+  useEffect(() => { reload(); }, [activeFY]);
+
+  const saveBudget = async (next) => {
+    setSaving(true);
+    await fetch(`/api/finance/budget?fy=${activeFY}`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(next),
     });
+    setSaving(false);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
+  };
+
+  const startEdit = (post) => {
+    setEditingId(post.id);
+    setEditVal(budget[post.id] !== undefined ? String(budget[post.id]) : '');
+  };
+
+  const commitEdit = async () => {
+    const val = editVal === '' ? undefined : parseFloat(editVal);
+    const next = { ...budget };
+    if (val === undefined || isNaN(val)) delete next[editingId]; else next[editingId] = val;
+    setBudget(next);
+    setEditingId(null);
+    clearTimeout(saveTimer.current);
+    await saveBudget(next);
+  };
+
+  const handleLock = async (postId) => {
+    const res = await fetch('/api/finance/budget', {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'lock', postId: String(postId), fy: activeFY }),
+    });
+    const d = await res.json();
+    if (d.locked) setLocked(d.locked);
+  };
+
+  const handleDelete = async (postId) => {
+    if (!confirm('Supprimer ce poste budgetaire ?')) return;
+    await fetch(`/api/finance/budget?id=${postId}`, { method: 'DELETE' });
+    reload();
+  };
+
+  const handleApply = async () => {
+    if (!confirm(`Appliquer le budget annuel au modele financier pour ${activeFY}-${activeFY + 1} ?\n\nCela ecrasera les charges fixes mensuelles existantes pour cet exercice.`)) return;
+    setApplying(true);
+    const res = await fetch('/api/finance/budget', {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'apply', fy: activeFY }),
+    });
+    const d = await res.json();
+    if (d.appliedAt) setAppliedAt(d.appliedAt);
+    setApplying(false);
+  };
+
+  const handleAddPost = async (e) => {
+    e.preventDefault();
+    if (!newName.trim()) return;
+    setAddingPost(true);
+    await fetch('/api/finance/budget', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: newName.trim() }),
+    });
+    setNewName('');
+    setAddingPost(false);
+    reload();
   };
 
   if (loading) return <PageLoading />;
   if (!data)   return null;
 
-  const varPosts  = data.posts.filter(p => p.type === 'variable');
-  const fixPosts  = data.posts.filter(p => p.type === 'fixed');
+  const varPosts = data.posts.filter(p => p.type === 'variable');
+  const fixPosts = data.posts.filter(p => p.type === 'fixed');
   const pct2 = v => v !== null && v !== undefined ? fmt2(v) + ' %' : '—';
 
-  // Totals
-  const totalBudgetVar = varPosts.reduce((s, p) => s + (budget[p.id] ?? 0), 0);
   const totalBudgetFix = fixPosts.reduce((s, p) => s + (budget[p.id] ?? 0), 0);
+  const totalBudgetVar = varPosts.reduce((s, p) => s + (budget[p.id] ?? 0), 0);
   const totalActualVar = varPosts.reduce((s, p) => s + (data.actualVariable[p.id] ?? 0), 0);
   const totalActualFix = fixPosts.reduce((s, p) => s + (data.actualFixed[p.id] ?? 0), 0);
   const totalBudget    = totalBudgetVar + totalBudgetFix;
-
-  // Break-even: fixed costs / contribution margin ratio
   const totalAnnualFix = fixPosts.reduce((s, p) => s + (data.annualFixed[p.id] ?? 0), 0);
-  const totalAnnualVar = varPosts.reduce((s, p) => s + (budget[p.id] ?? 0), 0);
-  const budgetRevenue  = data.totalRevenue > 0 ? data.totalRevenue : null;
-  const varRatio       = budgetRevenue && totalActualVar > 0 ? totalActualVar / budgetRevenue : (totalBudgetVar > 0 && totalBudget > 0 ? totalBudgetVar / (totalBudgetVar + totalBudgetFix + 1) : null);
-  const cmRatio        = varRatio !== null ? 1 - varRatio : null;
-  const breakEven      = cmRatio && cmRatio > 0 && totalAnnualFix > 0 ? totalAnnualFix / cmRatio : null;
+  const postsWithBudget = fixPosts.filter(p => (budget[p.id] ?? 0) > 0).length;
 
-  // Scenario volumes: 0% / +10% / +20%
-  const baseRevenue = budgetRevenue ?? 0;
+  const budgetRevenue = data.totalRevenue > 0 ? data.totalRevenue : null;
+  const varRatio      = budgetRevenue && totalActualVar > 0 ? totalActualVar / budgetRevenue
+                        : (totalBudgetVar > 0 && totalBudget > 0 ? totalBudgetVar / (totalBudget + 1) : null);
+  const cmRatio   = varRatio !== null ? 1 - varRatio : null;
+  const breakEven = cmRatio && cmRatio > 0 && totalAnnualFix > 0 ? totalAnnualFix / cmRatio : null;
+
+  const baseRevenue  = budgetRevenue ?? 0;
   const baseVarCosts = totalActualVar > 0 ? totalActualVar : totalBudgetVar;
   const scenarios = [0, 10, 20].map(pctChange => {
-    const rev    = baseRevenue * (1 + pctChange / 100);
-    const varC   = varRatio !== null ? rev * varRatio : baseVarCosts * (1 + pctChange / 100);
-    const gross  = rev - varC;
-    const net    = gross - totalAnnualFix;
+    const rev   = baseRevenue * (1 + pctChange / 100);
+    const varC  = varRatio !== null ? rev * varRatio : baseVarCosts * (1 + pctChange / 100);
+    const gross = rev - varC;
+    const net   = gross - totalAnnualFix;
     const margin = rev > 0 ? gross / rev * 100 : null;
     return { pctChange, rev, varC, gross, net, margin };
   });
 
   const s = {
-    th: { padding: '8px 10px', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em', color: 'var(--ink-400)', background: 'var(--bg-soft)', textAlign: 'right', borderBottom: '2px solid var(--border)', whiteSpace: 'nowrap' },
-    thL: { padding: '8px 10px', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em', color: 'var(--ink-400)', background: 'var(--bg-soft)', textAlign: 'left', borderBottom: '2px solid var(--border)', whiteSpace: 'nowrap' },
-    td: { padding: '7px 10px', fontSize: 13, borderBottom: '1px solid var(--border)', textAlign: 'right', fontVariantNumeric: 'tabular-nums' },
-    tdL: { padding: '7px 10px', fontSize: 13, borderBottom: '1px solid var(--border)', textAlign: 'left' },
-    tot: { padding: '8px 10px', fontSize: 13, fontWeight: 800, background: 'var(--bg-soft)', textAlign: 'right', fontVariantNumeric: 'tabular-nums' },
+    th:   { padding: '8px 10px', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em', color: 'var(--ink-400)', background: 'var(--bg-soft)', textAlign: 'right', borderBottom: '2px solid var(--border)', whiteSpace: 'nowrap' },
+    thL:  { padding: '8px 10px', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em', color: 'var(--ink-400)', background: 'var(--bg-soft)', textAlign: 'left', borderBottom: '2px solid var(--border)', whiteSpace: 'nowrap' },
+    td:   { padding: '7px 10px', fontSize: 13, borderBottom: '1px solid var(--border)', textAlign: 'right', fontVariantNumeric: 'tabular-nums' },
+    tdL:  { padding: '7px 10px', fontSize: 13, borderBottom: '1px solid var(--border)', textAlign: 'left' },
+    tot:  { padding: '8px 10px', fontSize: 13, fontWeight: 800, background: 'var(--bg-soft)', textAlign: 'right', fontVariantNumeric: 'tabular-nums' },
     totL: { padding: '8px 10px', fontSize: 13, fontWeight: 800, background: 'var(--bg-soft)', textAlign: 'left' },
     input: { width: 110, padding: '4px 8px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13, textAlign: 'right', background: 'var(--white)', color: 'var(--ink-900)', fontVariantNumeric: 'tabular-nums' },
+    btn: { padding: '4px 10px', borderRadius: 6, border: '1px solid var(--border)', fontSize: 12, cursor: 'pointer', fontWeight: 600, background: 'var(--white)', color: 'var(--ink-700)' },
   };
 
   const availableYears = [currentFY, currentFY - 1, currentFY - 2];
@@ -1625,21 +1681,21 @@ function BudgetTab() {
     <div>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
         <div>
-          <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--ink-900)' }}>Budget & Break-even</div>
+          <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--ink-900)' }}>Budget annuel</div>
         </div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-          {saved && <span style={{ fontSize: 12, color: 'var(--ok-600)', fontWeight: 600 }}>✓ Enregistré</span>}
-          {saving && <span style={{ fontSize: 12, color: 'var(--ink-400)' }}>Enregistrement…</span>}
-          <select value={fy ?? currentFY} onChange={e => setFy(parseInt(e.target.value))}
+          {saved && <span style={{ fontSize: 12, color: 'var(--ok-600)', fontWeight: 600 }}>Enregistre</span>}
+          {saving && <span style={{ fontSize: 12, color: 'var(--ink-400)' }}>Enregistrement...</span>}
+          <select value={activeFY} onChange={e => setFy(parseInt(e.target.value))}
             style={{ padding: '6px 10px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 13, background: 'var(--white)', color: 'var(--ink-900)' }}>
-            {availableYears.map(y => <option key={y} value={y}>{y}–{y + 1}</option>)}
+            {availableYears.map(y => <option key={y} value={y}>{y}--{y + 1}</option>)}
           </select>
         </div>
       </div>
 
       {/* View toggle */}
       <div style={{ display: 'flex', gap: 6, background: 'var(--bg-soft)', border: '1px solid var(--border)', borderRadius: 10, padding: 4, width: 'fit-content', marginBottom: 24 }}>
-        {[{ id: 'budget', label: 'Budget' }, { id: 'breakeven', label: 'Break-even' }, { id: 'scenarios', label: 'Scénarios' }].map(v => (
+        {[{ id: 'budget', label: 'Budget' }, { id: 'breakeven', label: 'Break-even' }, { id: 'scenarios', label: 'Scenarios' }].map(v => (
           <button key={v.id} onClick={() => setView(v.id)} style={{
             padding: '6px 14px', borderRadius: 7, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600,
             background: view === v.id ? 'var(--white)' : 'transparent',
@@ -1651,90 +1707,158 @@ function BudgetTab() {
 
       {view === 'budget' && (
         <>
-          <div style={{ fontSize: 13, color: 'var(--ink-500)', marginBottom: 16 }}>
-            Saisissez les montants budgétés pour l{"'"}exercice {data.label} · Réel YTD = cumulé depuis juillet
+          {/* KPI cards */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 14, marginBottom: 24 }}>
+            <KpiCard label="Budget annuel saisi" value={totalBudgetFix > 0 ? money(totalBudgetFix) : '--'} sub="Charges fixes totales" color="var(--info-500)" />
+            <KpiCard label="Budget mensuel moyen" value={totalBudgetFix > 0 ? money(totalBudgetFix / 12) : '--'} sub="÷ 12 mois" color="var(--info-400)" />
+            <KpiCard label="Postes budgetaires" value={`${postsWithBudget} / ${fixPosts.length}`} sub="avec montant saisi" color="var(--ink-400)" />
+            <KpiCard label="Applique au modele" value={appliedAt ? new Date(appliedAt).toLocaleDateString('fr-CA', { month: 'short', day: 'numeric' }) : 'Non'} sub={appliedAt ? 'Derniere application' : 'Jamais applique'} color={appliedAt ? 'var(--ok-500)' : 'var(--bad-400)'} />
           </div>
-          {[{ label: 'Coûts variables', posts: varPosts, actualMap: data.actualVariable, budgetTotal: totalBudgetVar, actualTotal: totalActualVar },
-            { label: 'Charges fixes (YTD)', posts: fixPosts, actualMap: data.actualFixed, budgetTotal: totalBudgetFix, actualTotal: totalActualFix }].map(section => (
-            <div key={section.label} style={{ marginBottom: 24 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink-600)', marginBottom: 10 }}>{section.label}</div>
-              <div style={{ border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 480 }}>
-                  <thead>
-                    <tr>
-                      <th style={s.thL}>Poste</th>
-                      <th style={s.th}>Budget annuel</th>
-                      <th style={s.th}>Réel YTD</th>
-                      <th style={s.th}>Écart</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {section.posts.map(post => {
-                      const bud   = budget[post.id] ?? 0;
-                      const act   = section.actualMap[post.id] ?? 0;
-                      const delta = act - bud;
-                      return (
-                        <tr key={post.id} style={{ background: 'var(--white)' }}
-                          onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-soft)'}
-                          onMouseLeave={e => e.currentTarget.style.background = 'var(--white)'}>
-                          <td style={s.tdL}>{post.name}</td>
-                          <td style={{ ...s.td, width: 140 }}>
-                            <input type="number" step="0.01" placeholder="—"
-                              value={budget[post.id] !== undefined ? budget[post.id] : ''}
-                              onChange={e => handleBudgetChange(post.id, e.target.value)}
-                              style={s.input} />
-                          </td>
-                          <td style={s.td}>{act > 0 ? money(act) : <span style={{ color: 'var(--ink-300)' }}>—</span>}</td>
-                          <td style={{ ...s.td, fontWeight: bud > 0 ? 700 : 400, color: bud > 0 ? (delta > 0 ? 'var(--bad-500)' : 'var(--ok-600)') : 'var(--ink-300)' }}>
-                            {bud > 0 && act > 0 ? (delta > 0 ? '+' : '') + money(delta) : '—'}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                  <tfoot>
-                    <tr>
-                      <td style={s.totL}>Total</td>
-                      <td style={s.tot}>{section.budgetTotal > 0 ? money(section.budgetTotal) : '—'}</td>
-                      <td style={s.tot}>{section.actualTotal > 0 ? money(section.actualTotal) : '—'}</td>
-                      <td style={{ ...s.tot, color: section.actualTotal > section.budgetTotal ? 'var(--bad-500)' : section.budgetTotal > 0 ? 'var(--ok-600)' : 'var(--ink-400)' }}>
-                        {section.budgetTotal > 0 && section.actualTotal > 0
-                          ? (section.actualTotal - section.budgetTotal > 0 ? '+' : '') + money(section.actualTotal - section.budgetTotal)
-                          : '—'}
-                      </td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
+
+          {/* Fixed posts table */}
+          <div style={{ marginBottom: 16 }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink-600)', marginBottom: 10 }}>Charges fixes</div>
+            <div style={{ border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 560 }}>
+                <thead>
+                  <tr>
+                    <th style={s.thL}>Poste</th>
+                    <th style={s.th}>Budget annuel</th>
+                    <th style={s.th}>Reel YTD</th>
+                    <th style={s.th}>Ecart</th>
+                    <th style={{ ...s.th, textAlign: 'center' }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {fixPosts.map(post => {
+                    const bud     = budget[post.id] ?? 0;
+                    const act     = data.actualFixed[post.id] ?? 0;
+                    const delta   = act - bud;
+                    const isLocked = locked.includes(String(post.id));
+                    const isEditing = editingId === post.id;
+                    return (
+                      <tr key={post.id}
+                        style={{ background: isLocked ? 'var(--ok-50, #f0fdf4)' : 'var(--white)', opacity: isLocked ? 0.85 : 1 }}
+                        onMouseEnter={e => { if (!isLocked) e.currentTarget.style.background = 'var(--bg-soft)'; }}
+                        onMouseLeave={e => { e.currentTarget.style.background = isLocked ? 'var(--ok-50, #f0fdf4)' : 'var(--white)'; }}>
+                        <td style={{ ...s.tdL, display: 'flex', alignItems: 'center', gap: 6 }}>
+                          {isLocked && <span style={{ fontSize: 11, color: 'var(--ok-600)', background: 'var(--ok-100, #dcfce7)', borderRadius: 4, padding: '1px 5px', fontWeight: 700 }}>Passee</span>}
+                          <span>{post.name}</span>
+                        </td>
+                        <td style={{ ...s.td, width: 160 }}>
+                          {isEditing ? (
+                            <span style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
+                              <input type="number" step="0.01" autoFocus
+                                value={editVal}
+                                onChange={e => setEditVal(e.target.value)}
+                                onKeyDown={e => { if (e.key === 'Enter') commitEdit(); if (e.key === 'Escape') setEditingId(null); }}
+                                style={{ ...s.input, width: 90 }} />
+                              <button onClick={commitEdit} style={{ ...s.btn, background: 'var(--ok-600)', color: 'var(--white)', border: 'none' }}>OK</button>
+                            </span>
+                          ) : (
+                            <span style={{ fontWeight: bud > 0 ? 700 : 400, color: bud > 0 ? 'var(--ink-900)' : 'var(--ink-300)' }}>
+                              {bud > 0 ? money(bud) : '--'}
+                            </span>
+                          )}
+                        </td>
+                        <td style={s.td}>{act > 0 ? money(act) : <span style={{ color: 'var(--ink-300)' }}>--</span>}</td>
+                        <td style={{ ...s.td, fontWeight: bud > 0 ? 700 : 400, color: bud > 0 ? (delta > 0 ? 'var(--bad-500)' : 'var(--ok-600)') : 'var(--ink-300)' }}>
+                          {bud > 0 && act > 0 ? (delta > 0 ? '+' : '') + money(delta) : '--'}
+                        </td>
+                        <td style={{ ...s.td, textAlign: 'center' }}>
+                          <span style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
+                            {!isLocked && (
+                              <button onClick={() => startEdit(post)} style={s.btn}>Modifier</button>
+                            )}
+                            <button onClick={() => handleLock(post.id)}
+                              style={{ ...s.btn, color: isLocked ? 'var(--ok-700)' : 'var(--ink-500)', borderColor: isLocked ? 'var(--ok-400)' : 'var(--border)' }}>
+                              {isLocked ? 'Annuler' : 'Marquer passee'}
+                            </button>
+                            {post.customAdded && (
+                              <button onClick={() => handleDelete(post.id)} style={{ ...s.btn, color: 'var(--bad-500)', borderColor: 'var(--bad-200)' }}>Supprimer</button>
+                            )}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td style={s.totL}>Total</td>
+                    <td style={s.tot}>{totalBudgetFix > 0 ? money(totalBudgetFix) : '--'}</td>
+                    <td style={s.tot}>{totalActualFix > 0 ? money(totalActualFix) : '--'}</td>
+                    <td style={{ ...s.tot, color: totalActualFix > totalBudgetFix ? 'var(--bad-500)' : totalBudgetFix > 0 ? 'var(--ok-600)' : 'var(--ink-400)' }}>
+                      {totalBudgetFix > 0 && totalActualFix > 0
+                        ? (totalActualFix - totalBudgetFix > 0 ? '+' : '') + money(totalActualFix - totalBudgetFix)
+                        : '--'}
+                    </td>
+                    <td style={s.tot} />
+                  </tr>
+                  {/* Add post row */}
+                  <tr>
+                    <td colSpan={5} style={{ padding: '10px 10px', borderTop: '1px dashed var(--border)' }}>
+                      <form onSubmit={handleAddPost} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                        <input
+                          type="text"
+                          placeholder="Nom du nouveau poste..."
+                          value={newName}
+                          onChange={e => setNewName(e.target.value)}
+                          style={{ flex: 1, padding: '6px 10px', border: '1px solid var(--border)', borderRadius: 7, fontSize: 13, color: 'var(--ink-900)', background: 'var(--white)' }}
+                        />
+                        <button type="submit" disabled={addingPost || !newName.trim()} style={{ ...s.btn, padding: '6px 14px', background: 'var(--bg-soft)', fontSize: 13 }}>
+                          {addingPost ? '...' : '+ Ajouter un poste'}
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
             </div>
-          ))}
+          </div>
+
+          {/* Apply to model button */}
+          <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 12, marginTop: 8 }}>
+            {appliedAt && (
+              <span style={{ fontSize: 12, color: 'var(--ok-600)' }}>
+                Applique le {new Date(appliedAt).toLocaleString('fr-CA', { dateStyle: 'medium', timeStyle: 'short' })}
+              </span>
+            )}
+            <button onClick={handleApply} disabled={applying || totalBudgetFix === 0}
+              style={{ padding: '9px 20px', borderRadius: 8, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 700, background: 'linear-gradient(90deg,#00B4D8,#1B4FD8)', color: 'var(--white)', opacity: (applying || totalBudgetFix === 0) ? 0.6 : 1 }}>
+              {applying ? 'Application...' : 'Appliquer au modele financier'}
+            </button>
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--ink-400)', textAlign: 'right', marginTop: 4 }}>
+            Repartit chaque budget annuel sur 12 mois dans les charges fixes
+          </div>
         </>
       )}
 
       {view === 'breakeven' && (
         <div>
           <div style={{ fontSize: 13, color: 'var(--ink-500)', marginBottom: 20 }}>
-            Basé sur les coûts fixes annuels réels et le ratio coûts variables / CA YTD
+            Base sur les couts fixes annuels reels et le ratio couts variables / CA YTD
           </div>
           {breakEven !== null ? (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 14, marginBottom: 24 }}>
-              <KpiCard label="CA réel YTD" value={money(data.totalRevenue)} sub={`${data.campaignCount} cargaisons`} color="var(--info-500)" />
-              <KpiCard label="Charges fixes annualisées" value={money(totalAnnualFix)} sub="Exercice complet" color="var(--bad-400)" />
-              <KpiCard label="Ratio coûts variables / CA" value={pct2(varRatio !== null ? varRatio * 100 : null)} sub="Coûts var. ÷ CA" color="var(--bad-300)" />
-              <KpiCard label="Taux de marge sur coûts var." value={pct2(cmRatio !== null ? cmRatio * 100 : null)} sub="1 − ratio var." color="var(--info-500)" />
-              <KpiCard label="Seuil de rentabilité"
+              <KpiCard label="CA reel YTD" value={money(data.totalRevenue)} sub={`${data.campaignCount} cargaisons`} color="var(--info-500)" />
+              <KpiCard label="Charges fixes annualisees" value={money(totalAnnualFix)} sub="Exercice complet" color="var(--bad-400)" />
+              <KpiCard label="Ratio couts variables / CA" value={pct2(varRatio !== null ? varRatio * 100 : null)} sub="Couts var. / CA" color="var(--bad-300)" />
+              <KpiCard label="Taux de marge sur couts var." value={pct2(cmRatio !== null ? cmRatio * 100 : null)} sub="1 - ratio var." color="var(--info-500)" />
+              <KpiCard label="Seuil de rentabilite"
                 value={money(breakEven)}
-                sub={data.totalRevenue > 0 ? (data.totalRevenue >= breakEven ? '✓ Seuil atteint YTD' : `Manque ${money(breakEven - data.totalRevenue)}`) : ''}
+                sub={data.totalRevenue > 0 ? (data.totalRevenue >= breakEven ? 'Seuil atteint YTD' : `Manque ${money(breakEven - data.totalRevenue)}`) : ''}
                 color={data.totalRevenue >= breakEven ? 'var(--ok-500)' : 'var(--bad-500)'} />
             </div>
           ) : (
             <div style={{ background: 'var(--bg-soft)', border: '1px solid var(--border)', borderRadius: 10, padding: 24, color: 'var(--ink-400)', fontSize: 14 }}>
-              Insuffisamment de données pour calculer le seuil de rentabilité. Renseignez les coûts variables et les charges fixes réelles.
+              Insuffisamment de donnees pour calculer le seuil de rentabilite. Renseignez les couts variables et les charges fixes reelles.
             </div>
           )}
           {breakEven !== null && totalAnnualFix > 0 && (
             <div style={{ background: 'var(--bg-soft)', border: '1px solid var(--border)', borderRadius: 10, padding: 16, fontSize: 13, color: 'var(--ink-600)' }}>
-              <strong>Formule :</strong> Seuil = Charges fixes ({money(totalAnnualFix)}) ÷ Taux de marge ({pct2(cmRatio !== null ? cmRatio * 100 : null)}) = <strong>{money(breakEven)}</strong>
+              <strong>Formule :</strong> Seuil = Charges fixes ({money(totalAnnualFix)}) / Taux de marge ({pct2(cmRatio !== null ? cmRatio * 100 : null)}) = <strong>{money(breakEven)}</strong>
             </div>
           )}
         </div>
@@ -1743,7 +1867,7 @@ function BudgetTab() {
       {view === 'scenarios' && (
         <div>
           <div style={{ fontSize: 13, color: 'var(--ink-500)', marginBottom: 20 }}>
-            Projection de la marge brute selon différentes hypothèses de volume, à partir du CA et des coûts YTD
+            Projection de la marge brute selon differentes hypotheses de volume, a partir du CA et des couts YTD
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 16, marginBottom: 24 }}>
             {scenarios.map(sc => {
@@ -1755,19 +1879,19 @@ function BudgetTab() {
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
-                      <span style={{ color: 'var(--ink-500)' }}>CA projeté</span>
+                      <span style={{ color: 'var(--ink-500)' }}>CA projete</span>
                       <span style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{money(sc.rev)}</span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
-                      <span style={{ color: 'var(--ink-500)' }}>Coûts variables</span>
-                      <span style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--bad-500)' }}>− {money(sc.varC)}</span>
+                      <span style={{ color: 'var(--ink-500)' }}>Couts variables</span>
+                      <span style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--bad-500)' }}>- {money(sc.varC)}</span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
                       <span style={{ color: 'var(--ink-500)' }}>Charges fixes</span>
-                      <span style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--bad-400)' }}>− {money(totalAnnualFix)}</span>
+                      <span style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--bad-400)' }}>- {money(totalAnnualFix)}</span>
                     </div>
                     <div style={{ borderTop: '1px solid var(--border)', paddingTop: 8, display: 'flex', justifyContent: 'space-between', fontSize: 14 }}>
-                      <span style={{ fontWeight: 700 }}>Résultat net</span>
+                      <span style={{ fontWeight: 700 }}>Resultat net</span>
                       <span style={{ fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: sc.net >= 0 ? 'var(--ok-600)' : 'var(--bad-500)' }}>{money(sc.net)}</span>
                     </div>
                     <div style={{ fontSize: 13, textAlign: 'right', color: mColor, fontWeight: 700 }}>
@@ -1780,7 +1904,7 @@ function BudgetTab() {
           </div>
           {baseRevenue === 0 && (
             <div style={{ background: 'var(--info-50)', border: '1px solid var(--info-200)', borderRadius: 8, padding: '10px 14px', fontSize: 13, color: 'var(--info-700)' }}>
-              Aucun CA réel enregistré pour cet exercice. Les scénarios se baseront sur les montants budgétés une fois saisis.
+              Aucun CA reel enregistre pour cet exercice. Les scenarios se baseront sur les montants budgetes une fois saisis.
             </div>
           )}
         </div>
