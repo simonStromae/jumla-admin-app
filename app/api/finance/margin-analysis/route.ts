@@ -93,17 +93,15 @@ async function buildFY(
   const fyStart = new Date(`${fy}-07-01`);
   const fyEnd   = new Date(`${fy + 1}-07-01`);
 
-  const whereBase: Parameters<typeof prisma.campaign.findMany>[0]['where'] = {
-    deletedAt: null,
-    OR: [
-      { departureDate: { gte: fyStart, lt: fyEnd } },
-      { arrivalDate:   { gte: fyStart, lt: fyEnd } },
-    ],
-  };
-  if (routeFilter) (whereBase as Record<string, unknown>).routeId = routeFilter;
-
   const campaigns = await prisma.campaign.findMany({
-    where: whereBase,
+    where: {
+      deletedAt: null,
+      OR: [
+        { departureDate: { gte: fyStart, lt: fyEnd } },
+        { arrivalDate:   { gte: fyStart, lt: fyEnd } },
+      ],
+      ...(routeFilter ? { routeId: routeFilter } : {}),
+    },
     include: {
       parcels: {
         where: { deletedAt: null },
