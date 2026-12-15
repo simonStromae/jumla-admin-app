@@ -528,6 +528,7 @@ export default function CampaignDetailScreen({ id, onNav }) {
   const [routeAlertResult,   setRouteAlertResult]   = useState(null);
   const [routeAlertScope,    setRouteAlertScope]    = useState('route'); // 'route' | 'all'
   const [parcelTab,          setParcelTab]          = useState('active'); // 'active' | 'cancelled'
+  const [parcelStatusFilter, setParcelStatusFilter] = useState(null); // null = all
   const [deletingParcelId,   setDeletingParcelId]   = useState(null);
   const [deleteParcelErr,    setDeleteParcelErr]    = useState('');
   const [quickParcel,        setQuickParcel]        = useState(null);
@@ -595,15 +596,20 @@ export default function CampaignDetailScreen({ id, onNav }) {
   const cancelledParcels = allParcels.filter(p => p.status === 'ann');
   const shownParcels   = parcelTab === 'cancelled' ? cancelledParcels : parcels;
 
-  const filteredParcels = parcelSearch.trim()
-    ? shownParcels.filter(p => {
-        const q = parcelSearch.toLowerCase();
-        return (p.trackingCode || '').toLowerCase().includes(q)
-          || (p.client?.name || '').toLowerCase().includes(q)
-          || (p.client?.phone || '').includes(q)
-          || (p.recipName || '').toLowerCase().includes(q);
-      })
-    : shownParcels;
+  const filteredParcels = (() => {
+    let result = shownParcels;
+    if (parcelStatusFilter) result = result.filter(p => p.status === parcelStatusFilter);
+    if (parcelSearch.trim()) {
+      const q = parcelSearch.toLowerCase();
+      result = result.filter(p =>
+        (p.trackingCode || '').toLowerCase().includes(q)
+        || (p.client?.name || '').toLowerCase().includes(q)
+        || (p.client?.phone || '').includes(q)
+        || (p.recipName || '').toLowerCase().includes(q)
+      );
+    }
+    return result;
+  })();
 
   // Group partner parcels: multi-parcel partners → accordion groups (top), 1-parcel partners → single row with badge
   const parcelDisplayItems = (() => {
@@ -638,6 +644,10 @@ export default function CampaignDetailScreen({ id, onNav }) {
   });
 
   const totalWeight = parcels.reduce((s, p) => s + (p.weightKg || 0), 0);
+  const capacityPct = campaign.capacityKg > 0 ? totalWeight / campaign.capacityKg : null;
+  const capacityOver = campaign.capacityKg != null && totalWeight > campaign.capacityKg;
+  const allParcelsDelivered = parcels.length > 0 && parcels.every(p => p.status === 'ok' || p.status === 'liv');
+  const parcelsWithoutWeight = parcels.filter(p => !p.weightKg);
   const invoiced = parcels.reduce((s, p) => {
     const adj = p.adjustmentStatus, conf = p.confirmedPriceXaf;
     // Use confirmedPriceXaf whenever an adjustment exists (pending, paid, or discount)
@@ -732,6 +742,12 @@ export default function CampaignDetailScreen({ id, onNav }) {
     }
     setShowConfirmModal(nextStep);
   }
+
+  // Build a status → count map for the status filter pill list
+  const statusCountMap = parcels.reduce((acc, p) => {
+    acc[p.status] = (acc[p.status] || 0) + 1;
+    return acc;
+  }, {});
 
   const route = campaign.route || {};
   const depDate = campaign.departureDate ? new Date(campaign.departureDate).toLocaleDateString('fr-CA') : '—';
@@ -866,7 +882,7 @@ export default function CampaignDetailScreen({ id, onNav }) {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', background: 'white', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden', marginBottom: rateToCAD ? 0 : 16, borderBottomLeftRadius: rateToCAD ? 0 : 12, borderBottomRightRadius: rateToCAD ? 0 : 12 }}>
               {[
                 { l: t.campaigns.kpi.parcels,             v: parcels.length,                   u: '' },
-                { l: 'Poids total',                        v: totalWeight.toLocaleString('fr'),  u: 'kg' },
+                { l: 'Poids total', v: totalWeight.toLocaleString('fr'), u: 'kg', col: capacityOver ? 'var(--bad-600)' : undefined, sub: campaign.capacityKg != null ? `/ ${campaign.capacityKg} kg capacité${capacityOver ? ' ⚠ dépassé' : ''}` : null },
                 { l: 'Facturé',                            v: fmtC(invoiced),     u: '', sub: rateToCAD ? fmtOrig(invoiced) : null },
                 { l: 'Perçu',                              v: fmtC(collected),    u: '', col: 'var(--ok-600)', sub: rateToCAD ? fmtOrig(collected) : null },
                 { l: 'Reste à percevoir',                  v: fmtC(outstanding),  u: '', col: outstanding > 0 ? 'var(--bad-600)' : 'var(--ok-600)', sub: rateToCAD ? fmtOrig(outstanding) : null },
@@ -977,6 +993,7 @@ export default function CampaignDetailScreen({ id, onNav }) {
         <DepartureNoteModal
           targetStep={showDepartureModal}
           advancing={advancing}
+          missingWeightCount={showDepartureModal.id === 'exp' ? parcelsWithoutWeight.length : 0}
           onClose={() => setShowDepartureModal(null)}
           onConfirm={(note) => {
             setShowDepartureModal(null);
@@ -1205,11 +1222,25 @@ export default function CampaignDetailScreen({ id, onNav }) {
         {/* ══ ONGLET COLIS ══ */}
         {mainTab === 'colis' && (
           <>
+            {/* Banner : tous les colis livrés → suggérer clôture */}
+            {allParcelsDelivered && campaign.status !== 'ok' && (
+              <div style={{ padding: '10px 16px', background: 'var(--ok-50)', borderBottom: '1px solid var(--ok-200)', display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--ok-800)' }}>
+                <span style={{ fontSize: 16 }}>🎉</span>
+                <span style={{ flex: 1 }}>Tous les colis sont livrés. Vous pouvez <strong>clôturer la cargaison</strong> pour l&apos;archiver.</span>
+                {nextStep?.id === 'ok' && (
+                  <button className="btn btn--sm" style={{ background: 'var(--ok-600)', color: 'white', border: 'none', fontWeight: 700 }} onClick={handleAdvance}>
+                    Clôturer →
+                  </button>
+                )}
+              </div>
+            )}
+
             {/* Barre d'outils : filtre pills + search + nouveau */}
             <div style={{
               display: 'flex', alignItems: 'center', gap: 10,
               padding: '10px 16px', borderBottom: '1px solid var(--border-soft)',
               background: 'var(--bg-soft)',
+              flexWrap: 'wrap',
             }}>
               {/* Segment control Actifs / Annulés */}
               <div style={{ display: 'flex', background: 'var(--border)', borderRadius: 8, padding: 3, gap: 2 }}>
@@ -1219,7 +1250,7 @@ export default function CampaignDetailScreen({ id, onNav }) {
                 ].map(seg => (
                   <button
                     key={seg.key}
-                    onClick={() => { setParcelTab(seg.key); setDeletingParcelId(null); setDeleteParcelErr(''); setParcelSearch(''); }}
+                    onClick={() => { setParcelTab(seg.key); setDeletingParcelId(null); setDeleteParcelErr(''); setParcelSearch(''); setParcelStatusFilter(null); }}
                     style={{
                       padding: '5px 12px', borderRadius: 6, border: 'none', fontSize: 12.5, fontWeight: 600,
                       cursor: 'pointer', transition: 'all .15s', display: 'flex', alignItems: 'center', gap: 5,
@@ -1243,6 +1274,40 @@ export default function CampaignDetailScreen({ id, onNav }) {
                   </button>
                 ))}
               </div>
+
+              {/* Filtre par statut — affiché seulement pour l'onglet Actifs */}
+              {parcelTab === 'active' && Object.keys(statusCountMap).length > 1 && (
+                <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                  <button
+                    onClick={() => setParcelStatusFilter(null)}
+                    style={{
+                      padding: '4px 10px', borderRadius: 20, border: '1px solid var(--border)', fontSize: 11.5, fontWeight: 600,
+                      cursor: 'pointer', transition: 'all .15s',
+                      background: parcelStatusFilter === null ? 'var(--brand-600)' : 'white',
+                      color: parcelStatusFilter === null ? 'white' : 'var(--ink-500)',
+                    }}
+                  >
+                    Tous
+                  </button>
+                  {Object.entries(statusCountMap)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([st, cnt]) => (
+                      <button
+                        key={st}
+                        onClick={() => setParcelStatusFilter(parcelStatusFilter === st ? null : st)}
+                        style={{
+                          padding: '4px 10px', borderRadius: 20, border: '1px solid var(--border)', fontSize: 11.5, fontWeight: 600,
+                          cursor: 'pointer', transition: 'all .15s',
+                          background: parcelStatusFilter === st ? 'var(--brand-600)' : 'white',
+                          color: parcelStatusFilter === st ? 'white' : 'var(--ink-500)',
+                        }}
+                      >
+                        {PARCEL_STATUS[st] || st} <span style={{ opacity: .7 }}>{cnt}</span>
+                      </button>
+                    ))
+                  }
+                </div>
+              )}
 
               <div style={{ flex: 1 }} />
 
@@ -1534,11 +1599,18 @@ export default function CampaignDetailScreen({ id, onNav }) {
             </table>
           )}
 
-          <div style={{ padding: '10px 16px 12px', fontSize: 12, color: 'var(--ink-400)' }}>
-            {parcelSearch
-              ? `${filteredParcels.length} résultat${filteredParcels.length > 1 ? 's' : ''} sur ${parcels.length} colis`
-              : `${parcels.length} colis actifs · Capacité ${campaign.capacityKg != null ? campaign.capacityKg + ' kg' : '—'}`
-            }
+          <div style={{ padding: '10px 16px 12px', fontSize: 12, color: 'var(--ink-400)', display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span>
+              {(parcelSearch || parcelStatusFilter)
+                ? `${filteredParcels.length} résultat${filteredParcels.length > 1 ? 's' : ''} sur ${parcels.length} colis`
+                : `${parcels.length} colis actifs`
+              }
+            </span>
+            {campaign.capacityKg != null && (
+              <span style={{ color: capacityOver ? 'var(--bad-600)' : 'var(--ink-400)', fontWeight: capacityOver ? 700 : 400 }}>
+                · {totalWeight.toLocaleString('fr')} / {campaign.capacityKg} kg{capacityOver ? ' ⚠ Dépassement' : ''}
+              </span>
+            )}
           </div>
         </>
       )}
@@ -2413,7 +2485,7 @@ function ConfirmAdvanceModal({ campaign, targetStep, unpaidCount, advancing, onC
 }
 
 /* ── Departure note modal (transit steps) ── */
-function DepartureNoteModal({ targetStep, advancing, onClose, onConfirm }) {
+function DepartureNoteModal({ targetStep, advancing, onClose, onConfirm, missingWeightCount = 0 }) {
   const t = useAdminT();
   const [note, setNote] = useState('');
   return (
@@ -2433,6 +2505,12 @@ function DepartureNoteModal({ targetStep, advancing, onClose, onConfirm }) {
       }
     >
       <div style={{ display: 'grid', gap: 14 }}>
+        {missingWeightCount > 0 && targetStep.id === 'exp' && (
+          <div style={{ padding: '10px 14px', background: 'var(--bad-50)', border: '1px solid var(--bad-200)', borderRadius: 8, fontSize: 13, color: 'var(--bad-700)', display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+            <span>⚠️</span>
+            <span><strong>{missingWeightCount} colis</strong> n&apos;ont pas de poids confirmé. Les prix ne peuvent pas être calculés automatiquement.</span>
+          </div>
+        )}
         <p style={{ margin: 0, fontSize: 13.5, color: 'var(--ink-700)' }}>
           {/* TODO: i18n — departure confirmation message has no translation key */}
           Tous les colis reçus seront automatiquement passés en transit.
