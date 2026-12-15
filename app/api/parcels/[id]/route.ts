@@ -41,7 +41,21 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     nbCartons, nbPetitsSacs, nbSacsMoyens, nbGrandsSacs, nbPlastiques, nbPlastiquesBiere,
     nbCasiers24x65, nbCasiers24x33, nbCasiers12x50,
     recipName, recipPhone, recipCity, recipAddress, recipApt, recipProvince, recipPostal,
+    campaignId,
   } = body;
+
+  // Réattribution de cargaison — admin seulement
+  if (campaignId !== undefined) {
+    if (!isAdmin) return NextResponse.json({ error: 'Réservé aux administrateurs.' }, { status: 403 });
+    const targetCampaign = await prisma.campaign.findUnique({ where: { id: campaignId }, select: { id: true, routeId: true, status: true } });
+    if (!targetCampaign) return NextResponse.json({ error: 'Cargaison cible introuvable.' }, { status: 404 });
+    const currentRouteId = await prisma.parcel.findUnique({ where: { id: params.id }, select: { campaign: { select: { routeId: true } } } }).then(p => (p as any)?.campaign?.routeId);
+    if (targetCampaign.routeId !== currentRouteId) {
+      return NextResponse.json({ error: 'La cargaison cible doit être sur la même route.' }, { status: 400 });
+    }
+    const reassigned = await prisma.parcel.update({ where: { id: params.id }, data: { campaignId } });
+    return NextResponse.json(reassigned);
+  }
 
   // Fetch parcel with campaign to check lock status
   const existing = await prisma.parcel.findUnique({

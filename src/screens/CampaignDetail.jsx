@@ -121,6 +121,33 @@ function ParcelQuickPanel({ parcel: initial, routeCurrency = 'CAD', routeId, onC
   const [payMethod,        setPayMethod]        = useState('interac');
   const [payRef,           setPayRef]           = useState('');
   const [payBureau,        setPayBureau]        = useState('');
+  const [showReassign,     setShowReassign]     = useState(false);
+  const [reassignCampaigns,setReassignCampaigns]= useState(null); // null = not loaded yet
+  const [reassignTarget,   setReassignTarget]   = useState('');
+
+  const loadReassignCampaigns = async () => {
+    if (reassignCampaigns !== null) return;
+    try {
+      const data = await fetch('/api/campaigns').then(r => r.json());
+      const list = Array.isArray(data) ? data : (data.campaigns ?? []);
+      setReassignCampaigns(list.filter(c => c.route?.id === routeId && c.id !== parcel.campaignId && c.status !== 'ok'));
+    } catch { setReassignCampaigns([]); }
+  };
+
+  const submitReassign = async () => {
+    if (!reassignTarget) return;
+    setBusy('reassign'); setErr('');
+    try {
+      const r = await fetch(`/api/parcels/${parcel.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ campaignId: reassignTarget }),
+      });
+      if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || 'Erreur'); }
+      flash('reassign'); setShowReassign(false); onRefresh(); onClose();
+    } catch (e) { setErr(e.message || 'Erreur lors de la réattribution.'); }
+    setBusy('');
+  };
 
   const handleBureauChange = (bureau) => {
     setPayBureau(bureau);
@@ -475,6 +502,48 @@ function ParcelQuickPanel({ parcel: initial, routeCurrency = 'CAD', routeId, onC
             </button>
           </div>
         </div>
+      </div>
+
+      {/* ── Réattribution ── */}
+      <div style={sec}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+          <span style={secLabel}>Réattribuer à une autre cargaison</span>
+          <button
+            onClick={() => { setShowReassign(!showReassign); if (!showReassign) loadReassignCampaigns(); }}
+            style={{ ...btnGhost, padding: '4px 10px', fontSize: 11.5 }}
+          >
+            {showReassign ? 'Annuler' : 'Changer'}
+          </button>
+        </div>
+        {showReassign && (
+          <div style={{ display: 'grid', gap: 8 }}>
+            {reassignCampaigns === null ? (
+              <div style={{ fontSize: 12.5, color: 'var(--ink-400)' }}>Chargement…</div>
+            ) : reassignCampaigns.length === 0 ? (
+              <div style={{ fontSize: 12.5, color: 'var(--ink-400)' }}>Aucune autre cargaison disponible sur cette route.</div>
+            ) : (
+              <>
+                <select
+                  className="input"
+                  value={reassignTarget}
+                  onChange={e => setReassignTarget(e.target.value)}
+                >
+                  <option value="">— Choisir une cargaison —</option>
+                  {reassignCampaigns.map(c => (
+                    <option key={c.id} value={c.id}>{c.code} · {STEP_LABELS[c.status] || c.status}</option>
+                  ))}
+                </select>
+                <button
+                  disabled={!reassignTarget || busy === 'reassign'}
+                  onClick={submitReassign}
+                  style={{ ...btnBrand, opacity: (!reassignTarget || busy === 'reassign') ? .5 : 1 }}
+                >
+                  {busy === 'reassign' ? 'Réattribution…' : done.reassign ? '✓ Réattribué' : 'Confirmer la réattribution'}
+                </button>
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       {err && (

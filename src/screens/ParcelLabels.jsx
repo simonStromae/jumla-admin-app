@@ -4,6 +4,7 @@ import QRCode from 'react-qr-code';
 import I from '../components/Icons.jsx';
 import { Skel } from '../components/Shell.jsx';
 
+
 const PRODUCT_TYPE = {
   standard:     'Standard',
   vetements:    'Vêtements',
@@ -28,10 +29,11 @@ const PACK_TYPE = {
 };
 
 export default function ParcelLabelsScreen({ id, onNav }) {
-  const [parcel,   setParcel]   = useState(null);
-  const [company,  setCompany]  = useState('');
-  const [loading,  setLoading]  = useState(true);
-  const [error,    setError]    = useState('');
+  const [parcel,    setParcel]    = useState(null);
+  const [company,   setCompany]   = useState('');
+  const [loading,   setLoading]   = useState(true);
+  const [error,     setError]     = useState('');
+  const [showNotes, setShowNotes] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -91,6 +93,14 @@ export default function ParcelLabelsScreen({ id, onNav }) {
             Sans bordereau validé
           </div>
         )}
+        {parcel?.notes && (
+          <button
+            className={showNotes ? 'btn btn--brand btn--sm' : 'btn btn--ghost btn--sm'}
+            onClick={() => setShowNotes(v => !v)}
+          >
+            📝 Notes {showNotes ? 'visibles' : 'masquées'}
+          </button>
+        )}
         <button className="btn btn--brand btn--sm" onClick={() => window.print()}>
           <I.Print />Exporter PDF
         </button>
@@ -143,6 +153,9 @@ export default function ParcelLabelsScreen({ id, onNav }) {
                     <QRCode value={code} size={110} level="L" />
                   </div>
                 </div>
+                {showNotes && parcel?.notes && (
+                  <div className="lp-notes">{parcel.notes}</div>
+                )}
               </div>
             );
           })}
@@ -193,6 +206,10 @@ export default function ParcelLabelsScreen({ id, onNav }) {
           font-family: monospace; font-size: 20px; font-weight: 800;
           color: #0B1220; letter-spacing: .06em; margin-top: 4px;
           border-top: 1.5px dashed #E5E7EB; padding-top: 10px;
+        }
+        .lp-notes {
+          padding: 7px 16px; background: #FFFBEB; border-top: 1px dashed #FDE68A;
+          font-size: 11px; color: #92400E; font-style: italic; word-break: break-word;
         }
 
         @media print {
