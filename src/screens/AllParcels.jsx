@@ -134,7 +134,6 @@ export default function AllParcelsScreen({ onNav, initialSearch = '' }) {
     if (campaignFilter !== 'all' && p.campaignId !== campaignFilter) return false;
     if (tab === 'ann')     return p.status === 'ann';
     if (tab === 'pending') return (p.paid === 'pending' || p.paid === 'unpaid') && p.status !== 'ann';
-    if (tab === 'overrun') return p.overrun && p.status !== 'ann';
     if (tab === 'home')    return p.delivery === 'home' && p.status !== 'ann';
     // "Tous" exclut les annulés
     if (p.status === 'ann') return false;
@@ -269,9 +268,9 @@ export default function AllParcelsScreen({ onNav, initialSearch = '' }) {
           <div className="kpi__label">En cours</div>
           <div className="kpi__value">{allParcels.filter(p => (p.paid === 'pending' || p.paid === 'unpaid') && p.status !== 'ann').length}</div>
         </div>
-        <div className="kpi kpi--bad hover-lift">
-          <div className="kpi__label">Surpoids</div>
-          <div className="kpi__value">{allParcels.filter(p => p.overrun).length}</div>
+        <div className="kpi hover-lift">
+          <div className="kpi__label">Annulés</div>
+          <div className="kpi__value">{allParcels.filter(p => p.status === 'ann').length}</div>
         </div>
       </div>
 
@@ -280,7 +279,6 @@ export default function AllParcelsScreen({ onNav, initialSearch = '' }) {
           <button className={'tab ' + (tab === 'all' ? 'is-active' : '')} onClick={() => setTab('all')}>{t.parcels.filterAll} <span className="count">{allParcels.filter(p => p.status !== 'ann').length}</span></button>
           <button className={'tab ' + (tab === 'pending' ? 'is-active' : '')} onClick={() => setTab('pending')}>En cours <span className="count">{allParcels.filter(p => (p.paid === 'pending' || p.paid === 'unpaid') && p.status !== 'ann').length}</span></button>
           <button className={'tab ' + (tab === 'home' ? 'is-active' : '')} onClick={() => setTab('home')}>À livrer</button>
-          <button className={'tab ' + (tab === 'overrun' ? 'is-active' : '')} onClick={() => setTab('overrun')}>Dépassements</button>
           <button className={'tab ' + (tab === 'ann' ? 'is-active' : '')} onClick={() => setTab('ann')} style={{ color: tab === 'ann' ? undefined : 'var(--ink-400)' }}>Annulés <span className="count">{allParcels.filter(p => p.status === 'ann').length}</span></button>
         </div>
         <div className="spacer" />
@@ -436,7 +434,6 @@ export default function AllParcelsScreen({ onNav, initialSearch = '' }) {
               <td>
                 <div className="mono" style={{ fontSize: 12 }}>
                   <strong>{p.actualKg}</strong> kg
-                  {p.overrun && <span style={{ marginLeft: 4, color: 'var(--warn-700)' }}>⚠</span>}
                 </div>
               </td>
               <td style={{ textAlign: 'right' }}>

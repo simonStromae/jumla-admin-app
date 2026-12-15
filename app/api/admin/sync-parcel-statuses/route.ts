@@ -2,22 +2,10 @@ import { NextResponse } from 'next/server';
 import { requireOnlyAdmin } from '@/src/lib/api-auth';
 import { prisma } from '@/src/lib/prisma';
 
-// The same cascade map as in campaigns/[id]/route.ts
-// For each campaign status, which parcel statuses should be bumped up to it
-const CASCADE: Record<string, string[]> = {
-  exp: ['enr', 'rec', 'pre'],
-  tra: ['enr', 'rec', 'pre', 'exp'],
-  apd: ['enr', 'rec', 'pre', 'exp', 'tra'],
-  dou: ['apd'],
-  ins: ['dou'],
-  ret: ['dou', 'ins'],
-  lib: ['dou', 'ins', 'ret'],
-  ard: ['exp', 'tra', 'apd', 'lib'],
-  pdl: ['ard'],
-  ok:  ['pdl'],
-};
+// Full parcel flow — used to compute "all statuses before target"
+const PARCEL_FLOW = ['enr', 'rec', 'pre', 'exp', 'tra', 'apd', 'dou', 'ins', 'ret', 'lib', 'ard', 'ver', 'pdl', 'liv', 'ok'];
 
-const EXCEPTIONAL = ['adr', 'tdl', 'dom', 'cla', 'rte', 'ann'];
+const NEVER_CASCADE = ['adr', 'tdl', 'dom', 'cla', 'rte', 'ann'];
 
 export async function POST() {
   const { error } = await requireOnlyAdmin();
@@ -33,14 +21,15 @@ export async function POST() {
   const details: { campaign: string; status: string; updated: number }[] = [];
 
   for (const campaign of campaigns) {
-    const fromStatuses = CASCADE[campaign.status];
-    if (!fromStatuses || fromStatuses.length === 0) continue;
+    const targetPos = PARCEL_FLOW.indexOf(campaign.status);
+    const fromStatuses = targetPos > 0 ? PARCEL_FLOW.slice(0, targetPos) : [];
+    if (fromStatuses.length === 0) continue;
 
     const result = await prisma.parcel.updateMany({
       where: {
         campaignId: campaign.id,
         deletedAt:  null,
-        status:     { in: fromStatuses, notIn: EXCEPTIONAL },
+        status:     { in: fromStatuses, notIn: NEVER_CASCADE },
       },
       data: { status: campaign.status },
     });

@@ -91,9 +91,11 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       const newIdx = STEPS_ORDER.indexOf(prismaStatus);
       const isRollback = oldIdx >= 0 && newIdx >= 0 && newIdx < oldIdx;
 
+      // Statuses that should never be overwritten by a campaign cascade
+      const NEVER_CASCADE = [...EXCEPTIONAL, 'ann'];
+
       if (isRollback) {
         // Rollback: move parcels that are AHEAD of the new target back to it.
-        // "Ahead" means their status appears after prismaStatus in PARCEL_FLOW.
         const targetPosInFlow = PARCEL_FLOW.indexOf(prismaStatus);
         const aheadStatuses = targetPosInFlow >= 0
           ? PARCEL_FLOW.slice(targetPosInFlow + 1)
@@ -104,7 +106,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
             where: {
               campaignId: params.id,
               deletedAt:  null,
-              status:     { in: aheadStatuses, notIn: EXCEPTIONAL },
+              status:     { in: aheadStatuses, notIn: NEVER_CASCADE },
             },
             select: { id: true },
           });
@@ -126,27 +128,17 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
           }
         }
       } else {
-        // Forward cascade: move parcels that are BEHIND the new target up to it.
-        const CASCADE: Record<string, string[]> = {
-          exp: ['enr', 'rec', 'pre'],
-          tra: ['enr', 'rec', 'pre', 'exp'],
-          apd: ['enr', 'rec', 'pre', 'exp', 'tra'],
-          dou: ['apd'],
-          ins: ['dou'],
-          ret: ['dou', 'ins'],
-          lib: ['dou', 'ins', 'ret'],
-          ard: ['exp', 'tra', 'apd', 'lib'],
-          pdl: ['ard'],
-          ok:  ['pdl'],
-        };
+        // Forward cascade: move ALL parcels that are behind the new target up to it.
+        // Any status that appears before prismaStatus in PARCEL_FLOW is eligible.
+        const targetPosInFlow = PARCEL_FLOW.indexOf(prismaStatus);
+        const fromStatuses = targetPosInFlow > 0 ? PARCEL_FLOW.slice(0, targetPosInFlow) : [];
 
-        const fromStatuses = CASCADE[prismaStatus];
-        if (fromStatuses) {
+        if (fromStatuses.length > 0) {
           const toUpdate = await prisma.parcel.findMany({
             where: {
               campaignId: params.id,
               deletedAt:  null,
-              status:     { in: fromStatuses, notIn: EXCEPTIONAL },
+              status:     { in: fromStatuses, notIn: NEVER_CASCADE },
             },
             select: { id: true },
           });

@@ -3,51 +3,101 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/src/lib/prisma';
 import { requirePermission } from '@/src/lib/api-auth';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const { error } = await requirePermission('payments');
   if (error) return error;
+
+  const campaignCode = new URL(req.url).searchParams.get('campaignCode') ?? null;
 
   let rows: any[] = [];
   let queryError: string | null = null;
 
   try {
-    rows = await prisma.$queryRawUnsafe(`
-      SELECT
-        t.id,
-        t."clientId",
-        t.amount::numeric              AS amount,
-        t.type,
-        t.method,
-        t.reference,
-        t.note,
-        t."collectedAt",
-        t."createdAt",
-        u.name  AS "clientName",
-        u.phone AS "clientPhone",
-        rb.name AS "recordedByName",
-        COALESCE(
-          json_agg(
-            json_build_object(
-              'paymentId',    ta."paymentId",
-              'amount',       ta.amount::numeric,
-              'trackingCode', par."trackingCode",
-              'campaignCode', c.code
-            ) ORDER BY ta.id
-          ) FILTER (WHERE ta.id IS NOT NULL),
-          '[]'::json
-        ) AS allocations,
-        COALESCE(SUM(ta.amount), 0)::numeric AS "totalAllocated"
-      FROM transactions t
-      JOIN users u ON u.id = t."clientId"
-      LEFT JOIN users rb ON rb.id = t."recordedById"
-      LEFT JOIN transaction_allocations ta ON ta."transactionId" = t.id
-      LEFT JOIN payments py  ON py.id  = ta."paymentId"
-      LEFT JOIN parcels par  ON par.id = py."parcelId"
-      LEFT JOIN campaigns c  ON c.id   = par."campaignId"
-      GROUP BY t.id, t."clientId", t.amount, t.type, t.method, t.reference, t.note, t."collectedAt", t."createdAt",
-               u.name, u.phone, rb.name
-      ORDER BY t."createdAt" DESC
-    `) as any[];
+    if (campaignCode) {
+      rows = await prisma.$queryRawUnsafe(`
+        SELECT
+          t.id,
+          t."clientId",
+          t.amount::numeric              AS amount,
+          t.type,
+          t.method,
+          t.reference,
+          t.note,
+          t."collectedAt",
+          t."createdAt",
+          u.name  AS "clientName",
+          u.phone AS "clientPhone",
+          rb.name AS "recordedByName",
+          COALESCE(
+            json_agg(
+              json_build_object(
+                'paymentId',    ta."paymentId",
+                'amount',       ta.amount::numeric,
+                'trackingCode', par."trackingCode",
+                'campaignCode', c.code
+              ) ORDER BY ta.id
+            ) FILTER (WHERE ta.id IS NOT NULL),
+            '[]'::json
+          ) AS allocations,
+          COALESCE(SUM(ta.amount), 0)::numeric AS "totalAllocated"
+        FROM transactions t
+        JOIN users u ON u.id = t."clientId"
+        LEFT JOIN users rb ON rb.id = t."recordedById"
+        LEFT JOIN transaction_allocations ta ON ta."transactionId" = t.id
+        LEFT JOIN payments py  ON py.id  = ta."paymentId"
+        LEFT JOIN parcels par  ON par.id = py."parcelId"
+        LEFT JOIN campaigns c  ON c.id   = par."campaignId"
+        WHERE EXISTS (
+          SELECT 1
+          FROM transaction_allocations ta2
+          JOIN payments py2  ON py2.id  = ta2."paymentId"
+          JOIN parcels par2  ON par2.id = py2."parcelId"
+          JOIN campaigns c2  ON c2.id   = par2."campaignId"
+          WHERE ta2."transactionId" = t.id AND c2.code = $1
+        )
+        GROUP BY t.id, t."clientId", t.amount, t.type, t.method, t.reference, t.note, t."collectedAt", t."createdAt",
+                 u.name, u.phone, rb.name
+        ORDER BY t."createdAt" DESC
+      `, campaignCode) as any[];
+    } else {
+      rows = await prisma.$queryRawUnsafe(`
+        SELECT
+          t.id,
+          t."clientId",
+          t.amount::numeric              AS amount,
+          t.type,
+          t.method,
+          t.reference,
+          t.note,
+          t."collectedAt",
+          t."createdAt",
+          u.name  AS "clientName",
+          u.phone AS "clientPhone",
+          rb.name AS "recordedByName",
+          COALESCE(
+            json_agg(
+              json_build_object(
+                'paymentId',    ta."paymentId",
+                'amount',       ta.amount::numeric,
+                'trackingCode', par."trackingCode",
+                'campaignCode', c.code
+              ) ORDER BY ta.id
+            ) FILTER (WHERE ta.id IS NOT NULL),
+            '[]'::json
+          ) AS allocations,
+          COALESCE(SUM(ta.amount), 0)::numeric AS "totalAllocated"
+        FROM transactions t
+        JOIN users u ON u.id = t."clientId"
+        LEFT JOIN users rb ON rb.id = t."recordedById"
+        LEFT JOIN transaction_allocations ta ON ta."transactionId" = t.id
+        LEFT JOIN payments py  ON py.id  = ta."paymentId"
+        LEFT JOIN parcels par  ON par.id = py."parcelId"
+        LEFT JOIN campaigns c  ON c.id   = par."campaignId"
+        GROUP BY t.id, t."clientId", t.amount, t.type, t.method, t.reference, t.note, t."collectedAt", t."createdAt",
+                 u.name, u.phone, rb.name
+        ORDER BY t."createdAt" DESC
+      `) as any[];
+    }
   } catch (e: any) {
     queryError = e?.message ?? 'unknown';
     rows = [];
@@ -57,39 +107,73 @@ export async function GET() {
   // Show them as synthetic rows so admins can see historical data
   let legacyRows: any[] = [];
   try {
-    const txIds = rows.map((r: any) => r.id as string);
-    // Find completed payments that have no transaction allocation
-    legacyRows = await prisma.$queryRawUnsafe(`
-      SELECT
-        py.id                                    AS id,
-        py."clientId",
-        py.amount::numeric                       AS amount,
-        'payment'                                AS type,
-        'interac'                                AS method,
-        py."interacRef"                          AS reference,
-        NULL::text                               AS note,
-        COALESCE(py."paidAt", py."createdAt")    AS "createdAt",
-        u.name                                   AS "clientName",
-        u.phone                                  AS "clientPhone",
-        NULL::text                               AS "recordedByName",
-        json_build_array(json_build_object(
-          'paymentId',    py.id,
-          'amount',       py.amount::numeric,
-          'trackingCode', par."trackingCode",
-          'campaignCode', c.code
-        ))                                       AS allocations,
-        py.amount::numeric                       AS "totalAllocated",
-        true                                     AS "isLegacy"
-      FROM payments py
-      JOIN users u   ON u.id   = py."clientId"
-      JOIN parcels par ON par.id = py."parcelId"
-      JOIN campaigns c ON c.id  = par."campaignId"
-      WHERE py.status = 'completed'
-        AND NOT EXISTS (
-          SELECT 1 FROM transaction_allocations ta WHERE ta."paymentId" = py.id
-        )
-      ORDER BY COALESCE(py."paidAt", py."createdAt") DESC
-    `) as any[];
+    if (campaignCode) {
+      legacyRows = await prisma.$queryRawUnsafe(`
+        SELECT
+          py.id                                    AS id,
+          py."clientId",
+          py.amount::numeric                       AS amount,
+          'payment'                                AS type,
+          'interac'                                AS method,
+          py."interacRef"                          AS reference,
+          NULL::text                               AS note,
+          COALESCE(py."paidAt", py."createdAt")    AS "createdAt",
+          u.name                                   AS "clientName",
+          u.phone                                  AS "clientPhone",
+          NULL::text                               AS "recordedByName",
+          json_build_array(json_build_object(
+            'paymentId',    py.id,
+            'amount',       py.amount::numeric,
+            'trackingCode', par."trackingCode",
+            'campaignCode', c.code
+          ))                                       AS allocations,
+          py.amount::numeric                       AS "totalAllocated",
+          true                                     AS "isLegacy"
+        FROM payments py
+        JOIN users u   ON u.id   = py."clientId"
+        JOIN parcels par ON par.id = py."parcelId"
+        JOIN campaigns c ON c.id  = par."campaignId"
+        WHERE py.status = 'completed'
+          AND c.code = $1
+          AND NOT EXISTS (
+            SELECT 1 FROM transaction_allocations ta WHERE ta."paymentId" = py.id
+          )
+        ORDER BY COALESCE(py."paidAt", py."createdAt") DESC
+      `, campaignCode) as any[];
+    } else {
+      // Find completed payments that have no transaction allocation
+      legacyRows = await prisma.$queryRawUnsafe(`
+        SELECT
+          py.id                                    AS id,
+          py."clientId",
+          py.amount::numeric                       AS amount,
+          'payment'                                AS type,
+          'interac'                                AS method,
+          py."interacRef"                          AS reference,
+          NULL::text                               AS note,
+          COALESCE(py."paidAt", py."createdAt")    AS "createdAt",
+          u.name                                   AS "clientName",
+          u.phone                                  AS "clientPhone",
+          NULL::text                               AS "recordedByName",
+          json_build_array(json_build_object(
+            'paymentId',    py.id,
+            'amount',       py.amount::numeric,
+            'trackingCode', par."trackingCode",
+            'campaignCode', c.code
+          ))                                       AS allocations,
+          py.amount::numeric                       AS "totalAllocated",
+          true                                     AS "isLegacy"
+        FROM payments py
+        JOIN users u   ON u.id   = py."clientId"
+        JOIN parcels par ON par.id = py."parcelId"
+        JOIN campaigns c ON c.id  = par."campaignId"
+        WHERE py.status = 'completed'
+          AND NOT EXISTS (
+            SELECT 1 FROM transaction_allocations ta WHERE ta."paymentId" = py.id
+          )
+        ORDER BY COALESCE(py."paidAt", py."createdAt") DESC
+      `) as any[];
+    }
   } catch {
     legacyRows = [];
   }
