@@ -480,20 +480,25 @@ export default function AgentParcelPage() {
           <div style={{ fontSize: 11, fontWeight: 700, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: 10 }}>Mise à jour rapide</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
             {[
-              { id: 'rec', label: '📥 Reçu',         color: '#0087A8' },
-              { id: 'pdl', label: '✅ Prêt retrait', color: '#10B981' },
-              { id: 'ok',  label: '🎉 Livré',         color: '#6B7280' },
-              { id: 'ard', label: '🏭 Entrepôt dest.',color: '#1B4FD8' },
+              { id: 'rec', label: '📥 Reçu',          color: '#0087A8' },
+              { id: 'ard', label: '🏭 Entrepôt dest.', color: '#1B4FD8' },
+              { id: 'pdl', label: '✅ Prêt retrait',  color: '#10B981' },
+              { id: 'ok',  label: '🎉 Livré',          color: '#6B7280' },
             ].map(s => (
-              <button key={s.id} onClick={() => { setNewStatus(s.id); setShowStatus(false); }}
+              <button key={s.id}
+                onClick={() => { setNewStatus(s.id); setShowStatus(false); }}
                 style={{
-                  padding: '10px 8px', borderRadius: 9, border: `2px solid ${newStatus === s.id ? s.color : '#E5E7EB'}`,
-                  background: newStatus === s.id ? s.color + '15' : 'white',
-                  color: newStatus === s.id ? s.color : '#374151',
-                  fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
-                  textAlign: 'center',
+                  padding: '11px 8px', borderRadius: 9,
+                  border: `2px solid ${newStatus === s.id ? s.color : (parcel.status === s.id ? s.color + '60' : '#E5E7EB')}`,
+                  background: newStatus === s.id ? s.color + '15' : (parcel.status === s.id ? s.color + '08' : 'white'),
+                  color: newStatus === s.id ? s.color : (parcel.status === s.id ? s.color : '#374151'),
+                  fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+                  textAlign: 'center', position: 'relative',
                 }}>
                 {s.label}
+                {parcel.status === s.id && (
+                  <div style={{ fontSize: 9, fontWeight: 600, marginTop: 2, opacity: 0.7 }}>actuel</div>
+                )}
               </button>
             ))}
           </div>
@@ -510,7 +515,7 @@ export default function AgentParcelPage() {
                 <div key={g.group}>
                   <div style={{ fontSize: 10, fontWeight: 700, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: '.05em', padding: '6px 0 3px' }}>{g.group}</div>
                   {g.items.map(s => (
-                    <button key={s.id} onClick={() => setNewStatus(s.id)} style={{
+                    <button key={s.id} onClick={() => { setNewStatus(s.id); setShowStatus(false); }} style={{
                       width: '100%', textAlign: 'left', padding: '8px 10px', borderRadius: 7, border: 'none',
                       background: newStatus === s.id ? '#EFF6FF' : 'transparent',
                       color: newStatus === s.id ? '#1B4FD8' : '#374151',
@@ -524,17 +529,31 @@ export default function AgentParcelPage() {
               ))}
             </div>
           )}
+        </div>
 
-          {newStatus && (
-            <div style={{ marginTop: 12 }}>
-              <input className="agent-input" placeholder="Note (optionnel)" value={note} onChange={e => setNote(e.target.value)} style={{ marginBottom: 8 }} />
-              <input className="agent-input" placeholder="Lieu (optionnel, ex: Bureau DLA)" value={location} onChange={e => setLocation(e.target.value)} style={{ marginBottom: 10 }} />
-              <button onClick={handleStatusUpdate} disabled={saving} className="agent-btn agent-btn--brand agent-btn--full">
-                {saving ? 'Enregistrement…' : `Confirmer → ${STATUS_LABELS[newStatus] ?? newStatus}`}
+        {/* Status confirm bottom sheet */}
+        {newStatus && (
+          <div onClick={() => { setNewStatus(''); setNote(''); setLocation(''); }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', zIndex: 100, display: 'flex', alignItems: 'flex-end' }}>
+            <div onClick={e => e.stopPropagation()} style={{ width: '100%', background: 'white', borderRadius: '16px 16px 0 0', padding: '20px 16px 32px', maxHeight: '70vh', overflowY: 'auto', boxSizing: 'border-box' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+                <span style={{ fontSize: 15, fontWeight: 700, color: '#111827' }}>
+                  Changer le statut
+                </span>
+                <button onClick={() => { setNewStatus(''); setNote(''); setLocation(''); }} style={{ background: 'none', border: 'none', fontSize: 20, cursor: 'pointer', color: '#6B7280', lineHeight: 1 }}>✕</button>
+              </div>
+              <div style={{ background: '#EFF6FF', borderRadius: 10, padding: '10px 14px', marginBottom: 14, fontSize: 13, fontWeight: 700, color: '#1B4FD8' }}>
+                {STATUS_LABELS[newStatus] ?? newStatus}
+              </div>
+              <div style={{ marginBottom: 10 }}>
+                <input className="agent-input" placeholder="Note (optionnel)" value={note} onChange={e => setNote(e.target.value)} style={{ marginBottom: 8 }} />
+                <input className="agent-input" placeholder="Lieu (optionnel, ex: Bureau DLA)" value={location} onChange={e => setLocation(e.target.value)} />
+              </div>
+              <button onClick={handleStatusUpdate} disabled={saving} className="agent-btn agent-btn--brand agent-btn--full" style={{ fontSize: 15 }}>
+                {saving ? 'Enregistrement…' : 'Confirmer le statut'}
               </button>
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Expedition amount modal */}
         {showExpedModal && (

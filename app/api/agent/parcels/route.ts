@@ -8,19 +8,24 @@ export async function GET(req: NextRequest) {
   if (error) return error;
 
   const { searchParams } = new URL(req.url);
-  const status     = searchParams.get('status');     // filter by parcel status
+  const status     = searchParams.get('status');     // filter by parcel status (or 'unpaid')
   const campaignId = searchParams.get('campaign');   // filter by campaign
   const search     = searchParams.get('q');          // search by code or client name
 
   // Active campaigns only (exclude closed)
   const activeCampaignStatuses = ['enr', 'rec', 'pre', 'exp', 'tra', 'apd', 'dou', 'lib', 'ard', 'pdl'];
 
+  const unpaidFilter = status === 'unpaid'
+    ? { payment: { status: { not: 'completed' } } }
+    : {};
+
   const parcels = await prisma.parcel.findMany({
     where: {
       deletedAt: null,
       campaign: { status: { in: activeCampaignStatuses } },
-      ...(campaignId ? { campaignId }          : {}),
-      ...(status     ? { status }              : {}),
+      ...(campaignId                ? { campaignId }          : {}),
+      ...(status && status !== 'unpaid' ? { status }          : {}),
+      ...unpaidFilter,
       ...(search     ? {
         OR: [
           { trackingCode: { contains: search, mode: 'insensitive' } },

@@ -1,16 +1,17 @@
 'use client';
 import { useSession, signOut } from 'next-auth/react';
 import { useRouter, usePathname } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import '@/src/styles/tokens.css';
 import { useCompanyAssets } from '@/src/lib/useCompanyAssets';
 
-const NAV = [
-  { label: 'Tableau', icon: HomeIcon,   href: '/agent/dashboard' },
-  { label: 'Colis',   icon: BoxIcon,    href: '/agent/parcels'   },
-  { label: 'Scan',    icon: ScanIcon,   href: '/agent/scan'      },
-  { label: 'Admin',   icon: AdminIcon,  href: '/admin/dashboard' },
+const NAV_BASE = [
+  { label: 'Tableau',    icon: HomeIcon,     href: '/agent/dashboard'  },
+  { label: 'Colis',      icon: BoxIcon,      href: '/agent/parcels'    },
+  { label: 'Cargaisons', icon: CampaignIcon, href: '/agent/campaigns'  },
+  { label: 'Scan',       icon: ScanIcon,     href: '/agent/scan'       },
 ];
+const NAV_ADMIN = { label: 'Admin', icon: AdminIcon, href: '/admin/dashboard' };
 
 function HomeIcon({ style }) {
   return (
@@ -44,15 +45,26 @@ function AdminIcon({ style }) {
     </svg>
   );
 }
+function CampaignIcon({ style }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={style}>
+      <path d="M20 7H4a2 2 0 00-2 2v6a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z"/>
+      <path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/>
+    </svg>
+  );
+}
 
 export default function AgentLayout({ children }) {
   const { data: session, status } = useSession();
   const router   = useRouter();
   const pathname = usePathname();
   const { logoUrl, logoIconUrl, logoHeight, logoIconSize } = useCompanyAssets();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const userName = session?.user?.name ?? session?.user?.email ?? 'Agent';
   const initials = userName.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+  const isAdmin  = session?.user?.role === 'admin';
+  const NAV      = isAdmin ? [...NAV_BASE, NAV_ADMIN] : NAV_BASE;
 
   useEffect(() => {
     if (status === 'unauthenticated') router.push('/login');
@@ -136,33 +148,47 @@ export default function AgentLayout({ children }) {
           )}
         </div>
 
-        {/* Right: avatar + logout */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          {/* Avatar / initials */}
-          <div style={{
-            width: 34, height: 34, borderRadius: '50%', background: '#EFF6FF',
-            color: '#1B4FD8', fontWeight: 700, fontSize: 13,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            flexShrink: 0,
-          }}>
-            {initials}
-          </div>
-
-          {/* Logout */}
+        {/* Right: avatar + dropdown menu */}
+        <div style={{ position: 'relative' }}>
           <button
-            onClick={() => signOut({ callbackUrl: '/login' })}
-            title="Se déconnecter"
+            onClick={() => setMenuOpen(v => !v)}
             style={{
+              width: 34, height: 34, borderRadius: '50%', background: '#EFF6FF',
+              color: '#1B4FD8', fontWeight: 700, fontSize: 13,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              width: 34, height: 34, borderRadius: 8, border: 'none',
-              background: '#FEE2E2', color: '#DC2626', cursor: 'pointer',
-              flexShrink: 0,
+              border: 'none', cursor: 'pointer', flexShrink: 0,
             }}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 17, height: 17 }}>
-              <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
-            </svg>
+            {initials}
           </button>
+          {menuOpen && (
+            <>
+              <div onClick={() => setMenuOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 199 }} />
+              <div style={{
+                position: 'absolute', right: 0, top: 42, zIndex: 200,
+                background: 'white', borderRadius: 12, padding: 6, minWidth: 160,
+                boxShadow: '0 4px 16px rgba(0,0,0,.12)', border: '1px solid #E5E7EB',
+              }}>
+                <div style={{ padding: '8px 12px 6px', fontSize: 12, color: '#6B7280', borderBottom: '1px solid #F4F5F7', marginBottom: 4 }}>
+                  {userName}
+                </div>
+                <button
+                  onClick={() => { setMenuOpen(false); signOut({ callbackUrl: '/login' }); }}
+                  style={{
+                    width: '100%', padding: '9px 12px', background: 'none', border: 'none',
+                    textAlign: 'left', fontSize: 13, fontWeight: 600, color: '#DC2626',
+                    cursor: 'pointer', borderRadius: 8, fontFamily: 'inherit',
+                    display: 'flex', alignItems: 'center', gap: 8,
+                  }}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 15, height: 15 }}>
+                    <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+                  </svg>
+                  Déconnexion
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </header>
 
