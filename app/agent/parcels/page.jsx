@@ -17,10 +17,12 @@ const STATUS_META = {
 };
 
 const FILTER_TABS = [
-  { key: '',    label: 'Tous'        },
-  { key: 'rec', label: "Entrepôt"   },
-  { key: 'pdl', label: 'Prêt'       },
-  { key: 'ok',  label: 'Livrés'     },
+  { key: '',      label: 'Tous'          },
+  { key: 'rec',   label: 'Entrepôt dép.' },
+  { key: 'ard',   label: 'Entrepôt arr.' },
+  { key: 'pdl',   label: 'Prêt retrait'  },
+  { key: 'unpaid',label: 'À encaisser'   },
+  { key: 'ok',    label: 'Livrés'        },
 ];
 
 function StatusPill({ status }) {

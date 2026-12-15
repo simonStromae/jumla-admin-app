@@ -56,7 +56,11 @@ export default function AgentDashboard() {
       .catch(() => setLoading(false));
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    const t = setInterval(load, 30_000);
+    return () => clearInterval(t);
+  }, []);
 
   const counts = data?.counts ?? {};
   const pending = data?.pendingPickupList ?? [];
@@ -112,15 +116,13 @@ export default function AgentDashboard() {
         </div>
       </div>
 
-      {/* Refresh button */}
-      <div style={{ padding: '10px 14px 0', display: 'flex', justifyContent: 'flex-end' }}>
-        <button onClick={load} disabled={loading} style={{
-          background: 'none', border: '1px solid #E5E7EB', borderRadius: 8,
-          padding: '6px 12px', fontSize: 12, color: '#6B7280', cursor: 'pointer',
-          fontFamily: 'inherit',
-        }}>
-          {loading ? 'Chargement…' : '↻ Actualiser'}
-        </button>
+      {/* Refresh indicator */}
+      <div style={{ padding: '8px 14px 0', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 6 }}>
+        {loading && <span style={{ fontSize: 11, color: '#9CA3AF' }}>Mise à jour…</span>}
+        <button onClick={load} disabled={loading} title="Actualiser" style={{
+          background: 'none', border: 'none', borderRadius: 8,
+          padding: '4px 6px', fontSize: 14, color: '#9CA3AF', cursor: 'pointer',
+        }}>↻</button>
       </div>
 
       {/* Pending pickups */}
