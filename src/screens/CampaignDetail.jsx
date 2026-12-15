@@ -542,11 +542,10 @@ export default function CampaignDetailScreen({ id, onNav }) {
     if (campaignTxs !== null) return;
     setTxLoading(true);
     try {
-      const data = await fetch('/api/transactions').then(r => r.json());
-      const filtered = Array.isArray(data)
-        ? data.filter(tx => tx.allocations?.some(a => a.campaignCode === campaign?.code))
-        : [];
-      setCampaignTxs(filtered);
+      const code = campaign?.code;
+      const url  = code ? `/api/transactions?campaignCode=${encodeURIComponent(code)}` : '/api/transactions';
+      const data = await fetch(url).then(r => r.json());
+      setCampaignTxs(Array.isArray(data) ? data : []);
     } catch { setCampaignTxs([]); }
     setTxLoading(false);
   };
