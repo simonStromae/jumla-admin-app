@@ -77,6 +77,11 @@ export default function ParcelDetailScreen({ id, onNav }) {
   const [recipForm, setRecipForm] = useState({ recipName: '', recipPhone: '', recipCity: '', recipAddress: '', recipApt: '', recipProvince: 'QC', recipPostal: '' });
   const [savingRecip, setSavingRecip] = useState(false);
   const [recipErr, setRecipErr] = useState('');
+  const [showReassign,      setShowReassign]      = useState(false);
+  const [reassignCampaigns, setReassignCampaigns] = useState([]);
+  const [reassignTarget,    setReassignTarget]    = useState('');
+  const [reassignSaving,    setReassignSaving]    = useState(false);
+  const [reassignErr,       setReassignErr]       = useState('');
 
   useEffect(() => {
     fetch('/api/parcels/' + id)
@@ -124,6 +129,34 @@ export default function ParcelDetailScreen({ id, onNav }) {
       .then(data => setBordereaux(Array.isArray(data) ? data : []))
       .catch(() => {});
   }, [id]);
+
+  const loadReassignCampaigns = async (routeId, currentCampaignId) => {
+    const res = await fetch('/api/campaigns');
+    const all = await res.json().catch(() => []);
+    const list = Array.isArray(all) ? all : (all.campaigns ?? []);
+    setReassignCampaigns(list.filter(c =>
+      c.routeId === routeId && c.id !== currentCampaignId && c.status !== 'ok'
+    ));
+  };
+
+  const submitReassign = async () => {
+    if (!reassignTarget) return;
+    setReassignSaving(true); setReassignErr('');
+    const res = await fetch('/api/parcels/' + id, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ campaignId: reassignTarget }),
+    });
+    if (res.ok) {
+      const fresh = await fetch('/api/parcels/' + id).then(r => r.json());
+      setParcel(fresh);
+      setShowReassign(false); setReassignTarget('');
+    } else {
+      const json = await res.json().catch(() => ({}));
+      setReassignErr(json.error || 'Erreur lors de la réattribution.');
+    }
+    setReassignSaving(false);
+  };
 
   const updateBlStatus = async (blId, status) => {
     await fetch('/api/bordereaux/' + blId, {
@@ -868,9 +901,23 @@ export default function ParcelDetailScreen({ id, onNav }) {
 
           {/* Campaign info */}
           <div className="card" style={{ padding: 16 }}>
-            <div className="section-title" style={{ marginBottom: 12 }}>
-              {/* TODO: i18n — 'Campagne & Route' composite label has no direct key */}
-              <I.Truck style={{ width: 14, height: 14, color: 'var(--brand-600)' }} /> Campagne &amp; Route
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+              <div className="section-title" style={{ margin: 0 }}>
+                <I.Truck style={{ width: 14, height: 14, color: 'var(--brand-600)' }} /> Campagne &amp; Route
+              </div>
+              {campaign.id && (
+                <button
+                  className="btn btn--ghost btn--xs"
+                  style={{ fontSize: 11 }}
+                  onClick={() => {
+                    setShowReassign(v => !v);
+                    setReassignErr('');
+                    if (!showReassign && campaign.routeId) loadReassignCampaigns(campaign.routeId, campaign.id);
+                  }}
+                >
+                  {showReassign ? 'Annuler' : 'Réattribuer →'}
+                </button>
+              )}
             </div>
             <div style={{ fontSize: 13, color: 'var(--ink-700)', marginBottom: 6 }}>
               <strong>{campaign.code}</strong>
@@ -883,6 +930,37 @@ export default function ParcelDetailScreen({ id, onNav }) {
             {campaign.departureDate && (
               <div style={{ fontSize: 12, color: 'var(--ink-400)', marginTop: 4 }}>
                 {t.campaigns.fields.departure} : {new Date(campaign.departureDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
+              </div>
+            )}
+            {showReassign && (
+              <div style={{ marginTop: 12, borderTop: '1px solid var(--border)', paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--ink-500)', textTransform: 'uppercase', letterSpacing: '.04em' }}>Réattribuer à une autre cargaison</div>
+                {reassignCampaigns.length === 0 ? (
+                  <div style={{ fontSize: 12, color: 'var(--ink-400)', fontStyle: 'italic' }}>Aucune autre cargaison disponible sur cette route.</div>
+                ) : (
+                  <>
+                    <select
+                      className="select"
+                      value={reassignTarget}
+                      onChange={e => setReassignTarget(e.target.value)}
+                    >
+                      <option value="">— Choisir une cargaison —</option>
+                      {reassignCampaigns.map(c => (
+                        <option key={c.id} value={c.id}>
+                          {c.code} ({c.status?.toUpperCase()})
+                        </option>
+                      ))}
+                    </select>
+                    {reassignErr && <div style={{ fontSize: 12, color: 'var(--bad-700)' }}>{reassignErr}</div>}
+                    <button
+                      className="btn btn--brand btn--sm"
+                      disabled={!reassignTarget || reassignSaving}
+                      onClick={submitReassign}
+                    >
+                      {reassignSaving ? 'Réattribution…' : 'Confirmer la réattribution'}
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </div>
