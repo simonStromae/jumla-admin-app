@@ -35,11 +35,14 @@ export async function POST(req: NextRequest) {
 
       let client = await prisma.user.findFirst({ where: { phone } });
       if (!client && row.clientName) {
+        const name = (row.clientName || '').trim() || phone;
         client = await prisma.user.create({
           data: {
             phone,
-            name: (row.clientName || '').trim() || phone,
-            role: 'client',
+            name,
+            email: `import+${Date.now()}_${i}@jumla.local`,
+            passwordHash: '',
+            role: 'client' as any,
           },
         });
       }
