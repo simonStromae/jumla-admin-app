@@ -121,6 +121,43 @@ function ParcelQuickPanel({ parcel: initial, routeCurrency = 'CAD', routeId, onC
   const [payMethod,        setPayMethod]        = useState('interac');
   const [payRef,           setPayRef]           = useState('');
   const [payBureau,        setPayBureau]        = useState('');
+  const [trackingEvents,   setTrackingEvents]   = useState(null); // null = not loaded
+  const [showHistory,      setShowHistory]      = useState(false);
+  const [showReassign,     setShowReassign]     = useState(false);
+  const [reassignCampaigns,setReassignCampaigns]= useState(null); // null = not loaded yet
+  const [reassignTarget,   setReassignTarget]   = useState('');
+
+  const loadHistory = async () => {
+    if (trackingEvents !== null) return;
+    try {
+      const data = await fetch(`/api/parcels/${parcel.id}`).then(r => r.json());
+      setTrackingEvents(Array.isArray(data.trackingEvents) ? data.trackingEvents : []);
+    } catch { setTrackingEvents([]); }
+  };
+
+  const loadReassignCampaigns = async () => {
+    if (reassignCampaigns !== null) return;
+    try {
+      const data = await fetch('/api/campaigns').then(r => r.json());
+      const list = Array.isArray(data) ? data : (data.campaigns ?? []);
+      setReassignCampaigns(list.filter(c => c.route?.id === routeId && c.id !== parcel.campaignId && c.status !== 'ok'));
+    } catch { setReassignCampaigns([]); }
+  };
+
+  const submitReassign = async () => {
+    if (!reassignTarget) return;
+    setBusy('reassign'); setErr('');
+    try {
+      const r = await fetch(`/api/parcels/${parcel.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ campaignId: reassignTarget }),
+      });
+      if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || 'Erreur'); }
+      flash('reassign'); setShowReassign(false); onRefresh(); onClose();
+    } catch (e) { setErr(e.message || 'Erreur lors de la réattribution.'); }
+    setBusy('');
+  };
 
   const handleBureauChange = (bureau) => {
     setPayBureau(bureau);
@@ -477,6 +514,88 @@ function ParcelQuickPanel({ parcel: initial, routeCurrency = 'CAD', routeId, onC
         </div>
       </div>
 
+      {/* ── Historique des modifications ── */}
+      <div style={sec}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: showHistory ? 10 : 0 }}>
+          <span style={secLabel}>Historique</span>
+          <button
+            onClick={() => { setShowHistory(!showHistory); if (!showHistory) loadHistory(); }}
+            style={{ ...btnGhost, padding: '4px 10px', fontSize: 11.5 }}
+          >
+            {showHistory ? 'Masquer' : 'Afficher'}
+          </button>
+        </div>
+        {showHistory && (
+          <div>
+            {trackingEvents === null ? (
+              <div style={{ fontSize: 12.5, color: 'var(--ink-400)' }}>Chargement…</div>
+            ) : trackingEvents.length === 0 ? (
+              <div style={{ fontSize: 12.5, color: 'var(--ink-400)' }}>Aucun événement enregistré.</div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {trackingEvents.map((ev, i) => (
+                  <div key={ev.id || i} style={{ display: 'flex', gap: 10, fontSize: 12, borderLeft: '2px solid var(--border-soft)', paddingLeft: 10, paddingBottom: 6 }}>
+                    <div style={{ flex: 1 }}>
+                      <span className="badge badge--neutral" style={{ fontSize: 10, verticalAlign: 'middle', marginRight: 6 }}>
+                        {PARCEL_STATUS[ev.status] || ev.status}
+                      </span>
+                      {ev.note && <span style={{ color: 'var(--ink-700)' }}>{ev.note}</span>}
+                      {ev.location && <span style={{ color: 'var(--ink-400)', marginLeft: 4 }}>· {ev.location}</span>}
+                    </div>
+                    <div style={{ color: 'var(--ink-400)', whiteSpace: 'nowrap', fontSize: 11 }}>
+                      {ev.createdBy?.name && <span style={{ marginRight: 4 }}>{ev.createdBy.name}</span>}
+                      {new Date(ev.createdAt).toLocaleDateString('fr-CA', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* ── Réattribution ── */}
+      <div style={sec}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+          <span style={secLabel}>Réattribuer à une autre cargaison</span>
+          <button
+            onClick={() => { setShowReassign(!showReassign); if (!showReassign) loadReassignCampaigns(); }}
+            style={{ ...btnGhost, padding: '4px 10px', fontSize: 11.5 }}
+          >
+            {showReassign ? 'Annuler' : 'Changer'}
+          </button>
+        </div>
+        {showReassign && (
+          <div style={{ display: 'grid', gap: 8 }}>
+            {reassignCampaigns === null ? (
+              <div style={{ fontSize: 12.5, color: 'var(--ink-400)' }}>Chargement…</div>
+            ) : reassignCampaigns.length === 0 ? (
+              <div style={{ fontSize: 12.5, color: 'var(--ink-400)' }}>Aucune autre cargaison disponible sur cette route.</div>
+            ) : (
+              <>
+                <select
+                  className="input"
+                  value={reassignTarget}
+                  onChange={e => setReassignTarget(e.target.value)}
+                >
+                  <option value="">— Choisir une cargaison —</option>
+                  {reassignCampaigns.map(c => (
+                    <option key={c.id} value={c.id}>{c.code} · {STEP_LABELS[c.status] || c.status}</option>
+                  ))}
+                </select>
+                <button
+                  disabled={!reassignTarget || busy === 'reassign'}
+                  onClick={submitReassign}
+                  style={{ ...btnBrand, opacity: (!reassignTarget || busy === 'reassign') ? .5 : 1 }}
+                >
+                  {busy === 'reassign' ? 'Réattribution…' : done.reassign ? '✓ Réattribué' : 'Confirmer la réattribution'}
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
       {err && (
         <div style={{ marginTop: 12, padding: '8px 12px', background: 'var(--bad-50)', borderRadius: 6, fontSize: 12.5, color: 'var(--bad-700)' }}>
           {err}
@@ -528,6 +647,8 @@ export default function CampaignDetailScreen({ id, onNav }) {
   const [routeAlertResult,   setRouteAlertResult]   = useState(null);
   const [routeAlertScope,    setRouteAlertScope]    = useState('route'); // 'route' | 'all'
   const [parcelTab,          setParcelTab]          = useState('active'); // 'active' | 'cancelled'
+  const [parcelStatusFilter, setParcelStatusFilter] = useState(null); // null = all
+  const [showCsvImport,      setShowCsvImport]      = useState(false);
   const [deletingParcelId,   setDeletingParcelId]   = useState(null);
   const [deleteParcelErr,    setDeleteParcelErr]    = useState('');
   const [quickParcel,        setQuickParcel]        = useState(null);
@@ -595,15 +716,20 @@ export default function CampaignDetailScreen({ id, onNav }) {
   const cancelledParcels = allParcels.filter(p => p.status === 'ann');
   const shownParcels   = parcelTab === 'cancelled' ? cancelledParcels : parcels;
 
-  const filteredParcels = parcelSearch.trim()
-    ? shownParcels.filter(p => {
-        const q = parcelSearch.toLowerCase();
-        return (p.trackingCode || '').toLowerCase().includes(q)
-          || (p.client?.name || '').toLowerCase().includes(q)
-          || (p.client?.phone || '').includes(q)
-          || (p.recipName || '').toLowerCase().includes(q);
-      })
-    : shownParcels;
+  const filteredParcels = (() => {
+    let result = shownParcels;
+    if (parcelStatusFilter) result = result.filter(p => p.status === parcelStatusFilter);
+    if (parcelSearch.trim()) {
+      const q = parcelSearch.toLowerCase();
+      result = result.filter(p =>
+        (p.trackingCode || '').toLowerCase().includes(q)
+        || (p.client?.name || '').toLowerCase().includes(q)
+        || (p.client?.phone || '').includes(q)
+        || (p.recipName || '').toLowerCase().includes(q)
+      );
+    }
+    return result;
+  })();
 
   // Group partner parcels: multi-parcel partners → accordion groups (top), 1-parcel partners → single row with badge
   const parcelDisplayItems = (() => {
@@ -638,6 +764,10 @@ export default function CampaignDetailScreen({ id, onNav }) {
   });
 
   const totalWeight = parcels.reduce((s, p) => s + (p.weightKg || 0), 0);
+  const capacityPct = campaign.capacityKg > 0 ? totalWeight / campaign.capacityKg : null;
+  const capacityOver = campaign.capacityKg != null && totalWeight > campaign.capacityKg;
+  const allParcelsDelivered = parcels.length > 0 && parcels.every(p => p.status === 'ok' || p.status === 'liv');
+  const parcelsWithoutWeight = parcels.filter(p => !p.weightKg);
   const invoiced = parcels.reduce((s, p) => {
     const adj = p.adjustmentStatus, conf = p.confirmedPriceXaf;
     // Use confirmedPriceXaf whenever an adjustment exists (pending, paid, or discount)
@@ -732,6 +862,12 @@ export default function CampaignDetailScreen({ id, onNav }) {
     }
     setShowConfirmModal(nextStep);
   }
+
+  // Build a status → count map for the status filter pill list
+  const statusCountMap = parcels.reduce((acc, p) => {
+    acc[p.status] = (acc[p.status] || 0) + 1;
+    return acc;
+  }, {});
 
   const route = campaign.route || {};
   const depDate = campaign.departureDate ? new Date(campaign.departureDate).toLocaleDateString('fr-CA') : '—';
@@ -866,7 +1002,7 @@ export default function CampaignDetailScreen({ id, onNav }) {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', background: 'white', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden', marginBottom: rateToCAD ? 0 : 16, borderBottomLeftRadius: rateToCAD ? 0 : 12, borderBottomRightRadius: rateToCAD ? 0 : 12 }}>
               {[
                 { l: t.campaigns.kpi.parcels,             v: parcels.length,                   u: '' },
-                { l: 'Poids total',                        v: totalWeight.toLocaleString('fr'),  u: 'kg' },
+                { l: 'Poids total', v: totalWeight.toLocaleString('fr'), u: 'kg', col: capacityOver ? 'var(--bad-600)' : undefined, sub: campaign.capacityKg != null ? `/ ${campaign.capacityKg} kg capacité${capacityOver ? ' ⚠ dépassé' : ''}` : null },
                 { l: 'Facturé',                            v: fmtC(invoiced),     u: '', sub: rateToCAD ? fmtOrig(invoiced) : null },
                 { l: 'Perçu',                              v: fmtC(collected),    u: '', col: 'var(--ok-600)', sub: rateToCAD ? fmtOrig(collected) : null },
                 { l: 'Reste à percevoir',                  v: fmtC(outstanding),  u: '', col: outstanding > 0 ? 'var(--bad-600)' : 'var(--ok-600)', sub: rateToCAD ? fmtOrig(outstanding) : null },
@@ -977,6 +1113,7 @@ export default function CampaignDetailScreen({ id, onNav }) {
         <DepartureNoteModal
           targetStep={showDepartureModal}
           advancing={advancing}
+          missingWeightCount={showDepartureModal.id === 'exp' ? parcelsWithoutWeight.length : 0}
           onClose={() => setShowDepartureModal(null)}
           onConfirm={(note) => {
             setShowDepartureModal(null);
@@ -988,6 +1125,15 @@ export default function CampaignDetailScreen({ id, onNav }) {
       {/* ── Customs invoice modal ── */}
       {showCustomsInvoice && (
         <CustomsInvoiceModal campaign={campaign} onClose={() => setShowCustomsInvoice(false)} />
+      )}
+
+      {/* ── CSV import modal ── */}
+      {showCsvImport && (
+        <CsvImportModal
+          campaignId={id}
+          onClose={() => setShowCsvImport(false)}
+          onDone={() => { setShowCsvImport(false); reload(); }}
+        />
       )}
 
       {/* ── Broadcast modal ── */}
@@ -1205,11 +1351,25 @@ export default function CampaignDetailScreen({ id, onNav }) {
         {/* ══ ONGLET COLIS ══ */}
         {mainTab === 'colis' && (
           <>
+            {/* Banner : tous les colis livrés → suggérer clôture */}
+            {allParcelsDelivered && campaign.status !== 'ok' && (
+              <div style={{ padding: '10px 16px', background: 'var(--ok-50)', borderBottom: '1px solid var(--ok-200)', display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--ok-800)' }}>
+                <span style={{ fontSize: 16 }}>🎉</span>
+                <span style={{ flex: 1 }}>Tous les colis sont livrés. Vous pouvez <strong>clôturer la cargaison</strong> pour l&apos;archiver.</span>
+                {nextStep?.id === 'ok' && (
+                  <button className="btn btn--sm" style={{ background: 'var(--ok-600)', color: 'white', border: 'none', fontWeight: 700 }} onClick={handleAdvance}>
+                    Clôturer →
+                  </button>
+                )}
+              </div>
+            )}
+
             {/* Barre d'outils : filtre pills + search + nouveau */}
             <div style={{
               display: 'flex', alignItems: 'center', gap: 10,
               padding: '10px 16px', borderBottom: '1px solid var(--border-soft)',
               background: 'var(--bg-soft)',
+              flexWrap: 'wrap',
             }}>
               {/* Segment control Actifs / Annulés */}
               <div style={{ display: 'flex', background: 'var(--border)', borderRadius: 8, padding: 3, gap: 2 }}>
@@ -1219,7 +1379,7 @@ export default function CampaignDetailScreen({ id, onNav }) {
                 ].map(seg => (
                   <button
                     key={seg.key}
-                    onClick={() => { setParcelTab(seg.key); setDeletingParcelId(null); setDeleteParcelErr(''); setParcelSearch(''); }}
+                    onClick={() => { setParcelTab(seg.key); setDeletingParcelId(null); setDeleteParcelErr(''); setParcelSearch(''); setParcelStatusFilter(null); }}
                     style={{
                       padding: '5px 12px', borderRadius: 6, border: 'none', fontSize: 12.5, fontWeight: 600,
                       cursor: 'pointer', transition: 'all .15s', display: 'flex', alignItems: 'center', gap: 5,
@@ -1243,6 +1403,40 @@ export default function CampaignDetailScreen({ id, onNav }) {
                   </button>
                 ))}
               </div>
+
+              {/* Filtre par statut — affiché seulement pour l'onglet Actifs */}
+              {parcelTab === 'active' && Object.keys(statusCountMap).length > 1 && (
+                <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                  <button
+                    onClick={() => setParcelStatusFilter(null)}
+                    style={{
+                      padding: '4px 10px', borderRadius: 20, border: '1px solid var(--border)', fontSize: 11.5, fontWeight: 600,
+                      cursor: 'pointer', transition: 'all .15s',
+                      background: parcelStatusFilter === null ? 'var(--brand-600)' : 'white',
+                      color: parcelStatusFilter === null ? 'white' : 'var(--ink-500)',
+                    }}
+                  >
+                    Tous
+                  </button>
+                  {Object.entries(statusCountMap)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([st, cnt]) => (
+                      <button
+                        key={st}
+                        onClick={() => setParcelStatusFilter(parcelStatusFilter === st ? null : st)}
+                        style={{
+                          padding: '4px 10px', borderRadius: 20, border: '1px solid var(--border)', fontSize: 11.5, fontWeight: 600,
+                          cursor: 'pointer', transition: 'all .15s',
+                          background: parcelStatusFilter === st ? 'var(--brand-600)' : 'white',
+                          color: parcelStatusFilter === st ? 'white' : 'var(--ink-500)',
+                        }}
+                      >
+                        {PARCEL_STATUS[st] || st} <span style={{ opacity: .7 }}>{cnt}</span>
+                      </button>
+                    ))
+                  }
+                </div>
+              )}
 
               <div style={{ flex: 1 }} />
 
@@ -1275,9 +1469,14 @@ export default function CampaignDetailScreen({ id, onNav }) {
               </div>
 
               {campaign.status === 'enr' && parcelTab === 'active' && (
-                <button className="btn btn--brand btn--sm" onClick={() => onNav('/parcels/new?campaign=' + id)}>
-                  <I.Plus />{t.parcels.new}
-                </button>
+                <>
+                  <button className="btn btn--ghost btn--sm" onClick={() => setShowCsvImport(true)}>
+                    📥 Importer CSV
+                  </button>
+                  <button className="btn btn--brand btn--sm" onClick={() => onNav('/parcels/new?campaign=' + id)}>
+                    <I.Plus />{t.parcels.new}
+                  </button>
+                </>
               )}
             </div>
 
@@ -1534,11 +1733,18 @@ export default function CampaignDetailScreen({ id, onNav }) {
             </table>
           )}
 
-          <div style={{ padding: '10px 16px 12px', fontSize: 12, color: 'var(--ink-400)' }}>
-            {parcelSearch
-              ? `${filteredParcels.length} résultat${filteredParcels.length > 1 ? 's' : ''} sur ${parcels.length} colis`
-              : `${parcels.length} colis actifs · Capacité ${campaign.capacityKg != null ? campaign.capacityKg + ' kg' : '—'}`
-            }
+          <div style={{ padding: '10px 16px 12px', fontSize: 12, color: 'var(--ink-400)', display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span>
+              {(parcelSearch || parcelStatusFilter)
+                ? `${filteredParcels.length} résultat${filteredParcels.length > 1 ? 's' : ''} sur ${parcels.length} colis`
+                : `${parcels.length} colis actifs`
+              }
+            </span>
+            {campaign.capacityKg != null && (
+              <span style={{ color: capacityOver ? 'var(--bad-600)' : 'var(--ink-400)', fontWeight: capacityOver ? 700 : 400 }}>
+                · {totalWeight.toLocaleString('fr')} / {campaign.capacityKg} kg{capacityOver ? ' ⚠ Dépassement' : ''}
+              </span>
+            )}
           </div>
         </>
       )}
@@ -2413,7 +2619,7 @@ function ConfirmAdvanceModal({ campaign, targetStep, unpaidCount, advancing, onC
 }
 
 /* ── Departure note modal (transit steps) ── */
-function DepartureNoteModal({ targetStep, advancing, onClose, onConfirm }) {
+function DepartureNoteModal({ targetStep, advancing, onClose, onConfirm, missingWeightCount = 0 }) {
   const t = useAdminT();
   const [note, setNote] = useState('');
   return (
@@ -2433,6 +2639,12 @@ function DepartureNoteModal({ targetStep, advancing, onClose, onConfirm }) {
       }
     >
       <div style={{ display: 'grid', gap: 14 }}>
+        {missingWeightCount > 0 && targetStep.id === 'exp' && (
+          <div style={{ padding: '10px 14px', background: 'var(--bad-50)', border: '1px solid var(--bad-200)', borderRadius: 8, fontSize: 13, color: 'var(--bad-700)', display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+            <span>⚠️</span>
+            <span><strong>{missingWeightCount} colis</strong> n&apos;ont pas de poids confirmé. Les prix ne peuvent pas être calculés automatiquement.</span>
+          </div>
+        )}
         <p style={{ margin: 0, fontSize: 13.5, color: 'var(--ink-700)' }}>
           {/* TODO: i18n — departure confirmation message has no translation key */}
           Tous les colis reçus seront automatiquement passés en transit.
@@ -2450,6 +2662,156 @@ function DepartureNoteModal({ targetStep, advancing, onClose, onConfirm }) {
           />
         </div>
       </div>
+    </Modal>
+  );
+}
+
+// CSV columns: Téléphone*,Nom client,Description,Poids(kg),Prix(XAF),Notes
+const CSV_TEMPLATE_HEADER = 'Téléphone,Nom client,Description,Poids(kg),Prix(XAF),Notes';
+const CSV_EXAMPLE = `${CSV_TEMPLATE_HEADER}
++237690000001,Jean Dupont,Carton vêtements,5,25000,Fragile
++237690000002,Marie Doe,Électronique,2,,`;
+
+function parseCsvRows(text) {
+  const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').filter(l => l.trim());
+  if (lines.length < 2) return [];
+  return lines.slice(1).map(line => {
+    const [clientPhone = '', clientName = '', description = '', weightKg = '', priceXaf = '', notes = ''] =
+      line.split(',').map(c => c.trim().replace(/^"|"$/g, ''));
+    return {
+      clientPhone, clientName: clientName || undefined,
+      description: description || undefined,
+      weightKg: weightKg ? Number(weightKg) : undefined,
+      priceXaf: priceXaf ? Number(priceXaf) : undefined,
+      notes: notes || undefined,
+    };
+  }).filter(r => r.clientPhone);
+}
+
+function CsvImportModal({ campaignId, onClose, onDone }) {
+  const [step,   setStep]   = useState('upload'); // 'upload' | 'preview' | 'result'
+  const [rows,   setRows]   = useState([]);
+  const [busy,   setBusy]   = useState(false);
+  const [result, setResult] = useState(null);
+  const [err,    setErr]    = useState('');
+
+  const handleFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const parsed = parseCsvRows(ev.target.result);
+      if (parsed.length === 0) { setErr("Fichier vide ou format invalide. Vérifiez l'en-tête."); return; }
+      setRows(parsed); setErr(''); setStep('preview');
+    };
+    reader.readAsText(file, 'UTF-8');
+  };
+
+  const submit = async () => {
+    setBusy(true); setErr('');
+    try {
+      const r = await fetch('/api/parcels/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ campaignId, rows }),
+      });
+      const json = await r.json();
+      if (!r.ok) throw new Error(json.error || 'Erreur');
+      setResult(json); setStep('result');
+    } catch (e) { setErr(e.message || 'Erreur réseau'); }
+    setBusy(false);
+  };
+
+  const downloadTemplate = () => {
+    const blob = new Blob([CSV_EXAMPLE], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'modele-import-colis.csv';
+    a.click(); URL.revokeObjectURL(url);
+  };
+
+  const footer = (
+    <>
+      {step === 'upload' && <button className="btn btn--ghost" onClick={onClose}>Annuler</button>}
+      {step === 'preview' && (
+        <>
+          <button className="btn btn--ghost" onClick={() => setStep('upload')} disabled={busy}>Retour</button>
+          <button className="btn btn--brand" onClick={submit} disabled={busy}>
+            {busy ? 'Import en cours…' : `Importer ${rows.length} colis`}
+          </button>
+        </>
+      )}
+      {step === 'result' && <button className="btn btn--brand" onClick={onDone}>Fermer</button>}
+    </>
+  );
+
+  return (
+    <Modal title="Importer des colis (CSV)" onClose={onClose} footer={footer}>
+      {step === 'upload' && (
+        <div style={{ display: 'grid', gap: 16 }}>
+          <div style={{ padding: '12px 14px', background: 'var(--info-50)', border: '1px solid var(--info-100)', borderRadius: 8, fontSize: 12.5, color: 'var(--info-700)' }}>
+            <strong>Format attendu :</strong> fichier CSV avec les colonnes dans cet ordre :<br />
+            <code style={{ fontSize: 11, background: 'var(--bg-soft)', padding: '2px 6px', borderRadius: 4, display: 'block', marginTop: 6, wordBreak: 'break-all' }}>
+              {CSV_TEMPLATE_HEADER}
+            </code>
+            <div style={{ marginTop: 8 }}>
+              <button className="btn btn--ghost btn--sm" onClick={downloadTemplate}>📥 Télécharger le modèle</button>
+            </div>
+          </div>
+          <div>
+            <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-600)', display: 'block', marginBottom: 6 }}>
+              Fichier CSV <span style={{ color: 'var(--bad-500)' }}>*</span>
+            </label>
+            <input type="file" accept=".csv,text/csv" onChange={handleFile} style={{ fontSize: 13 }} />
+          </div>
+          {err && <div style={{ padding: '8px 12px', background: 'var(--bad-50)', borderRadius: 6, fontSize: 12.5, color: 'var(--bad-700)' }}>{err}</div>}
+        </div>
+      )}
+
+      {step === 'preview' && (
+        <div style={{ display: 'grid', gap: 12 }}>
+          <div style={{ fontSize: 13, color: 'var(--ink-600)' }}>{rows.length} colis à importer. Vérifiez avant de confirmer.</div>
+          <div style={{ maxHeight: 300, overflowY: 'auto', border: '1px solid var(--border)', borderRadius: 8 }}>
+            <table className="tbl" style={{ borderRadius: 0 }}>
+              <thead>
+                <tr>
+                  <th>#</th><th>Téléphone</th><th>Nom</th><th>Description</th><th>Poids</th><th>Prix</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r, i) => (
+                  <tr key={i}>
+                    <td style={{ color: 'var(--ink-400)', fontSize: 11 }}>{i + 1}</td>
+                    <td style={{ fontFamily: 'var(--ff-mono)', fontSize: 12 }}>{r.clientPhone}</td>
+                    <td>{r.clientName || <span style={{ color: 'var(--ink-300)' }}>—</span>}</td>
+                    <td>{r.description || <span style={{ color: 'var(--ink-300)' }}>—</span>}</td>
+                    <td>{r.weightKg != null ? r.weightKg + ' kg' : '—'}</td>
+                    <td>{r.priceXaf != null ? r.priceXaf.toLocaleString('fr') : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {err && <div style={{ padding: '8px 12px', background: 'var(--bad-50)', borderRadius: 6, fontSize: 12.5, color: 'var(--bad-700)' }}>{err}</div>}
+        </div>
+      )}
+
+      {step === 'result' && result && (
+        <div style={{ textAlign: 'center', padding: '8px 0 16px' }}>
+          <div style={{ fontSize: 36, marginBottom: 10 }}>{result.errors?.length === 0 ? '✅' : '⚠️'}</div>
+          <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 6, color: 'var(--ok-700)' }}>
+            {result.created} colis importé{result.created > 1 ? 's' : ''}
+          </div>
+          {result.errors?.length > 0 && (
+            <div style={{ marginTop: 10, textAlign: 'left', maxHeight: 160, overflowY: 'auto' }}>
+              {result.errors.map((e, i) => (
+                <div key={i} style={{ fontSize: 12.5, color: 'var(--bad-700)', padding: '4px 0', borderBottom: '1px solid var(--border-soft)' }}>
+                  Ligne {e.row} : {e.error}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </Modal>
   );
 }
