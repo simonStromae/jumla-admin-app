@@ -121,9 +121,19 @@ function ParcelQuickPanel({ parcel: initial, routeCurrency = 'CAD', routeId, onC
   const [payMethod,        setPayMethod]        = useState('interac');
   const [payRef,           setPayRef]           = useState('');
   const [payBureau,        setPayBureau]        = useState('');
+  const [trackingEvents,   setTrackingEvents]   = useState(null); // null = not loaded
+  const [showHistory,      setShowHistory]      = useState(false);
   const [showReassign,     setShowReassign]     = useState(false);
   const [reassignCampaigns,setReassignCampaigns]= useState(null); // null = not loaded yet
   const [reassignTarget,   setReassignTarget]   = useState('');
+
+  const loadHistory = async () => {
+    if (trackingEvents !== null) return;
+    try {
+      const data = await fetch(`/api/parcels/${parcel.id}`).then(r => r.json());
+      setTrackingEvents(Array.isArray(data.trackingEvents) ? data.trackingEvents : []);
+    } catch { setTrackingEvents([]); }
+  };
 
   const loadReassignCampaigns = async () => {
     if (reassignCampaigns !== null) return;
@@ -504,6 +514,46 @@ function ParcelQuickPanel({ parcel: initial, routeCurrency = 'CAD', routeId, onC
         </div>
       </div>
 
+      {/* ── Historique des modifications ── */}
+      <div style={sec}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: showHistory ? 10 : 0 }}>
+          <span style={secLabel}>Historique</span>
+          <button
+            onClick={() => { setShowHistory(!showHistory); if (!showHistory) loadHistory(); }}
+            style={{ ...btnGhost, padding: '4px 10px', fontSize: 11.5 }}
+          >
+            {showHistory ? 'Masquer' : 'Afficher'}
+          </button>
+        </div>
+        {showHistory && (
+          <div>
+            {trackingEvents === null ? (
+              <div style={{ fontSize: 12.5, color: 'var(--ink-400)' }}>Chargement…</div>
+            ) : trackingEvents.length === 0 ? (
+              <div style={{ fontSize: 12.5, color: 'var(--ink-400)' }}>Aucun événement enregistré.</div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {trackingEvents.map((ev, i) => (
+                  <div key={ev.id || i} style={{ display: 'flex', gap: 10, fontSize: 12, borderLeft: '2px solid var(--border-soft)', paddingLeft: 10, paddingBottom: 6 }}>
+                    <div style={{ flex: 1 }}>
+                      <span className="badge badge--neutral" style={{ fontSize: 10, verticalAlign: 'middle', marginRight: 6 }}>
+                        {PARCEL_STATUS[ev.status] || ev.status}
+                      </span>
+                      {ev.note && <span style={{ color: 'var(--ink-700)' }}>{ev.note}</span>}
+                      {ev.location && <span style={{ color: 'var(--ink-400)', marginLeft: 4 }}>· {ev.location}</span>}
+                    </div>
+                    <div style={{ color: 'var(--ink-400)', whiteSpace: 'nowrap', fontSize: 11 }}>
+                      {ev.createdBy?.name && <span style={{ marginRight: 4 }}>{ev.createdBy.name}</span>}
+                      {new Date(ev.createdAt).toLocaleDateString('fr-CA', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
       {/* ── Réattribution ── */}
       <div style={sec}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
@@ -598,6 +648,7 @@ export default function CampaignDetailScreen({ id, onNav }) {
   const [routeAlertScope,    setRouteAlertScope]    = useState('route'); // 'route' | 'all'
   const [parcelTab,          setParcelTab]          = useState('active'); // 'active' | 'cancelled'
   const [parcelStatusFilter, setParcelStatusFilter] = useState(null); // null = all
+  const [showCsvImport,      setShowCsvImport]      = useState(false);
   const [deletingParcelId,   setDeletingParcelId]   = useState(null);
   const [deleteParcelErr,    setDeleteParcelErr]    = useState('');
   const [quickParcel,        setQuickParcel]        = useState(null);
@@ -1076,6 +1127,15 @@ export default function CampaignDetailScreen({ id, onNav }) {
         <CustomsInvoiceModal campaign={campaign} onClose={() => setShowCustomsInvoice(false)} />
       )}
 
+      {/* ── CSV import modal ── */}
+      {showCsvImport && (
+        <CsvImportModal
+          campaignId={id}
+          onClose={() => setShowCsvImport(false)}
+          onDone={() => { setShowCsvImport(false); reload(); }}
+        />
+      )}
+
       {/* ── Broadcast modal ── */}
       {showBroadcast && (
         <Modal title={/* TODO: i18n */ 'Notifier tous les clients'} onClose={() => { setShowBroadcast(false); setBroadcastResult(null); }}>
@@ -1409,9 +1469,14 @@ export default function CampaignDetailScreen({ id, onNav }) {
               </div>
 
               {campaign.status === 'enr' && parcelTab === 'active' && (
-                <button className="btn btn--brand btn--sm" onClick={() => onNav('/parcels/new?campaign=' + id)}>
-                  <I.Plus />{t.parcels.new}
-                </button>
+                <>
+                  <button className="btn btn--ghost btn--sm" onClick={() => setShowCsvImport(true)}>
+                    📥 Importer CSV
+                  </button>
+                  <button className="btn btn--brand btn--sm" onClick={() => onNav('/parcels/new?campaign=' + id)}>
+                    <I.Plus />{t.parcels.new}
+                  </button>
+                </>
               )}
             </div>
 
@@ -2597,6 +2662,156 @@ function DepartureNoteModal({ targetStep, advancing, onClose, onConfirm, missing
           />
         </div>
       </div>
+    </Modal>
+  );
+}
+
+// CSV columns: Téléphone*,Nom client,Description,Poids(kg),Prix(XAF),Notes
+const CSV_TEMPLATE_HEADER = 'Téléphone,Nom client,Description,Poids(kg),Prix(XAF),Notes';
+const CSV_EXAMPLE = `${CSV_TEMPLATE_HEADER}
++237690000001,Jean Dupont,Carton vêtements,5,25000,Fragile
++237690000002,Marie Doe,Électronique,2,,`;
+
+function parseCsvRows(text) {
+  const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').filter(l => l.trim());
+  if (lines.length < 2) return [];
+  return lines.slice(1).map(line => {
+    const [clientPhone = '', clientName = '', description = '', weightKg = '', priceXaf = '', notes = ''] =
+      line.split(',').map(c => c.trim().replace(/^"|"$/g, ''));
+    return {
+      clientPhone, clientName: clientName || undefined,
+      description: description || undefined,
+      weightKg: weightKg ? Number(weightKg) : undefined,
+      priceXaf: priceXaf ? Number(priceXaf) : undefined,
+      notes: notes || undefined,
+    };
+  }).filter(r => r.clientPhone);
+}
+
+function CsvImportModal({ campaignId, onClose, onDone }) {
+  const [step,   setStep]   = useState('upload'); // 'upload' | 'preview' | 'result'
+  const [rows,   setRows]   = useState([]);
+  const [busy,   setBusy]   = useState(false);
+  const [result, setResult] = useState(null);
+  const [err,    setErr]    = useState('');
+
+  const handleFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const parsed = parseCsvRows(ev.target.result);
+      if (parsed.length === 0) { setErr("Fichier vide ou format invalide. Vérifiez l'en-tête."); return; }
+      setRows(parsed); setErr(''); setStep('preview');
+    };
+    reader.readAsText(file, 'UTF-8');
+  };
+
+  const submit = async () => {
+    setBusy(true); setErr('');
+    try {
+      const r = await fetch('/api/parcels/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ campaignId, rows }),
+      });
+      const json = await r.json();
+      if (!r.ok) throw new Error(json.error || 'Erreur');
+      setResult(json); setStep('result');
+    } catch (e) { setErr(e.message || 'Erreur réseau'); }
+    setBusy(false);
+  };
+
+  const downloadTemplate = () => {
+    const blob = new Blob([CSV_EXAMPLE], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'modele-import-colis.csv';
+    a.click(); URL.revokeObjectURL(url);
+  };
+
+  const footer = (
+    <>
+      {step === 'upload' && <button className="btn btn--ghost" onClick={onClose}>Annuler</button>}
+      {step === 'preview' && (
+        <>
+          <button className="btn btn--ghost" onClick={() => setStep('upload')} disabled={busy}>Retour</button>
+          <button className="btn btn--brand" onClick={submit} disabled={busy}>
+            {busy ? 'Import en cours…' : `Importer ${rows.length} colis`}
+          </button>
+        </>
+      )}
+      {step === 'result' && <button className="btn btn--brand" onClick={onDone}>Fermer</button>}
+    </>
+  );
+
+  return (
+    <Modal title="Importer des colis (CSV)" onClose={onClose} footer={footer}>
+      {step === 'upload' && (
+        <div style={{ display: 'grid', gap: 16 }}>
+          <div style={{ padding: '12px 14px', background: 'var(--info-50)', border: '1px solid var(--info-100)', borderRadius: 8, fontSize: 12.5, color: 'var(--info-700)' }}>
+            <strong>Format attendu :</strong> fichier CSV avec les colonnes dans cet ordre :<br />
+            <code style={{ fontSize: 11, background: 'var(--bg-soft)', padding: '2px 6px', borderRadius: 4, display: 'block', marginTop: 6, wordBreak: 'break-all' }}>
+              {CSV_TEMPLATE_HEADER}
+            </code>
+            <div style={{ marginTop: 8 }}>
+              <button className="btn btn--ghost btn--sm" onClick={downloadTemplate}>📥 Télécharger le modèle</button>
+            </div>
+          </div>
+          <div>
+            <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-600)', display: 'block', marginBottom: 6 }}>
+              Fichier CSV <span style={{ color: 'var(--bad-500)' }}>*</span>
+            </label>
+            <input type="file" accept=".csv,text/csv" onChange={handleFile} style={{ fontSize: 13 }} />
+          </div>
+          {err && <div style={{ padding: '8px 12px', background: 'var(--bad-50)', borderRadius: 6, fontSize: 12.5, color: 'var(--bad-700)' }}>{err}</div>}
+        </div>
+      )}
+
+      {step === 'preview' && (
+        <div style={{ display: 'grid', gap: 12 }}>
+          <div style={{ fontSize: 13, color: 'var(--ink-600)' }}>{rows.length} colis à importer. Vérifiez avant de confirmer.</div>
+          <div style={{ maxHeight: 300, overflowY: 'auto', border: '1px solid var(--border)', borderRadius: 8 }}>
+            <table className="tbl" style={{ borderRadius: 0 }}>
+              <thead>
+                <tr>
+                  <th>#</th><th>Téléphone</th><th>Nom</th><th>Description</th><th>Poids</th><th>Prix</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r, i) => (
+                  <tr key={i}>
+                    <td style={{ color: 'var(--ink-400)', fontSize: 11 }}>{i + 1}</td>
+                    <td style={{ fontFamily: 'var(--ff-mono)', fontSize: 12 }}>{r.clientPhone}</td>
+                    <td>{r.clientName || <span style={{ color: 'var(--ink-300)' }}>—</span>}</td>
+                    <td>{r.description || <span style={{ color: 'var(--ink-300)' }}>—</span>}</td>
+                    <td>{r.weightKg != null ? r.weightKg + ' kg' : '—'}</td>
+                    <td>{r.priceXaf != null ? r.priceXaf.toLocaleString('fr') : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {err && <div style={{ padding: '8px 12px', background: 'var(--bad-50)', borderRadius: 6, fontSize: 12.5, color: 'var(--bad-700)' }}>{err}</div>}
+        </div>
+      )}
+
+      {step === 'result' && result && (
+        <div style={{ textAlign: 'center', padding: '8px 0 16px' }}>
+          <div style={{ fontSize: 36, marginBottom: 10 }}>{result.errors?.length === 0 ? '✅' : '⚠️'}</div>
+          <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 6, color: 'var(--ok-700)' }}>
+            {result.created} colis importé{result.created > 1 ? 's' : ''}
+          </div>
+          {result.errors?.length > 0 && (
+            <div style={{ marginTop: 10, textAlign: 'left', maxHeight: 160, overflowY: 'auto' }}>
+              {result.errors.map((e, i) => (
+                <div key={i} style={{ fontSize: 12.5, color: 'var(--bad-700)', padding: '4px 0', borderBottom: '1px solid var(--border-soft)' }}>
+                  Ligne {e.row} : {e.error}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </Modal>
   );
 }
