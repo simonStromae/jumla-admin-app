@@ -27,15 +27,15 @@ const STEP_ICONS  = Object.fromEntries(STEPS.map(s => [s.id, s.icon]));
 
 // TODO: i18n — step effect descriptions are not covered by translation keys
 const STEP_EFFECTS = {
-  exp: 'Tous les colis reçus/préparés seront automatiquement passés à "Expédié" (EXP).',
-  tra: 'Nouvelle escale enregistrée. La note de transit sera mise à jour.',
-  apd: 'La cargaison est arrivée au pays de destination.',
-  dou: 'La cargaison est présentée aux douanes.',
-  ins: 'La cargaison est en inspection douanière.',
-  ret: 'La cargaison est retenue par les douanes.',
-  lib: 'La cargaison a été libérée par les douanes.',
-  ard: 'Tous les colis en route (EXP, TRA, APD) seront passés à "Arrivé entrepôt destination" (ARD).',
-  pdl: 'La cargaison est prête pour la livraison ou le retrait.',
+  exp: 'Tous les colis en ENR/REC/PRE seront automatiquement passés à "Expédié" (EXP).',
+  tra: 'Tous les colis en ENR/REC/PRE/EXP seront passés à "En transit" (TRA).',
+  apd: 'Tous les colis en ENR→TRA seront passés à "Arrivé pays dest." (APD).',
+  dou: 'Tous les colis en ENR→APD seront passés à "Aux douanes" (DOU).',
+  ins: 'Tous les colis en ENR→DOU seront passés à "En inspection" (INS).',
+  ret: 'Tous les colis en ENR→INS seront passés à "Retenu" (RET).',
+  lib: 'Tous les colis en ENR→RET seront passés à "Libéré" (LIB).',
+  ard: 'Tous les colis en ENR→LIB seront passés à "Arrivé entrepôt destination" (ARD).',
+  pdl: 'Tous les colis en ENR→ARD/VER seront passés à "Prêt pour livraison" (PDL).',
   ok:  'La cargaison sera définitivement clôturée. Cette action est irréversible.',
 };
 
