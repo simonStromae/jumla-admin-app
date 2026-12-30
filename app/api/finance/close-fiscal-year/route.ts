@@ -102,14 +102,8 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  // 2. Mark pending payments as written_off
-  const writtenOffIds = pendingPayments.map(p => p.id);
-  if (writtenOffIds.length > 0) {
-    await prisma.payment.updateMany({
-      where: { id: { in: writtenOffIds } },
-      data: { status: 'written_off', paidAt: new Date() },
-    });
-  }
+  // 2. Leave pending payments as-is — they carry forward as debts on the new year
+  const pendingIds = pendingPayments.map(p => p.id);
 
   // 3. Mark fiscal year as closed
   await prisma.setting.upsert({
@@ -130,8 +124,8 @@ export async function POST(req: NextRequest) {
   writeAudit({
     actorName,
     action: 'fy.close',
-    targetName: `Clôture ${fy}–${fy + 1} (${writtenOffIds.length} paiement(s) soldé(s))`,
-    meta: { fiscalYear: fy, writtenOff: writtenOffIds.length },
+    targetName: `Clôture ${fy}–${fy + 1} (${pendingIds.length} paiement(s) reporté(s) comme dettes)`,
+    meta: { fiscalYear: fy, carriedOver: pendingIds.length },
   });
 
   return NextResponse.json({
@@ -139,7 +133,7 @@ export async function POST(req: NextRequest) {
     fiscalYear: fy,
     label: `${fy}–${fy + 1}`,
     campaignCount: campaignIds.length,
-    writtenOff: writtenOffIds.length,
+    carriedOver: pendingIds.length,
     nextActiveFy: nextFy,
   });
 }

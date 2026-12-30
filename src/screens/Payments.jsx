@@ -1295,6 +1295,12 @@ function InvoicesTab({ onReload, onNav }) {
   const [history, setHistory]             = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
 
+  // Bulk force-settle
+  const [bulkSelected, setBulkSelected]     = useState(new Set());
+  const [bulkConfirm, setBulkConfirm]       = useState(false);
+  const [bulkSettling, setBulkSettling]     = useState(false);
+  const [bulkMsg, setBulkMsg]               = useState('');
+
   const loadPayments = () => {
     setLoading(true);
     fetch('/api/payments').then(r => r.json()).then(d => {
@@ -1323,6 +1329,31 @@ function InvoicesTab({ onReload, onNav }) {
   const [filterFy, setFilterFy] = useState('');
 
   const isEnCours = p => p.status === 'pending' || p.status === 'unpaid' || p.status === 'partial';
+
+  const toggleBulk = (id) => setBulkSelected(prev => {
+    const next = new Set(prev);
+    next.has(id) ? next.delete(id) : next.add(id);
+    return next;
+  });
+
+  const submitBulkSettle = async () => {
+    setBulkSettling(true);
+    const res = await fetch('/api/payments/bulk-settle', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids: [...bulkSelected] }),
+    });
+    setBulkSettling(false);
+    setBulkConfirm(false);
+    if (res.ok) {
+      const d = await res.json();
+      setBulkSelected(new Set());
+      setBulkMsg(`${d.settled} facture(s) soldée(s).`);
+      loadPayments();
+      onReload?.();
+      setTimeout(() => setBulkMsg(''), 4000);
+    }
+  };
 
   // Unique fiscal years from payments
   const fyList = [...new Set(payments.map(p => p.fiscalYear).filter(Boolean))].sort((a, b) => b - a);
@@ -1426,6 +1457,7 @@ function InvoicesTab({ onReload, onNav }) {
               const meta = h.meta ?? {};
               const actionLabel = h.action === 'payment.revert' ? 'Remis en attente'
                 : h.action === 'payment.cancel' ? 'Annule'
+                : h.action === 'payment.force_settle' ? 'Soldé (solde forcé)'
                 : h.action === 'payment.status' ? 'Statut change'
                 : h.action;
               const dateStr = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(h.createdAt));
@@ -1453,10 +1485,50 @@ function InvoicesTab({ onReload, onNav }) {
         </Modal>
       )}
 
+      {/* Bulk force-settle confirmation modal */}
+      {bulkConfirm && (() => {
+        const sel = filtered.filter(p => bulkSelected.has(p.id) && isEnCours(p));
+        const total = sel.reduce((s, p) => s + (p.invoiced ?? p.due ?? 0), 0);
+        return (
+          <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 9000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+            <div style={{ background: 'var(--white)', borderRadius: 14, padding: 28, maxWidth: 420, width: '100%', boxShadow: '0 20px 60px rgba(0,0,0,0.25)' }}>
+              <div style={{ fontSize: 17, fontWeight: 800, color: 'var(--ink-900)', marginBottom: 10 }}>
+                Solder {sel.length} facture(s) ?
+              </div>
+              <p style={{ fontSize: 13, color: 'var(--ink-600)', lineHeight: 1.6, margin: '0 0 14px' }}>
+                Ces factures seront marquées <strong>Payées</strong> et compteront comme revenus encaissés dans Finance.
+              </p>
+              <div style={{ padding: '10px 14px', borderRadius: 8, background: 'var(--ink-50)', fontSize: 13, marginBottom: 16 }}>
+                <div><strong>{sel.length}</strong> facture(s) — total facturé <strong>{total.toLocaleString('fr-CA')} CAD</strong></div>
+              </div>
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                <button className="btn btn--ghost" onClick={() => setBulkConfirm(false)} disabled={bulkSettling}>Annuler</button>
+                <button className="btn btn--brand" disabled={bulkSettling} onClick={submitBulkSettle}>
+                  {bulkSettling ? 'En cours…' : `Solder ${sel.length} facture(s)`}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Bulk action bar */}
+      {bulkSelected.size > 0 && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px', background: 'var(--brand-50, #eff8ff)', borderBottom: '1px solid var(--brand-200, #bfdbfe)', fontSize: 13 }}>
+          <span style={{ fontWeight: 600, color: 'var(--brand-700)' }}>{bulkSelected.size} facture(s) sélectionnée(s)</span>
+          <button className="btn btn--brand btn--sm" onClick={() => setBulkConfirm(true)}>
+            <I.Wallet style={{ width: 13, height: 13 }} /> Solder la sélection
+          </button>
+          <button className="btn btn--ghost btn--sm" onClick={() => setBulkSelected(new Set())}>Désélectionner tout</button>
+          {bulkMsg && <span style={{ color: 'var(--ok-600)', fontWeight: 600 }}>{bulkMsg}</span>}
+        </div>
+      )}
+
       <table className="tbl" style={{ borderTopLeftRadius: 0, borderTopRightRadius: 0 }}>
         <thead>
           <tr>
-            <th style={{ borderRadius: 0 }}>{t.common.date}</th>
+            <th style={{ borderRadius: 0, width: 36 }}></th>
+            <th>{t.common.date}</th>
             <th>{t.payments.table.client}</th>
             <th>{/* TODO: i18n — no "Cargaison" key in t.payments.table */}Cargaison</th>
             <th>{/* TODO: i18n — no "Colis" key in t.payments.table */}Colis</th>
@@ -1469,6 +1541,7 @@ function InvoicesTab({ onReload, onNav }) {
         <tbody>
           {loading && [1,2,3,4,5].map(i => (
             <tr key={i}>
+              <td></td>
               <td><Skel w={72} h={12} /></td>
               <td><Skel w={100} h={13} style={{ marginBottom: 4 }} /><Skel w={80} h={10} /></td>
               <td><Skel w={64} h={13} /></td>
@@ -1480,7 +1553,7 @@ function InvoicesTab({ onReload, onNav }) {
             </tr>
           ))}
           {!loading && filtered.length === 0 && (
-            <tr><td colSpan={8} style={{ textAlign: 'center', padding: 40, color: 'var(--ink-400)', fontSize: 13 }}>Aucun paiement</td></tr>
+            <tr><td colSpan={9} style={{ textAlign: 'center', padding: 40, color: 'var(--ink-400)', fontSize: 13 }}>Aucun paiement</td></tr>
           )}
           {!loading && filtered.flatMap(p => {
             const s = PAY_STATUS[p.status] ?? { label: p.status, cls: 'neutral' };
@@ -1491,9 +1564,17 @@ function InvoicesTab({ onReload, onNav }) {
               ? Math.max(0, p.confirmedPriceXaf - (p.priceXaf ?? p.amount ?? 0))
               : 0;
             const hasChildRow = suppAmt > 0 || suppAmtPaid > 0;
+            const canSelect = isEnCours(p);
 
             const mainRow = (
-              <tr key={p.id} style={{ borderBottom: hasChildRow ? 'none' : undefined }}>
+              <tr key={p.id} style={{ borderBottom: hasChildRow ? 'none' : undefined, background: bulkSelected.has(p.id) ? 'var(--brand-25, #f8fbff)' : undefined }}>
+                <td style={{ width: 36, textAlign: 'center' }}>
+                  {canSelect && (
+                    <input type="checkbox" checked={bulkSelected.has(p.id)}
+                      onChange={() => toggleBulk(p.id)}
+                      style={{ cursor: 'pointer', accentColor: 'var(--brand-600)' }} />
+                  )}
+                </td>
                 <td className="mono" style={{ fontSize: 12, color: 'var(--ink-500)' }}>{p.date}</td>
                 <td>
                   <div style={{ fontWeight: 600 }}>{p.recipName}</div>
