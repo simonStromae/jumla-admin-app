@@ -36,14 +36,15 @@ function useBureaux() {
 }
 
 const PAY_STATUS = {
-  completed: { label: 'Payé',       cls: 'ok'      }, // → t.paymentStatus.completed
-  paid:      { label: 'Payé',       cls: 'ok'      }, // → t.paymentStatus.completed
-  pending:   { label: 'En cours',   cls: 'warn'    }, // → t.paymentStatus.pending
-  partial:   { label: 'Partiel',    cls: 'warn'    }, // TODO: i18n — no translation key
-  unpaid:    { label: 'En cours',   cls: 'warn'    }, // → same as pending
-  failed:    { label: 'Échoué',     cls: 'bad'     }, // TODO: i18n — no translation key
-  refunded:  { label: 'Remboursé',  cls: 'neutral' }, // TODO: i18n — no translation key
-  cancelled: { label: 'Annulé',     cls: 'neutral' },
+  completed:    { label: 'Payé',              cls: 'ok'      },
+  paid:         { label: 'Payé',              cls: 'ok'      },
+  pending:      { label: 'En cours',          cls: 'warn'    },
+  partial:      { label: 'Partiel',           cls: 'warn'    },
+  unpaid:       { label: 'En cours',          cls: 'warn'    },
+  failed:       { label: 'Échoué',            cls: 'bad'     },
+  refunded:     { label: 'Remboursé',         cls: 'neutral' },
+  cancelled:    { label: 'Annulé',            cls: 'neutral' },
+  written_off:  { label: 'Soldé (clôture)',   cls: 'neutral' },
 };
 
 /* ─── Record Payment Modal ───────────────────────────────── */
@@ -1312,18 +1313,26 @@ function InvoicesTab({ onReload, onNav }) {
     }
   };
 
+  const [filterFy, setFilterFy] = useState('');
+
   const isEnCours = p => p.status === 'pending' || p.status === 'unpaid' || p.status === 'partial';
 
+  // Unique fiscal years from payments
+  const fyList = [...new Set(payments.map(p => p.fiscalYear).filter(Boolean))].sort((a, b) => b - a);
+
+  const basePayments = filterFy ? payments.filter(p => String(p.fiscalYear) === String(filterFy)) : payments;
+
   const tabs = [
-    { id: 'all',       l: 'Tous',     n: payments.filter(p => p.status !== 'cancelled').length },
-    { id: 'paid',      l: 'Payés',    n: payments.filter(p => p.status === 'paid').length,      cls: 'ok'      },
-    { id: 'encours',   l: 'En cours', n: payments.filter(isEnCours).length,                     cls: 'warn'    },
-    { id: 'partial',   l: 'Partiel',  n: payments.filter(p => p.status === 'partial').length,   cls: 'warn'    },
-    { id: 'cancelled', l: 'Annulés',  n: payments.filter(p => p.status === 'cancelled').length, cls: 'neutral' },
+    { id: 'all',          l: 'Tous',              n: basePayments.filter(p => p.status !== 'cancelled' && p.status !== 'written_off').length },
+    { id: 'paid',         l: 'Payés',             n: basePayments.filter(p => p.status === 'paid' || p.status === 'completed').length, cls: 'ok' },
+    { id: 'encours',      l: 'En cours',          n: basePayments.filter(isEnCours).length,                           cls: 'warn'    },
+    { id: 'partial',      l: 'Partiel',           n: basePayments.filter(p => p.status === 'partial').length,         cls: 'warn'    },
+    { id: 'written_off',  l: 'Soldés (clôture)',  n: basePayments.filter(p => p.status === 'written_off').length,     cls: 'neutral' },
+    { id: 'cancelled',    l: 'Annulés',           n: basePayments.filter(p => p.status === 'cancelled').length,       cls: 'neutral' },
   ];
 
-  const filtered = payments
-    .filter(p => tab === 'all' ? p.status !== 'cancelled' : (tab === 'encours' ? isEnCours(p) : p.status === tab))
+  const filtered = basePayments
+    .filter(p => tab === 'all' ? (p.status !== 'cancelled' && p.status !== 'written_off') : (tab === 'encours' ? isEnCours(p) : (tab === 'paid' ? (p.status === 'paid' || p.status === 'completed') : p.status === tab)))
     .filter(p => {
       if (!search) return true;
       const q = search.toLowerCase();
@@ -1341,6 +1350,12 @@ function InvoicesTab({ onReload, onNav }) {
           ))}
         </div>
         <div className="spacer" />
+        {fyList.length > 0 && (
+          <select className="select input--sm" value={filterFy} onChange={e => setFilterFy(e.target.value)} style={{ width: 160 }}>
+            <option value="">Toutes les années</option>
+            {fyList.map(fy => <option key={fy} value={fy}>{fy}–{fy + 1}</option>)}
+          </select>
+        )}
         <div style={{ position: 'relative' }}>
           <I.Search style={{ position: 'absolute', left: 10, top: 9, width: 14, height: 14, color: 'var(--ink-400)' }} />
           <input className="input input--sm" placeholder={'Rechercher un client, colis…'} style={{ width: 240, paddingLeft: 32 }}
@@ -1411,7 +1426,7 @@ function InvoicesTab({ onReload, onNav }) {
                   <div>
                     <span className="mono" style={{ fontWeight: 700 }}>{fmt(p.invoiced ?? p.due ?? 0, 'CAD')}</span>
                   </div>
-                  {p.status !== 'paid' && p.status !== 'cancelled' && (
+                  {p.status !== 'paid' && p.status !== 'completed' && p.status !== 'cancelled' && p.status !== 'written_off' && (
                     <div style={{ fontSize: 11, marginTop: 2 }}>
                       {(p.collected ?? 0) > 0
                         ? <><span style={{ color: 'var(--ok-600)', fontWeight: 600 }}>{(p.collected).toLocaleString('fr')} reçu</span>
@@ -1431,7 +1446,9 @@ function InvoicesTab({ onReload, onNav }) {
                     </button>
                     {p.status === 'cancelled' ? (
                       <span style={{ fontSize: 12, color: 'var(--ink-400)' }}>—</span>
-                    ) : p.status === 'paid' ? (
+                    ) : p.status === 'written_off' ? (
+                      <span style={{ fontSize: 12, color: 'var(--ink-400)' }}>Soldé à la clôture</span>
+                    ) : p.status === 'paid' || p.status === 'completed' ? (
                       <span style={{ fontSize: 12, color: 'var(--ok-600)' }}>✓ {t.paymentStatus.completed}</span>
                     ) : can('payments', 'validate') ? (
                       <>
@@ -1554,8 +1571,8 @@ export default function PaymentsScreen({ onNav }) {
     });
   }, []);
 
-  // KPIs — exclude cancelled payments from all calculations
-  const activePayments = payments.filter(p => p.status !== 'cancelled');
+  // KPIs — exclude cancelled and written_off payments from all calculations
+  const activePayments = payments.filter(p => p.status !== 'cancelled' && p.status !== 'written_off');
   const facture   = activePayments.reduce((s, p) => s + (p.invoiced ?? p.amount ?? 0), 0);
   const percu     = activePayments.reduce((s, p) => s + (p.collected ?? (p.status === 'paid' ? p.amount : 0)), 0);
   const impayes   = activePayments.reduce((s, p) => s + (p.remaining ?? (p.status !== 'paid' && p.status !== 'refunded' ? p.amount : 0)), 0);
