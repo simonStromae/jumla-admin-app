@@ -1227,6 +1227,7 @@ function SnapshotsTab() {
   const [closeDryRun,  setCloseDryRun]  = useState(null);
   const [closing,      setClosing]      = useState(false);
   const [closeMsg,     setCloseMsg]     = useState('');
+  const [closeTargetFy, setCloseTargetFy] = useState(null); // null = currentFY - 1
 
   const loadFiscalSettings = () =>
     fetch('/api/finance/fiscal-settings')
@@ -1291,7 +1292,7 @@ function SnapshotsTab() {
 
   const handleCloseClick = async () => {
     setCloseMsg('');
-    const fyToClose = currentFY - 1;
+    const fyToClose = closeTargetFy ?? currentFY - 1;
     const res = await fetch('/api/finance/close-fiscal-year', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ fiscalYear: fyToClose, dryRun: true }),
@@ -1479,12 +1480,27 @@ function SnapshotsTab() {
         </div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           {(archiveMsg || closeMsg) && <span style={{ fontSize: 13, color: 'var(--ink-500)' }}>{closeMsg || archiveMsg}</span>}
-          {!closedYears.includes(currentFY - 1) && (
-            <button onClick={handleCloseClick} disabled={archiving || closing}
-              style={{ background: 'var(--bad-500)', color: '#fff', border: 'none', borderRadius: 8, padding: '9px 18px', fontSize: 13, fontWeight: 700, cursor: (archiving || closing) ? 'not-allowed' : 'pointer', opacity: (archiving || closing) ? .6 : 1 }}>
-              Clôturer l'exercice {currentFY - 1}–{currentFY}
-            </button>
-          )}
+          {/* Year selector + close button: show years from currentFY down to currentFY-5 that aren't already closed */}
+          {(() => {
+            const availableYears = [];
+            for (let y = currentFY; y >= currentFY - 5; y--) {
+              if (!closedYears.includes(y)) availableYears.push(y);
+            }
+            const selectedFy = closeTargetFy ?? (availableYears[0] ?? currentFY - 1);
+            if (availableYears.length === 0) return null;
+            return (
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <select value={selectedFy} onChange={e => setCloseTargetFy(parseInt(e.target.value))}
+                  style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid var(--border)', fontSize: 13, background: 'var(--white)', cursor: 'pointer' }}>
+                  {availableYears.map(y => <option key={y} value={y}>{y}–{y + 1}{y === currentFY ? ' (en cours)' : ''}</option>)}
+                </select>
+                <button onClick={handleCloseClick} disabled={archiving || closing}
+                  style={{ background: 'var(--bad-500)', color: '#fff', border: 'none', borderRadius: 8, padding: '9px 18px', fontSize: 13, fontWeight: 700, cursor: (archiving || closing) ? 'not-allowed' : 'pointer', opacity: (archiving || closing) ? .6 : 1 }}>
+                  Clôturer cet exercice
+                </button>
+              </div>
+            );
+          })()}
           <button onClick={handleArchive} disabled={archiving}
             style={{ background: 'var(--white)', color: 'var(--ink-700)', border: '1px solid var(--border)', borderRadius: 8, padding: '9px 18px', fontSize: 13, fontWeight: 600, cursor: archiving ? 'not-allowed' : 'pointer', opacity: archiving ? .6 : 1 }}>
             {archiving ? 'Archivage…' : 'Archiver seulement'}
