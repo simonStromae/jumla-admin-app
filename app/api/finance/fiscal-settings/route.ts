@@ -13,20 +13,22 @@ export async function GET() {
   const { error } = await requireOnlyAdmin();
   if (error) return error;
 
-  const [modeRow, activeFyRow, snapshots, auditRows] = await Promise.all([
+  const [modeRow, activeFyRow, snapshots, auditRows, closedSettings] = await Promise.all([
     prisma.setting.findUnique({ where: { key: 'finance_fy_mode' } }),
     prisma.setting.findUnique({ where: { key: 'finance_active_fy' } }),
     prisma.fiscalSnapshot.findMany({ select: { fiscalYear: true }, orderBy: { fiscalYear: 'desc' } }),
     (prisma as any).$queryRawUnsafe(
-      `SELECT id, "actorName", action, "targetName", meta, "createdAt" FROM audit_logs WHERE action IN ('fy.mode','fy.active') ORDER BY "createdAt" DESC LIMIT 20`
+      `SELECT id, "actorName", action, "targetName", meta, "createdAt" FROM audit_logs WHERE action IN ('fy.mode','fy.active','fy.close') ORDER BY "createdAt" DESC LIMIT 20`
     ),
+    prisma.setting.findMany({ where: { key: { startsWith: 'finance_fy_closed_' } } }),
   ]);
 
   const currentFy = fiscalYearOf(new Date());
   const mode = (modeRow?.value ?? 'auto') as 'auto' | 'manual';
   const activeFy = activeFyRow ? parseInt(activeFyRow.value) : currentFy;
 
-  return NextResponse.json({ mode, activeFy, currentFy, snapshots, auditLog: auditRows });
+  const closedYears: number[] = closedSettings.map((s: { key: string }) => parseInt(s.key.replace('finance_fy_closed_', '')));
+  return NextResponse.json({ mode, activeFy, currentFy, snapshots, auditLog: auditRows, closedYears });
 }
 
 // PATCH /api/finance/fiscal-settings

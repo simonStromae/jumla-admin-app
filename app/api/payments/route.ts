@@ -1,14 +1,29 @@
 export const dynamic = 'force-dynamic';
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/src/lib/prisma';
 import { requirePermission } from '@/src/lib/api-auth';
 
-export async function GET() {
+function fiscalYearOf(date: Date): number {
+  return date.getMonth() >= 6 ? date.getFullYear() : date.getFullYear() - 1;
+}
+
+export async function GET(req: NextRequest) {
   const { error } = await requirePermission('payments');
   if (error) return error;
 
+  const { searchParams } = new URL(req.url);
+  const fyParam = searchParams.get('fy');
+  const fy = fyParam ? parseInt(fyParam) : null;
+
+  const fyFilter = fy !== null ? {
+    OR: [
+      { departureDate: { gte: new Date(`${fy}-07-01`), lt: new Date(`${fy + 1}-07-01`) } },
+      { arrivalDate:   { gte: new Date(`${fy}-07-01`), lt: new Date(`${fy + 1}-07-01`) } },
+    ],
+  } : undefined;
+
   const payments = await prisma.payment.findMany({
-    where:    { parcel: { deletedAt: null, status: { not: 'ann' } } },
+    where:    { parcel: { deletedAt: null, status: { not: 'ann' }, ...(fyFilter ? { campaign: fyFilter } : {}) } },
     orderBy:  { createdAt: 'desc' },
     include: {
       client: { select: { name: true, phone: true, email: true } },
@@ -18,7 +33,7 @@ export async function GET() {
           priceXaf:          true,
           confirmedPriceXaf: true,
           adjustmentStatus:  true,
-          campaign: { select: { code: true } },
+          campaign: { select: { code: true, departureDate: true, arrivalDate: true } },
         },
       },
     },
@@ -69,8 +84,12 @@ export async function GET() {
     // Total collected — capped at invoiced to avoid double-counting when priceXaf=null
     const collected = Math.min(allocated + suppPaid, invoiced);
 
-    // Remaining owed (cancelled payments don't count as outstanding)
-    const remaining = p.status === 'cancelled' ? 0 : Math.max(0, invoiced - collected);
+    // Remaining owed (cancelled and written_off payments don't count as outstanding)
+    const remaining = (p.status === 'cancelled' || p.status === 'written_off') ? 0 : Math.max(0, invoiced - collected);
+
+    // Fiscal year from campaign departure/arrival date
+    const refDate = p.parcel.campaign.departureDate ?? p.parcel.campaign.arrivalDate;
+    const paymentFy = refDate ? fiscalYearOf(new Date(refDate)) : null;
 
     return {
       id:               p.id,
@@ -79,6 +98,7 @@ export async function GET() {
       date:             new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(p.createdAt),
       recipName:        p.client.name,
       recipPhone:       p.client.phone ?? p.client.email,
+      fiscalYear:       paymentFy,
       campaign:         p.parcel.campaign.code,
       parcel:           p.parcel.trackingCode,
       priceXaf:         p.parcel.priceXaf,

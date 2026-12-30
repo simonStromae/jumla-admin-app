@@ -1212,6 +1212,7 @@ function SnapshotsTab() {
   const [activeFy,  setActiveFy]  = useState(currentFY);
   const [auditLog,  setAuditLog]  = useState([]);
   const [fsSnapshots, setFsSnapshots] = useState([]);
+  const [closedYears, setClosedYears] = useState([]);
   const [saving,    setSaving]    = useState(false);
 
   // Archived snapshots state
@@ -1221,6 +1222,13 @@ function SnapshotsTab() {
   const [archiving, setArchiving] = useState(false);
   const [archiveMsg, setArchiveMsg] = useState('');
 
+  // Close fiscal year state
+  const [closeConfirm, setCloseConfirm] = useState(false);
+  const [closeDryRun,  setCloseDryRun]  = useState(null);
+  const [closing,      setClosing]      = useState(false);
+  const [closeMsg,     setCloseMsg]     = useState('');
+  const [closeTargetFy, setCloseTargetFy] = useState(null); // null = currentFY - 1
+
   const loadFiscalSettings = () =>
     fetch('/api/finance/fiscal-settings')
       .then(r => r.json())
@@ -1229,6 +1237,7 @@ function SnapshotsTab() {
         setActiveFy(d.activeFy);
         setAuditLog(d.auditLog ?? []);
         setFsSnapshots(d.snapshots ?? []);
+        setClosedYears(d.closedYears ?? []);
       })
       .finally(() => setFsLoading(false));
 
@@ -1279,6 +1288,42 @@ function SnapshotsTab() {
       setArchiveMsg('Erreur lors de l\'archivage.');
     }
     setArchiving(false);
+  };
+
+  const handleCloseClick = async () => {
+    setCloseMsg('');
+    const fyToClose = closeTargetFy ?? currentFY - 1;
+    const res = await fetch('/api/finance/close-fiscal-year', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fiscalYear: fyToClose, dryRun: true }),
+    });
+    const d = await res.json();
+    setCloseDryRun(d);
+    setCloseConfirm(true);
+  };
+
+  const handleCloseConfirm = async () => {
+    if (!closeDryRun) return;
+    setClosing(true);
+    const res = await fetch('/api/finance/close-fiscal-year', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fiscalYear: closeDryRun.fiscalYear }),
+    });
+    const d = await res.json();
+    setCloseConfirm(false);
+    setCloseDryRun(null);
+    setClosing(false);
+    if (d.alreadyClosed) {
+      setCloseMsg(`L'exercice ${d.fiscalYear}–${d.fiscalYear + 1} est déjà clôturé.`);
+    } else if (d.ok) {
+      setCloseMsg(`Exercice ${d.label} clôturé — ${d.writtenOff} paiement(s) soldé(s). Exercice actif : ${d.nextActiveFy}–${d.nextActiveFy + 1}.`);
+      await loadFiscalSettings();
+      const updated = await fetch('/api/finance/snapshots').then(r => r.json());
+      setSnapshots(updated);
+      if (updated.length > 0) setSelected(updated[0].fiscalYear);
+    } else {
+      setCloseMsg('Erreur lors de la clôture.');
+    }
   };
 
   const pct2 = v => v !== null && v !== undefined ? fmt2(v) + ' %' : '—';
@@ -1385,8 +1430,8 @@ function SnapshotsTab() {
                   <td style={{ ...s.tdL, color: 'var(--ink-500)', fontSize: 12, whiteSpace: 'nowrap' }}>
                     {new Date(row.createdAt).toLocaleString('fr-CA', { timeZone: 'America/Toronto', dateStyle: 'short', timeStyle: 'medium' })}
                   </td>
-                  <td style={{ ...s.tdL, fontWeight: 600, color: 'var(--info-700)' }}>
-                    {row.action === 'fy.mode' ? 'Mode automatique' : row.action === 'fy.active' ? 'Exercice actif' : row.action}
+                  <td style={{ ...s.tdL, fontWeight: 600, color: row.action === 'fy.close' ? 'var(--bad-700)' : 'var(--info-700)' }}>
+                    {row.action === 'fy.mode' ? 'Mode automatique' : row.action === 'fy.active' ? 'Exercice actif' : row.action === 'fy.close' ? 'Clôture exercice' : row.action}
                   </td>
                   <td style={{ ...s.tdL, color: 'var(--info-600)' }}>{row.targetName ?? '—'}</td>
                 </tr>
@@ -1396,16 +1441,69 @@ function SnapshotsTab() {
         </div>
       )}
 
+      {/* Close confirmation modal */}
+      {closeConfirm && closeDryRun && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 9000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <div style={{ background: 'var(--white)', borderRadius: 14, padding: 28, maxWidth: 460, width: '100%', boxShadow: '0 20px 60px rgba(0,0,0,0.25)' }}>
+            <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--ink-900)', marginBottom: 8 }}>Clôturer l'exercice {closeDryRun.fiscalYear}–{closeDryRun.fiscalYear + 1} ?</div>
+            <div style={{ fontSize: 13, color: 'var(--ink-500)', lineHeight: 1.6, marginBottom: 16 }}>
+              Cette action est <strong>irréversible</strong>. Elle va :
+            </div>
+            <ul style={{ fontSize: 13, color: 'var(--ink-700)', lineHeight: 1.8, margin: '0 0 16px 0', paddingLeft: 20 }}>
+              <li>Archiver le snapshot financier de l'exercice {closeDryRun.fiscalYear}–{closeDryRun.fiscalYear + 1}</li>
+              <li>Solder <strong>{closeDryRun.pendingCount} paiement(s) impayé(s)</strong> ({closeDryRun.pendingTotal?.toLocaleString('fr-CA')} XAF) — marqués « Soldé (clôture) »</li>
+              <li>Passer l'exercice actif à {closeDryRun.fiscalYear + 1}–{closeDryRun.fiscalYear + 2}</li>
+            </ul>
+            {closeDryRun.pendingCount > 0 && (
+              <div style={{ padding: '10px 14px', borderRadius: 8, background: 'var(--bad-50)', borderLeft: '4px solid var(--bad-400)', fontSize: 12, color: 'var(--bad-700)', marginBottom: 16 }}>
+                Les paiements soldés ne comptent pas comme revenus encaissés dans Finance.
+              </div>
+            )}
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+              <button onClick={() => setCloseConfirm(false)} disabled={closing}
+                style={{ padding: '9px 18px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--white)', color: 'var(--ink-700)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+                Annuler
+              </button>
+              <button onClick={handleCloseConfirm} disabled={closing}
+                style={{ padding: '9px 18px', borderRadius: 8, border: 'none', background: 'var(--bad-500)', color: '#fff', fontSize: 13, fontWeight: 700, cursor: closing ? 'not-allowed' : 'pointer', opacity: closing ? .6 : 1 }}>
+                {closing ? 'Clôture en cours…' : `Clôturer l'exercice ${closeDryRun.fiscalYear}–${closeDryRun.fiscalYear + 1}`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Archived snapshots */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
         <div>
           <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-800)' }}>Exercices clôturés</div>
         </div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-          {archiveMsg && <span style={{ fontSize: 13, color: 'var(--ink-500)' }}>{archiveMsg}</span>}
+          {(archiveMsg || closeMsg) && <span style={{ fontSize: 13, color: 'var(--ink-500)' }}>{closeMsg || archiveMsg}</span>}
+          {/* Year selector + close button: show years from currentFY down to currentFY-5 that aren't already closed */}
+          {(() => {
+            const availableYears = [];
+            for (let y = currentFY; y >= currentFY - 5; y--) {
+              if (!closedYears.includes(y)) availableYears.push(y);
+            }
+            const selectedFy = closeTargetFy ?? (availableYears[0] ?? currentFY - 1);
+            if (availableYears.length === 0) return null;
+            return (
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <select value={selectedFy} onChange={e => setCloseTargetFy(parseInt(e.target.value))}
+                  style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid var(--border)', fontSize: 13, background: 'var(--white)', cursor: 'pointer' }}>
+                  {availableYears.map(y => <option key={y} value={y}>{y}–{y + 1}{y === currentFY ? ' (en cours)' : ''}</option>)}
+                </select>
+                <button onClick={handleCloseClick} disabled={archiving || closing}
+                  style={{ background: 'var(--bad-500)', color: '#fff', border: 'none', borderRadius: 8, padding: '9px 18px', fontSize: 13, fontWeight: 700, cursor: (archiving || closing) ? 'not-allowed' : 'pointer', opacity: (archiving || closing) ? .6 : 1 }}>
+                  Clôturer cet exercice
+                </button>
+              </div>
+            );
+          })()}
           <button onClick={handleArchive} disabled={archiving}
-            style={{ background: 'var(--brand-gradient)', color: '#fff', border: 'none', borderRadius: 8, padding: '9px 18px', fontSize: 13, fontWeight: 700, cursor: archiving ? 'not-allowed' : 'pointer', opacity: archiving ? .6 : 1 }}>
-            {archiving ? 'Archivage…' : 'Archiver l\'exercice précédent'}
+            style={{ background: 'var(--white)', color: 'var(--ink-700)', border: '1px solid var(--border)', borderRadius: 8, padding: '9px 18px', fontSize: 13, fontWeight: 600, cursor: archiving ? 'not-allowed' : 'pointer', opacity: archiving ? .6 : 1 }}>
+            {archiving ? 'Archivage…' : 'Archiver seulement'}
           </button>
         </div>
       </div>
@@ -1419,13 +1517,17 @@ function SnapshotsTab() {
         <>
           {/* Year selector */}
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 20 }}>
-            {snapshots.map(s => (
-              <button key={s.fiscalYear} onClick={() => setSelected(s.fiscalYear)} style={{
+            {snapshots.map(sn => (
+              <button key={sn.fiscalYear} onClick={() => setSelected(sn.fiscalYear)} style={{
                 padding: '7px 14px', borderRadius: 8, border: '1px solid var(--border)', cursor: 'pointer', fontSize: 13, fontWeight: 600,
-                background: selected === s.fiscalYear ? 'var(--info-50)' : 'var(--white)',
-                color: selected === s.fiscalYear ? 'var(--info-700)' : 'var(--ink-700)',
+                background: selected === sn.fiscalYear ? 'var(--info-50)' : 'var(--white)',
+                color: selected === sn.fiscalYear ? 'var(--info-700)' : 'var(--ink-700)',
+                display: 'flex', alignItems: 'center', gap: 6,
               }}>
-                {s.fiscalYear}–{s.fiscalYear + 1}
+                {sn.fiscalYear}–{sn.fiscalYear + 1}
+                {closedYears.includes(sn.fiscalYear) && (
+                  <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 4, background: 'var(--ok-100)', color: 'var(--ok-700)' }}>Clôturé</span>
+                )}
               </button>
             ))}
           </div>
