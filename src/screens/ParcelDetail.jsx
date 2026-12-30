@@ -1,7 +1,8 @@
 'use client';
 import { useState, useEffect } from 'react';
 import I from '../components/Icons.jsx';
-import { Avatar, Modal } from '../components/Shell.jsx';
+import { Avatar, Modal, useCan } from '../components/Shell.jsx';
+import RevertPaymentModal from '../components/RevertPaymentModal.jsx';
 import { useAdminT } from '../lib/useAdminT.js';
 import { useCurrency } from '../lib/useCurrency.js';
 
@@ -32,6 +33,7 @@ const PARCEL_STATUS = {
 const PAYMENT_STATUS = {
   pending:   { label: 'En attente', cls: 'warn' },
   completed: { label: 'Payé',       cls: 'ok' },
+  paid:      { label: 'Encaissé',   cls: 'ok' },
   failed:    { label: 'Échoué',     cls: 'bad' },
   refunded:  { label: 'Remboursé',  cls: 'neutral' },
 };
@@ -55,6 +57,7 @@ const DRIVER_WARNINGS = {
 
 export default function ParcelDetailScreen({ id, onNav }) {
   const t = useAdminT();
+  const can = useCan();
   const { currency, fmt, rates } = useCurrency();
   const [parcel,        setParcel]        = useState(null);
   const [bordereaux,    setBordereaux]    = useState([]);
@@ -82,6 +85,7 @@ export default function ParcelDetailScreen({ id, onNav }) {
   const [reassignTarget,    setReassignTarget]    = useState('');
   const [reassignSaving,    setReassignSaving]    = useState(false);
   const [reassignErr,       setReassignErr]       = useState('');
+  const [revertPayment,     setRevertPayment]     = useState(false);
 
   useEffect(() => {
     fetch('/api/parcels/' + id)
@@ -761,14 +765,26 @@ export default function ParcelDetailScreen({ id, onNav }) {
               })()}
             </div>
 
-            {(!payment || payment.status !== 'completed') ? (
+            {(!payment || (payment.status !== 'completed' && payment.status !== 'paid')) ? (
               <button className="btn btn--brand" style={{ justifyContent: 'center', width: '100%' }} onClick={() => setShowPayModal(true)}>
                 <I.Send />{'Envoyer lien de paiement'}
               </button>
             ) : (
-              <div style={{ padding: 10, background: 'var(--ok-50)', border: '1px solid var(--ok-100)', fontSize: 11.5, color: 'var(--ok-700)', borderRadius: 6 }}>
-                {/* TODO: i18n — 'Réglé' and 'Réf.' / 'Virement Interac' have no direct keys */}
-                <strong>Réglé</strong> · {payment.interacRef ? 'Réf. ' + payment.interacRef : 'Virement Interac'}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ flex: 1, padding: 10, background: 'var(--ok-50)', border: '1px solid var(--ok-100)', fontSize: 11.5, color: 'var(--ok-700)', borderRadius: 6 }}>
+                  {/* TODO: i18n — 'Réglé' and 'Réf.' / 'Virement Interac' have no direct keys */}
+                  <strong>Réglé</strong> · {payment.interacRef ? 'Réf. ' + payment.interacRef : (payment.status === 'paid' ? 'Paiement admin' : 'Virement Interac')}
+                </div>
+                {can('payments', 'validate') && (
+                  <button
+                    className="btn btn--ghost"
+                    style={{ fontSize: 12, padding: '6px 10px', whiteSpace: 'nowrap', color: 'var(--bad-600)', borderColor: 'var(--bad-200)' }}
+                    onClick={() => setRevertPayment(true)}
+                    title="Remettre en attente"
+                  >
+                    ↵ Annuler
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -1161,6 +1177,15 @@ export default function ParcelDetailScreen({ id, onNav }) {
             </button>
           </div>
         </Modal>
+      )}
+
+      {revertPayment && payment && (
+        <RevertPaymentModal
+          payment={payment}
+          label={parcel.trackingCode || parcel.id}
+          onClose={() => setRevertPayment(false)}
+          onDone={() => { setRevertPayment(false); fetch('/api/parcels/' + id).then(r => r.json()).then(data => setParcel(data)).catch(() => {}); }}
+        />
       )}
     </div>
   );

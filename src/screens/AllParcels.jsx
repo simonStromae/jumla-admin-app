@@ -4,6 +4,7 @@ import { useCurrency } from '../lib/useCurrency.js';
 import { STATUS } from '../data.js';
 import I from '../components/Icons.jsx';
 import { Bi, Avatar, ParcelActionsMenu, Modal, useCan } from '../components/Shell.jsx';
+import RevertPaymentModal from '../components/RevertPaymentModal.jsx';
 import { Pagination } from '../components/Pagination.jsx';
 
 export default function AllParcelsScreen({ onNav, initialSearch = '' }) {
@@ -28,6 +29,7 @@ export default function AllParcelsScreen({ onNav, initialSearch = '' }) {
   const [repairLoading, setRepairLoading] = useState(false);
   const [repairResults, setRepairResults] = useState(null);
   const [syncing, setSyncing]             = useState(false);
+  const [revertPayment,   setRevertPayment]   = useState(null);
   const [syncResult, setSyncResult]       = useState(null);
   const [expandedPartners, setExpandedPartners] = useState(new Set());
 
@@ -477,8 +479,20 @@ export default function AllParcelsScreen({ onNav, initialSearch = '' }) {
               </td>
               <td>
                 {(() => {
-                  const ps = STATUS.payment[p.paid] ?? STATUS.payment['pending'];
-                  return <span className={'badge badge--dot badge--' + ps.cls}>{ps.label}</span>;
+                  const isPaid = p.payment?.status === 'paid' || p.payment?.status === 'completed';
+                  const ps = STATUS.payment[isPaid ? 'paid' : (p.paid ?? 'pending')] ?? STATUS.payment['pending'];
+                  return (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                      <span className={'badge badge--dot badge--' + ps.cls}>{ps.label}</span>
+                      {isPaid && can('payments', 'validate') && p.payment?.id && (
+                        <button
+                          title="Remettre en attente"
+                          style={{ fontSize: 11, padding: '2px 6px', borderRadius: 5, border: '1px solid var(--bad-200)', background: 'transparent', color: 'var(--bad-600)', cursor: 'pointer', fontWeight: 600, lineHeight: 1.4 }}
+                          onClick={e => { e.stopPropagation(); setRevertPayment(p); }}
+                        >↵</button>
+                      )}
+                    </div>
+                  );
                 })()}
               </td>
               <td>
@@ -614,6 +628,15 @@ export default function AllParcelsScreen({ onNav, initialSearch = '' }) {
             </div>
           )}
         </Modal>
+      )}
+
+      {revertPayment && (
+        <RevertPaymentModal
+          payment={revertPayment.payment}
+          label={revertPayment.code || revertPayment.id}
+          onClose={() => setRevertPayment(null)}
+          onDone={() => { setRevertPayment(null); setAllParcels(ps => ps.map(p => p.id === revertPayment.id ? { ...p, paid: 'pending', payment: { ...p.payment, status: 'pending', paidAt: null } } : p)); }}
+        />
       )}
 
       {confirmDeleteParcel && (
