@@ -1287,6 +1287,13 @@ function InvoicesTab({ onReload, onNav }) {
   const [settleInvoice, setSettleInvoice] = useState(null);
   const [cancellingId, setCancellingId] = useState(null);
   const [cancelling, setCancelling]     = useState(false);
+  const [revertPayment, setRevertPayment] = useState(null);  // payment to revert
+  const [revertReason, setRevertReason]   = useState('');
+  const [reverting, setReverting]         = useState(false);
+  const [revertErr, setRevertErr]         = useState('');
+  const [historyPayment, setHistoryPayment] = useState(null);  // payment to show history
+  const [history, setHistory]             = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
 
   const loadPayments = () => {
     setLoading(true);
@@ -1374,6 +1381,78 @@ function InvoicesTab({ onReload, onNav }) {
         />
       )}
 
+      {revertPayment && (
+        <Modal title="Annuler un paiement encaisse" onClose={() => { setRevertPayment(null); setRevertReason(''); setRevertErr(''); }} width={440}>
+          <div style={{ padding: '0 24px 24px' }}>
+            <p style={{ margin: '0 0 16px', color: 'var(--ink-600)', fontSize: 14, lineHeight: 1.5 }}>
+              Le paiement de <strong>{revertPayment.recipName}</strong> ({revertPayment.parcel}) sera remis
+              en <span style={{ fontWeight: 600, color: 'var(--warn-600)' }}>En cours</span>.<br />
+              Cette action est tracee dans le journal.
+            </p>
+            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
+              Motif <span style={{ color: 'var(--bad-500)' }}>*</span>
+            </label>
+            <textarea
+              className="input"
+              rows={3}
+              placeholder="Ex : saisi par erreur, doublon, mauvais client..."
+              value={revertReason}
+              onChange={e => { setRevertReason(e.target.value); setRevertErr(''); }}
+              style={{ width: '100%', resize: 'vertical' }}
+            />
+            {revertErr && <p style={{ marginTop: 8, color: 'var(--bad-600)', fontSize: 13 }}>{revertErr}</p>}
+            <div style={{ display: 'flex', gap: 8, marginTop: 16, justifyContent: 'flex-end' }}>
+              <button className="btn btn--ghost" onClick={() => { setRevertPayment(null); setRevertReason(''); setRevertErr(''); }}>
+                Annuler
+              </button>
+              <button className="btn btn--danger" disabled={reverting || !revertReason.trim()} onClick={submitRevert}>
+                {reverting ? 'En cours...' : 'Remettre en attente'}
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {historyPayment && (
+        <Modal title={'Historique — ' + historyPayment.parcel} onClose={() => setHistoryPayment(null)} width={520}>
+          <div style={{ padding: '0 24px 24px' }}>
+            {historyLoading && <div style={{ padding: 32, textAlign: 'center', color: 'var(--ink-400)' }}>Chargement...</div>}
+            {!historyLoading && history.length === 0 && (
+              <div style={{ padding: 32, textAlign: 'center', color: 'var(--ink-400)', fontSize: 13 }}>
+                Aucune manipulation enregistree pour ce paiement.
+              </div>
+            )}
+            {!historyLoading && history.map((h, i) => {
+              const meta = h.meta ?? {};
+              const actionLabel = h.action === 'payment.revert' ? 'Remis en attente'
+                : h.action === 'payment.cancel' ? 'Annule'
+                : h.action === 'payment.status' ? 'Statut change'
+                : h.action;
+              const dateStr = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(h.createdAt));
+              return (
+                <div key={h.id ?? i} style={{ display: 'flex', gap: 12, padding: '12px 0', borderBottom: i < history.length - 1 ? '1px solid var(--ink-100)' : 'none' }}>
+                  <div style={{ width: 36, height: 36, borderRadius: '50%', background: h.action === 'payment.revert' ? 'var(--warn-100)' : 'var(--ink-100)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <I.History style={{ width: 16, height: 16, color: h.action === 'payment.revert' ? 'var(--warn-600)' : 'var(--ink-500)' }} />
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontWeight: 600, fontSize: 13 }}>{actionLabel}</div>
+                    {meta.from && <div style={{ fontSize: 12, color: 'var(--ink-500)', marginTop: 2 }}>
+                      {meta.from} &rarr; {meta.to}
+                    </div>}
+                    {meta.reason && <div style={{ fontSize: 12, color: 'var(--ink-600)', marginTop: 4, padding: '4px 8px', background: 'var(--warn-50)', borderRadius: 6, borderLeft: '3px solid var(--warn-300)' }}>
+                      {meta.reason}
+                    </div>}
+                    <div style={{ fontSize: 11, color: 'var(--ink-400)', marginTop: 4 }}>
+                      {h.actorName ?? 'Admin'} &middot; {dateStr}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </Modal>
+      )}
+
       <table className="tbl" style={{ borderTopLeftRadius: 0, borderTopRightRadius: 0 }}>
         <thead>
           <tr>
@@ -1443,6 +1522,10 @@ function InvoicesTab({ onReload, onNav }) {
                     <button className="btn btn--ghost btn--xs" title="Voir la facture"
                       onClick={() => setInvoiceParcelId(p.parcelId)} style={{ padding: '4px 8px' }}>
                       <I.FileText style={{ width: 13, height: 13 }} />
+                    </button>
+                    <button className="btn btn--ghost btn--xs" title="Historique des manipulations"
+                      onClick={() => openHistory(p)} style={{ padding: '4px 8px' }}>
+                      <I.History style={{ width: 13, height: 13 }} />
                     </button>
                     {p.status === 'cancelled' ? (
                       <span style={{ fontSize: 12, color: 'var(--ink-400)' }}>—</span>
