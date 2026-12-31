@@ -1316,7 +1316,7 @@ function SnapshotsTab() {
     if (d.alreadyClosed) {
       setCloseMsg(`L'exercice ${d.fiscalYear}–${d.fiscalYear + 1} est déjà clôturé.`);
     } else if (d.ok) {
-      setCloseMsg(`Exercice ${d.label} clôturé — ${d.writtenOff} paiement(s) soldé(s). Exercice actif : ${d.nextActiveFy}–${d.nextActiveFy + 1}.`);
+      setCloseMsg(`Exercice ${d.label} clôturé — ${d.carriedOver} paiement(s) reporté(s) comme dettes. Exercice actif : ${d.nextActiveFy}–${d.nextActiveFy + 1}.`);
       await loadFiscalSettings();
       const updated = await fetch('/api/finance/snapshots').then(r => r.json());
       setSnapshots(updated);
@@ -1451,12 +1451,12 @@ function SnapshotsTab() {
             </div>
             <ul style={{ fontSize: 13, color: 'var(--ink-700)', lineHeight: 1.8, margin: '0 0 16px 0', paddingLeft: 20 }}>
               <li>Archiver le snapshot financier de l'exercice {closeDryRun.fiscalYear}–{closeDryRun.fiscalYear + 1}</li>
-              <li>Solder <strong>{closeDryRun.pendingCount} paiement(s) impayé(s)</strong> ({closeDryRun.pendingTotal?.toLocaleString('fr-CA')} XAF) — marqués « Soldé (clôture) »</li>
+              <li>Reporter <strong>{closeDryRun.pendingCount} paiement(s) impayé(s)</strong> ({closeDryRun.pendingTotal?.toLocaleString('fr-CA')} XAF) comme dettes sur le nouvel exercice</li>
               <li>Passer l'exercice actif à {closeDryRun.fiscalYear + 1}–{closeDryRun.fiscalYear + 2}</li>
             </ul>
             {closeDryRun.pendingCount > 0 && (
-              <div style={{ padding: '10px 14px', borderRadius: 8, background: 'var(--bad-50)', borderLeft: '4px solid var(--bad-400)', fontSize: 12, color: 'var(--bad-700)', marginBottom: 16 }}>
-                Les paiements soldés ne comptent pas comme revenus encaissés dans Finance.
+              <div style={{ padding: '10px 14px', borderRadius: 8, background: 'var(--info-50, #eff6ff)', borderLeft: '4px solid var(--info-400, #60a5fa)', fontSize: 12, color: 'var(--info-700, #1d4ed8)', marginBottom: 16 }}>
+                Les dettes reportées restent visibles dans Paiements &gt; En cours. Tu pourras les solder manuellement depuis l'onglet Factures.
               </div>
             )}
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
