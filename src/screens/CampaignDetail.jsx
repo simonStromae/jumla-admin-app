@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import I from '../components/Icons.jsx';
 import { RoutePill, Avatar, Modal, useCan, PageLoading } from '../components/Shell.jsx';
+import RevertPaymentModal from '../components/RevertPaymentModal.jsx';
 import { useAdminT } from '../lib/useAdminT.js';
 import { useCurrency } from '../lib/useCurrency.js';
 
@@ -42,6 +43,7 @@ const STEP_EFFECTS = {
 // TODO: i18n — use t.paymentStatus.* in render instead of these labels
 const PAYMENT_STATUS = {
   completed: { label: 'Payé',       cls: 'ok'      },
+  paid:      { label: 'Encaissé',   cls: 'ok'      },
   pending:   { label: 'En attente', cls: 'warn'    },
   partial:   { label: 'Partiel',    cls: 'warn'    },
   cancelled: { label: 'Annulé',     cls: 'neutral' },
@@ -104,6 +106,7 @@ function PanelSection({ title, accent, children }) {
 function ParcelQuickPanel({ parcel: initial, routeCurrency = 'CAD', routeId, onClose, onRefresh, onNav }) {
   const { fmt } = useCurrency();
   const bureaux = useBureaux();
+  const can = useCan();
   const [parcel,           setParcel]           = useState(initial);
   const [newStatus,        setNewStatus]        = useState(initial.status);
   const [statusNote,       setStatusNote]       = useState('');
@@ -126,6 +129,7 @@ function ParcelQuickPanel({ parcel: initial, routeCurrency = 'CAD', routeId, onC
   const [showReassign,     setShowReassign]     = useState(false);
   const [reassignCampaigns,setReassignCampaigns]= useState(null); // null = not loaded yet
   const [reassignTarget,   setReassignTarget]   = useState('');
+  const [revertPayment,    setRevertPayment]    = useState(false);
 
   const loadHistory = async () => {
     if (trackingEvents !== null) return;
@@ -256,6 +260,7 @@ function ParcelQuickPanel({ parcel: initial, routeCurrency = 'CAD', routeId, onC
   const secLabel = { fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em', color: 'var(--ink-400)', marginBottom: 10, display: 'block' };
 
   return (
+    <>
     <Modal title={null} onClose={onClose}>
 
       {/* ── Header ── */}
@@ -292,8 +297,19 @@ function ParcelQuickPanel({ parcel: initial, routeCurrency = 'CAD', routeId, onC
               <div style={{ fontSize: 11.5, color: 'var(--ink-400)', marginTop: 3 }}>Réf. {parcel.payment.interacRef}</div>
             )}
           </div>
-          {payStatus === 'completed' && !adjStatus && (
-            <span style={{ fontSize: 13, color: 'var(--ok-600)', fontWeight: 700 }}>✓ Payé</span>
+          {(payStatus === 'completed' || payStatus === 'paid') && !adjStatus && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span style={{ fontSize: 13, color: 'var(--ok-600)', fontWeight: 700 }}>✓ {payStatus === 'paid' ? 'Encaissé' : 'Payé'}</span>
+              {can('payments', 'validate') && parcel.payment?.id && (
+                <button
+                  style={{ fontSize: 11, padding: '3px 8px', borderRadius: 6, border: '1px solid var(--bad-200)', background: 'transparent', color: 'var(--bad-600)', cursor: 'pointer', fontWeight: 600 }}
+                  onClick={() => setRevertPayment(true)}
+                  title="Remettre en attente"
+                >
+                  ↵ Annuler
+                </button>
+              )}
+            </div>
           )}
           {done.payment && (
             <span style={{ fontSize: 12, color: 'var(--ok-600)', fontWeight: 700 }}>✓ Paiement enregistré</span>
@@ -622,6 +638,16 @@ function ParcelQuickPanel({ parcel: initial, routeCurrency = 'CAD', routeId, onC
         </div>
       </div>
     </Modal>
+
+    {revertPayment && parcel.payment?.id && (
+      <RevertPaymentModal
+        payment={parcel.payment}
+        label={parcel.trackingCode || parcel.id}
+        onClose={() => setRevertPayment(false)}
+        onDone={() => { setRevertPayment(false); onRefresh(); onClose(); }}
+      />
+    )}
+    </>
   );
 }
 

@@ -80,7 +80,7 @@ export async function GET(req: NextRequest) {
     confirmedPriceXaf: (p as any).confirmedPriceXaf ?? null,
     adjustmentStatus:  (p as any).adjustmentStatus  ?? 'none',
     declaredValue: p.declaredValue,
-    paid:         p.status === 'ann' ? 'ann' : p.payment?.status === 'completed' ? 'paid' : p.payment ? 'pending' : 'unpaid',
+    paid:         p.status === 'ann' ? 'ann' : (p.payment?.status === 'completed' || p.payment?.status === 'paid') ? 'paid' : p.payment ? 'pending' : 'unpaid',
     cancellationReason: (p as any).cancellationReason ?? null,
     status:       p.status,
     confirmed:    p.confirmed,
